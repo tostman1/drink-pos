@@ -1,5 +1,42 @@
 # Engineering foundation progress
 
+## PR integration and web upgrade documentation — 2026-12-10
+
+| Ref | Exact SHA | CI evidence |
+| --- | --- | --- |
+| Audited main before integration | `613ff7195428063e875b9b5d301273c1b4613407` | [Push 45582091244](https://github.com/tostman1/drink-pos/actions/runs/45582091244) passed. |
+| PR #12 predecessor | `ac5b7e73fd12e67ac66e427abc93b5a524e650ca` | [PR 45423092675](https://github.com/tostman1/drink-pos/actions/runs/45423092675) passed for that head. |
+| PR #15 reconciled candidate | `28f3baa4f6186fda334173c546ba784df50c57d2` | [Push 45614675983](https://github.com/tostman1/drink-pos/actions/runs/45614675983) and [PR 45614704769](https://github.com/tostman1/drink-pos/actions/runs/45614704769) passed for that head. |
+| Main after PR #15 | `d749d21e7b4a2fa010fff2e43733641a139fc5d5` | [Push 48495628347](https://github.com/tostman1/drink-pos/actions/runs/48495628347), attempt 1, passed the exact-main waiter. |
+
+All listed runs passed both Python 3.12/3.13 with Node 24 and non-publishing
+container verification. The publication job was skipped. The candidate runs
+were already complete and their exact-SHA evidence was reused.
+
+The read-only review confirmed a clean, 13-file documentation delta for
+[PR #15](https://github.com/tostman1/drink-pos/pull/15), the exact
+[PR #12](https://github.com/tostman1/drink-pos/pull/12) head as its second
+parent, and retained DP-026–040, D-18–25, RL-07–11 and EF-03/03b governance.
+PR #15 had zero GitHub reviews and review threads, and main had no active
+branch protection or ruleset. At the guarded merge attempt, GitHub reported
+that #15 had already merged. The resulting main commit has the expected
+first parent and reviewed #15 second parent and tree. GitHub marked #12
+merged through ancestry, with #15's head as its integration commit.
+
+The original Windows checkout was clean on `feature/engineering-foundation`
+at `250a4e6d3e4180b469d4f2a91623b60f2fd1ed72`. A separate clean checkout
+was used for the audit-documentation branch. The supplied patch's isolated
+rehearsals and reproductions are retained as historical evidence. This session
+did not repeat them or add reproduction code. The local checks for this
+documentation include `git diff --check`, the existing traceability checker
+and local link, anchor and cited-test resolution. The baseline checker covers
+DP-001–025. Planned entries for DP-026–040 and their open acceptance gates
+retain the catalog's existing lifecycle and verification scope.
+
+The final branch SHA and its normal push CI receipt are recorded in the
+delivery report. Runtime, tests, scripts, dependencies, workflows and
+deployment configuration have no changes in this branch.
+
 ## Complete Codex handoff / reconciliation — 2026-11-25
 
 Owner authorizes docs handoff/commit/push/PR/exact-head CI, not merge/product code/

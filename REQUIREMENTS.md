@@ -1,6 +1,15 @@
 # Drink-POS requirements — observed baseline and approved product target
 
-## Current interpretation — 2026-11-25
+## Retrospective evidence and follow-up packages — 2026-12-10
+
+The [retrospective evidence map](docs/web-upgrade-requirements.md) links
+DP-001–025 to observed behavior, historical tests and reproduced defects.
+The [work package index](docs/web-upgrade-work-packages.md) maps proposed
+remediation and product extensions to those IDs and the existing roadmap.
+The integrated DP-026–040 targets remain planned, with PO-V01–15 pending and
+PO-ADR-01–14 open. See the [current handoff](docs/HANDOFF.md) for exact evidence.
+
+## Prior interpretation — 2026-11-25
 
 Verified main `613ff7195428063e875b9b5d301273c1b4613407` includes RL-01–06 and
 EF-03/03b; dated baselines below identify their source inspection, not current HEAD.

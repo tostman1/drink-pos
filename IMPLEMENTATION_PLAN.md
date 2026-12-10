@@ -10,12 +10,18 @@ isolated Synology test release for later practical acceptance. Governance is
 sufficiently established; change it only for a concrete defect/blocker. This handoff
 implements none of these priorities and grants no product implementation authority.
 
-**Immediate authorized package:** review this docs/codex-handoff reconciliation;
-integration requires owner approval. **Next product candidate remains RL-07**, not
-a new competing package or automatic EF modernization programme. Its existing
-DP-026–031/PO-V01–06 and PO-ADR dependencies below remain binding. Need explicit
-bounded scope authorization before creating the mockup or product code; all listed
-blocking architecture choices must resolve before their affected implementation.
+PR #15 integrated the reconciled handoff, including the exact PR #12 commit.
+See the [current handoff](docs/HANDOFF.md) for the integration status.
+**RL-07 remains the next product candidate.** DP-026–031, PO-V01–06 and the
+PO-ADR dependencies below still apply. The mockup and implementation require
+bounded scope authorization. Resolve blocking architecture choices before
+the affected implementation.
+
+The [WP-01–18 index](docs/web-upgrade-work-packages.md) links audit remediation,
+release evidence and proposed product extensions to the existing DP IDs.
+Use [WP-08](docs/wp-08-contract.md) for the later Codex walkthrough on a fresh
+isolated instance before using Unslop. The interactive mockup and Product Owner
+design review below also apply to broad production GUI changes.
 
 ### RL-07 intended deliverables and design acceptance
 

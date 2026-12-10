@@ -1,6 +1,33 @@
 # Handoff and protected work
 
-## Current Codex execution checkpoint — 2026-11-25
+## Current checkpoint — web upgrade documentation, 2026-12-10
+
+- **Verified main:** `d749d21e7b4a2fa010fff2e43733641a139fc5d5`.
+  [PR #15](https://github.com/tostman1/drink-pos/pull/15) merged with the
+  reviewed tree at `28f3baa4f6186fda334173c546ba784df50c57d2`.
+  [PR #12](https://github.com/tostman1/drink-pos/pull/12) is recorded as merged
+  because its exact head is included through #15. [Exact main CI](https://github.com/tostman1/drink-pos/actions/runs/48495628347)
+  passed both Python/Node jobs and container verification. Publication was skipped.
+  See [PROGRESS](PROGRESS.md#pr-integration-and-web-upgrade-documentation--2026-12-10)
+  for candidate runs and the full integration receipt.
+- **Documentation branch:** `docs/web-upgrade-requirements-wp01-wp18`, based
+  on verified main. The [historical audit](web-upgrade-audit-2026-12-10.md),
+  [evidence map](web-upgrade-requirements.md) and [WP-01–18](web-upgrade-work-packages.md)
+  record findings and proposed work. The push run binds to the commit containing
+  this section. Its exact SHA and CI result belong in the delivery report.
+- **Product status:** DP-026–040 and RL-07–11 remain planned. PO-V01–15 remain
+  pending and PO-ADR-01–14 open. RL-07 remains the next product candidate and
+  requires bounded authorization. A later fresh isolated Codex browser
+  walkthrough precedes the Unslop UI work in [WP-08](wp-08-contract.md).
+- **Open evidence:** current installed identity and upgrade acceptance
+  (WP-01/11), SYN-001, EF-08a Windows WinError 5, FH-05/authentic historical
+  adoption and broader OQ-06. Real-device/PWA, HTTPS, provider/SMTP and
+  independent operator recovery still require scoped acceptance. Preserve
+  the isolated Synology and RL-06 artifact receipts below.
+
+---
+
+## Retained Codex handoff checkpoint — 2026-11-25
 
 **Repository:** https://github.com/tostman1/drink-pos. Start at `AGENTS.md`.
 **Package:** complete agent handoff / documentation reconciliation, not product code.
