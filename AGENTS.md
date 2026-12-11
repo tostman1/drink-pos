@@ -17,10 +17,12 @@ explicitly planned, with open architecture choices and acceptance gates.
 
 Codex/fresh-environment setup is in `docs/standard-checks.md#fresh-codex-environment`.
 Use the branch/exact delivery SHA in the current handoff PR, not stale historical
-branch instructions. Product Experience & Functional Completion is next; RL-07 is
-not yet implementation-authorized. Its interactive HTML mockup needs separate
-scope authorization and Product Owner design review before broad production GUI
-changes. Agent execution instructions stay English; product GUI stays German.
+branch instructions. Product Experience & Functional Completion is current. On
+2026-12-11 the owner authorized RL-07a requirements reconciliation and an isolated
+interactive HTML mockup, delegation, commit/push/PR and non-publishing candidate CI.
+Production integration (RL-07b onward) needs separate authorization and Product Owner
+design review. No merge/deployment/live payment/mail is authorized. Agent execution
+instructions stay English; product GUI stays German.
 
 ## Preserve behavior
 

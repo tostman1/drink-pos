@@ -1,5 +1,53 @@
 # Engineering foundation progress
 
+## RL-07a Product Experience & Functional Completion — 2026-12-11
+
+Verified fetched main `d749d21e7b4a2fa010fff2e43733641a139fc5d5`, main CI
+`48495628347` success, PR #15 merged the PR #12 reconciliation, no open PRs at
+initial inspection. Dedicated branch `feat/rl07a-product-experience` in isolated
+temporary worktree; original checkout's unrelated AGENTS draft preserved.
+EF-01–03/03b, EF-08a–c and RL-01–06 integrated/automatically verified, not blanket
+operational acceptance. RL-07a is authorized isolated design; RL-07b/08–15 remain
+planned/separately authorized, final RL-11 follows all required features.
+
+DP-041–046/PO-V16–21 added without identity collisions; original DP-001–025 catalog
+retained, DP-026–046 planned with empty runtime tests and pending acceptance.
+Focused authoritative specification and dependency roadmap updated; private
+contacts, credit/accounting, bounded reminders, verified SumUp link capability and
+additive event invoices are explicit targets, not approved production designs.
+Prototype implementation/browser/full-check evidence and exact delivered SHA/PR/CI
+are recorded in the current HANDOFF and final PR receipt, never inferred from main CI.
+Initial local documentation candidate: Python 3.12.13 Standard Checks passed
+(354 tests, six POSIX-only Windows skips), Ruff/syntax/25-entry baseline traceability,
+dependency audit and served Chromium smoke passed. Supplemental three catalog tests,
+46 unique IDs, 14 retained PO-ADR headings and 33 local Markdown file links/four
+anchor references passed. This initial gate predates prototype completion; final
+candidate evidence is recorded separately, not inferred from this run.
+Final local candidate: Standard Checks passed on Python 3.12.13/Node 24.11.1/age
+1.3.2: 356 tests, 350 passed and six POSIX-only Windows skips; Ruff, syntax,
+traceability, strict dependency audit and served Chromium smoke passed. An earlier
+120-second tool timeout interrupted the full run; it was not counted as a pass.
+The completed run used a 600-second limit. Existing FastAPI lifespan deprecation
+warnings remain; no gate was weakened.
+Isolated prototype: 70/70 Node invariants, static safety scan and repeatable
+Chromium interaction smoke passed (390×844, 1024×768, 1440×900); no external
+requests, page errors, cookies or browser storage. In-app browser preview and
+Advanced-rule rendering were checked. Qwen implemented the mockup; independent
+Sol review exposed defects in financial gates, offline writes, unresolved top-ups,
+rules, CSV and recovery simulation; fixes and regressions were reviewed by the
+coordinator. Real device/PWA/operator/provider/SMTP acceptance remains pending.
+Payment links demonstrate creation/local expiry only, not provider reconciliation.
+PR #16 first candidate `f134308...` failed exact-head CI run `48821535054`:
+both matrices exposed mobile page overflow; the required container job was skipped,
+not passed. Reproduced locally with Arial/Verdana: the long header chip expanded
+the grid's intrinsic width. Chips now wrap and the header uses a bounded grid track;
+the unchanged overflow invariant additionally runs with three font families at all
+three viewports. The regression failed before the CSS fix and passed afterwards.
+Corrected-head CI evidence belongs in the final PR receipt; never reuse the failed run.
+No deployment, image publication, live provider/mail, production data or merge.
+
+Historical progress below is retained as dated evidence, not current authority.
+
 ## Complete Codex handoff / reconciliation — 2026-11-25
 
 Owner authorizes docs handoff/commit/push/PR/exact-head CI, not merge/product code/

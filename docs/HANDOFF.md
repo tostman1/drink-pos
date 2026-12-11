@@ -1,5 +1,90 @@
 # Handoff and protected work
 
+## Current execution checkpoint — RL-07a, 2026-12-11
+
+**Verified baseline:** fetched `origin/main`
+`d749d21e7b4a2fa010fff2e43733641a139fc5d5`; PR #15 merged including PR #12
+documentation reconciliation; no open PRs at initial inspection. Main CI
+[48495628347](https://github.com/tostman1/drink-pos/actions/runs/48495628347)
+successful: both Python matrices, Chromium, Standard Checks, non-publishing
+container; production publication intentionally skipped. Latest merge was docs-only.
+
+**Active package/branch:** RL-07a, `feat/rl07a-product-experience`, isolated worktree
+`C:/Users/fritz/AppData/Local/Temp/opencode/drink-pos-rl07a`. Owner authorizes
+reconciliation, isolated interactive HTML mockup, delegation, tests, coherent
+commit/push/PR and exact-head non-publishing CI. No merge, deployment/publication,
+production integration, credentials, real payment/mail or production access.
+Original checkout `docs/product-operability-requirements` at `ac5b7e7...` and its
+unrelated AGENTS CI-rule draft are preserved; other worktrees untouched.
+
+**Status:** EF-01–03/03b, EF-08a–c and RL-01–06 integrated and automatically verified
+within their receipts. Operational acceptance is partial/pending, not implied by
+CI. RL-07a supplies design only; RL-07b/08–15 remain planned. Final RL-11 follows
+all required features. DP-001–025 retained; DP-026–046 planned-not-implemented,
+PO-V01–21 pending. DP-041–046 cover task UX, private member contacts, credit ledger,
+reminders, links/top-up and extended existing event invoices. No ID conflicts found.
+Requirements/specification: `REQUIREMENTS.md`, `docs/requirements.json`,
+`docs/product-operability.md`; sole dependency roadmap: `IMPLEMENTATION_PLAN.md`.
+
+**Preview:** `prototypes/rl07a/index.html` (direct browser entry); detailed local
+preview and synthetic interaction checks in `prototypes/rl07a/README.md`.
+Prototype evidence, final exact SHA, PR and exact-head CI belong in the final PR
+receipt; this checkpoint cannot name its own commit. No prototype test closes a
+production PO-V gate. Production routing/assets/migrations/Compose are unchanged;
+service-worker review requires no bump for an isolated, non-shipped design artifact.
+
+**Local verification:** completed Standard Checks on Python 3.12.13/Node 24.11.1/
+age 1.3.2: 356 tests, 350 passed/six POSIX-only Windows skips; Ruff, syntax,
+traceability, strict dependency audit and served Chromium smoke passed. First full
+attempt hit a 120-second tool timeout, not a test failure; completed with a
+600-second limit. Existing FastAPI deprecation warnings remain. Prototype 70/70
+Node checks, static scan and Chromium interactions at 390×844/1024×768/1440×900
+passed, with no external requests/errors/cookies/storage. In-app preview checked.
+Independent Sol findings were corrected by Qwen/coordinator and covered by focused
+regressions. Local Docker was not used; mandatory non-publishing container evidence
+and both Python CI matrices must be verified against the exact PR head in its receipt.
+Links show synthetic creation/local expiry only; provider settlement, late/partial
+payments and remote invalidation are not demonstrated as operational functionality.
+
+**Open choices:** PO-ADR-01–14 remain recommendations, not selected designs.
+DECISIONS has owner/security/accounting/provider choices: contacts/privacy, ledger
+opening/allocations/refunds/fees/tax, invoice adjustment/discount/rounding/post-close,
+reminder eligibility/scheduling/regex/SMTP ambiguity and link concurrency/late funds.
+Read-only official SumUp docs support hosted checkouts, callback plus verified GET
+and deactivation of unprocessed checkouts; no atomic cancellation assumption or
+live capability acceptance. Recommended short-session server landing link is not
+approved architecture. Ordinary booking remains the only offline write category.
+
+**Historical deployment evidence only:** production `fb08128`; owner-reported
+DS224+/AMD64 test `3f9e9d36f572072600390dbdfff3dc611a1e24e6`, deployment
+`drink-pos-test-ds224`, project `drink-pos-test`, schema 2/migration
+`0002-transaction-integrity`: synthetic init/install/startup/health/DSM proxy/app
+access succeeded. No current live/NAS inspection. Do not replace/retag RL-06
+artifacts. Historical archive expiry 2026-12-08 has passed: survival/private durable
+retention is not verified. Missing keys/images/offsite copies are not passes.
+
+**Remaining gaps:** EF-08a intermittent Windows WinError 5; SYN-001 insufficient
+initialization feedback (no root-cause transcript); FH-05/authentic history adoption
+and broader OQ-06; OQ-01–07. Real trusted-TLS/DSM/mobile/installed-PWA/provider/SMTP,
+independent key/image/offsite/immutable/timed recovery/post-backup reconciliation
+acceptance remains pending or partial. Never repair historical production data here.
+
+**Next:** review the interactive experience and exact-head PR evidence; stop for
+owner design/integration approval. RL-07b and affected financial packages require
+separate scope and resolved decision gates before served-boundary implementation.
+Use one exact-SHA deterministic waiter per CI phase, external result JSON, no polling
+or receipt-only commit loops. Later dated sections below are historical authority only.
+
+**Candidate correction:** PR #16 initial head `f134308...`, CI `48821535054`, failed
+mobile overflow in both matrices; required container verification was skipped, not
+successful. Font-width regression reproduced before fixing header grid/chip wrapping.
+Corrected candidate retains the overflow assertion across three viewports and three
+font families. Read final corrected SHA/required-job results from the PR receipt.
+
+---
+
+## Historical checkpoint — 2026-11-25 (superseded current status)
+
 ## Current Codex execution checkpoint — 2026-11-25
 
 **Repository:** https://github.com/tostman1/drink-pos. Start at `AGENTS.md`.

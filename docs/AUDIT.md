@@ -1,13 +1,19 @@
 # Technical audit — evidence, not a rewrite mandate
 
-## Current handoff audit — 2026-11-25
+## Current product design audit — 2026-12-11
 
-Verified main `613ff7195428063e875b9b5d301273c1b4613407`, PR #14 merged; PR #12
-OPEN/CONFLICTING at `ac5b7e73fd12e67ac66e427abc93b5a524e650ca`. New handoff branch
-preserves both histories through a docs reconciliation merge. Historical conflict
-warning below is resolved **in this candidate**, not by rewriting/merging PR #12.
+Verified main `d749d21e7b4a2fa010fff2e43733641a139fc5d5`, PR #15 merged including
+the PR #12 documentation reconciliation; no open PRs at initial inspection.
+Main run `48495628347` successful, both matrices/Chromium/Standard Checks/non-publishing
+container; publication intentionally skipped. Historical conflict warnings below
+are superseded by that integration, not permission to rewrite original branches.
 Waiter/tests/workflows must remain byte-identical to main; product IDs/gates/history
-retained. No runtime fixes, publication or NAS operation.
+retained. RL-07a authorizes isolated prototype and requirement reconciliation only.
+No runtime fixes, publication or NAS operation. Added planned DP-041–046 are not
+duplicate implementation claims: actual vanilla pages have member booking/cashier/
+products/events/reports, but no approved credit ledger, automated reminders or
+correlated reminder links. Existing event discounts/invoices must be extended,
+not replaced. Current admin invoice recipient is not private member contact data.
 
 **SYN-001 — initialization diagnostics (OPEN):** owner reports insufficient
 diagnostic feedback during otherwise successful isolated DS224+ initialization.
@@ -23,7 +29,7 @@ old partial/NULL-parent audit history remains unverified, never reconstructed.
 Owner-reported NAS init/install/startup/health/reverse-proxy/app access supersedes
 only those pending steps. Trusted-TLS/ACL/tablet/mobile/installed-PWA/offline/full
 finance/provider/SMTP/independent keys/images/offsite/immutable/timed operator
-recovery/reconciliation remains pending or partial; all PO-V01–15 pending.
+recovery/reconciliation remains pending or partial; all PO-V01–21 pending.
 Codex harness unverified; empty releases/zero GitHub deployments do not inventory
 external runtime. Source-observed product-operability gaps remain planned fixes.
 
