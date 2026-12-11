@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Drink POS – RL-07a Mockup (Simulation)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Isoliertes interaktives RL-07a-Mockup. Alle Daten synthetisch, nur im Arbeitsspeicher.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="simBanner" role="status" aria-live="polite">
+    <span class="banner-tag" data-testid="bannerTag">SIMULATION / MOCKUP</span>
+    <span data-testid="bannerText">RL-07a: keine echte Anwendung – alle Daten synthetisch, nur im Browser-Arbeitsspeicher. Keine Zahlungen, keine E-Mails, keine echten Personen, kein Browser-Speicher. Neuladen löscht alles.</span>
+    <a href="#openIssues" id="bannerIssuesLink">Offene Punkte ansehen</a>
+  </div>
+
+  <header id="topbar">
+    <div class="brand-row">
+      <h1 data-testid="appTitle">Drink POS <span class="sub">RL-07a Mockup</span></h1>
+      <span class="chip warn" data-testid="scopeChip">Zielentwürfe DP-041–DP-046 – geplant, nicht umgesetzt</span>
+    </div>
+    <div class="select-row">
+      <label data-testid="roleLabel">Simulierte Perspektive (bestehende Rolle – keine echte Anmeldung)
+        <select id="roleSelect" data-testid="roleSelect" aria-describedby="roleNote">
+          <option value="member">Mitglied (simuliert)</option>
+          <option value="cashier">Kasse (simuliert)</option>
+          <option value="admin">Verwaltung (simuliert)</option>
+        </select>
+      </label>
+      <label data-testid="scenarioLabel">Szenario (Anbieter- und Verbindungs-Zustand)
+        <select id="scenarioSelect" data-testid="scenarioSelect"></select>
+      </label>
+    </div>
+    <p id="scenarioNote" data-testid="scenarioNote" class="small" aria-live="polite"></p>
+  </header>
+
+  <nav id="nav" aria-label="Aufgaben" data-testid="nav"></nav>
+
+  <main id="main" data-testid="main"></main>
+
+  <section id="openIssues" data-testid="openIssues" aria-label="Offene Punkte">
+    <details id="openIssuesDetails" data-testid="openIssuesDetails">
+      <summary>Offene Punkte – bewusst NICHT stillschweigend beschlossen</summary>
+      <ul data-testid="openIssuesList">
+        <li>Rechnungslegung / Beleglogik (DP-043, Ziel) – <span class="chip open">offen – nicht beschlossen</span> <span class="muted small">Die Rechnungsvorschau macht keine Buchhaltungsannahmen.</span></li>
+        <li>Steuerbehandlung – <span class="chip open">offen – nicht beschlossen</span> <span class="muted small">In allen Vorschauen bewusst ohne Steuerposition.</span></li>
+        <li>Rundungsregeln (Zwischen-/Gesamtbeträge) – <span class="chip open">offen – nicht beschlossen</span> <span class="muted small">Simulation rundet nur zeilenweise als Hinweis, nicht als Regel.</span></li>
+        <li>Anbieter-Stornierung bei UNKNOWN – <span class="chip open">offen – nicht beschlossen</span> <span class="muted small">Kein automatisches Storno, keine automatische Rückzahlung – UNKNOWN bleibt zurückgehalten.</span></li>
+        <li>Ledger-/Kontenmodell (DP-043, Ziel) – <span class="chip open">offen – nicht beschlossen</span> <span class="muted small">Schulden und Guthaben bleiben zwei getrennte Ansichten, kein Doppelposten-Modell.</span></li>
+        <li>Sicheres Bootstrap / Installations-Claim – <span class="chip open">offen – Vorschlag, nicht implementiert</span> <span class="muted small">Kein First-Visitor-Grant: der erste Besucher erhält die Verwaltung nicht; die Claim-Vergabe ist ein Vorschlag mit offenem PO-Gate.</span></li>
+      </ul>
+    </details>
+  </section>
+
+  <div id="status" aria-live="polite" data-testid="statusRegion"></div>
+
+  <footer id="footer">
+    <p>Isoliertes Prototyp-Verzeichnis <code>prototypes/rl07a/</code> – keine Produktions-UI, kein Framework-Port, keine Service-Worker-Änderung, keine Produktions-Bytes geändert. Zielanforderungen (geplant, nicht implementiert):</p>
+    <div class="req">
+      <span class="chip">DP-041 UX (PO-V16)</span>
+      <span class="chip">DP-042 Mitglied-Kontaktdaten (PO-V17)</span>
+      <span class="chip">DP-043 Ledger (PO-V18)</span>
+      <span class="chip">DP-044 Erinnerungen (PO-V19)</span>
+      <span class="chip">DP-045 Links (PO-V20)</span>
+      <span class="chip">DP-046 Veranstaltungsrechnung (PO-V21)</span>
+    </div>
+  </footer>
+
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
