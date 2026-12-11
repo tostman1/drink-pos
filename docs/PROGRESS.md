@@ -37,6 +37,13 @@ Sol review exposed defects in financial gates, offline writes, unresolved top-up
 rules, CSV and recovery simulation; fixes and regressions were reviewed by the
 coordinator. Real device/PWA/operator/provider/SMTP acceptance remains pending.
 Payment links demonstrate creation/local expiry only, not provider reconciliation.
+PR #16 first candidate `f134308...` failed exact-head CI run `48821535054`:
+both matrices exposed mobile page overflow; the required container job was skipped,
+not passed. Reproduced locally with Arial/Verdana: the long header chip expanded
+the grid's intrinsic width. Chips now wrap and the header uses a bounded grid track;
+the unchanged overflow invariant additionally runs with three font families at all
+three viewports. The regression failed before the CSS fix and passed afterwards.
+Corrected-head CI evidence belongs in the final PR receipt; never reuse the failed run.
 No deployment, image publication, live provider/mail, production data or merge.
 
 Historical progress below is retained as dated evidence, not current authority.

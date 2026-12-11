@@ -74,7 +74,10 @@ def main():
         assert page.locator("tbody tr").count() >= 40
         for width, height in [(390, 844), (1024, 768), (1440, 900)]:
             page.set_viewport_size({"width": width, "height": height})
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, height)
+            # Linux and Windows system fonts have different intrinsic text widths.
+            for font in ["system-ui", "Arial", "Verdana"]:
+                page.evaluate("font => document.body.style.fontFamily = font", font)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, height, font)
         assert not external, external
         assert not errors, errors
         assert page.evaluate("document.cookie") == ""

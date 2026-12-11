@@ -75,6 +75,12 @@ separate scope and resolved decision gates before served-boundary implementation
 Use one exact-SHA deterministic waiter per CI phase, external result JSON, no polling
 or receipt-only commit loops. Later dated sections below are historical authority only.
 
+**Candidate correction:** PR #16 initial head `f134308...`, CI `48821535054`, failed
+mobile overflow in both matrices; required container verification was skipped, not
+successful. Font-width regression reproduced before fixing header grid/chip wrapping.
+Corrected candidate retains the overflow assertion across three viewports and three
+font families. Read final corrected SHA/required-job results from the PR receipt.
+
 ---
 
 ## Historical checkpoint — 2026-11-25 (superseded current status)
