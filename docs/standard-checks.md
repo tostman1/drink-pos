@@ -68,22 +68,23 @@ ACL acceptance do not transfer through GitHub automatically.
 ### Planned-catalog supplemental audit
 
 The existing checker validates only 25 baseline entries. For documentation changes
-also audit all 40 unique DP IDs, 15 planned-not-implemented entries with empty tests/
-pending PO-V01–15, actual source paths, PO-V headings, all 14 OPEN ADR headings and
-RL-07–11 dependencies; check edited local Markdown file/anchor links. No checker/
-schema/test change here to manufacture completion; RL-07 owns lifecycle evolution.
+also audit all 46 unique DP IDs, 21 planned-not-implemented entries with empty tests/
+pending PO-V01–21, actual source paths, PO-V headings, all 14 OPEN ADR headings and
+RL-07a/07b–15 dependencies; check edited local Markdown file/anchor links. Supplemental
+`tests/test_product_targets.py` checks specification consistency, not production
+completion; RL-07b owns combined lifecycle schema/checker evolution.
 
-## Product-operability documentation gate (2026-11-24)
+## Product-operability documentation / isolated design gate (2026-12-11)
 
-DP-026–040 are owner-approved **planned** targets in `docs/product-operability.md`:
-PO-V01–15 are pending specification acceptance, not implemented test methods or
+DP-026–046 are owner-approved **planned** targets in `docs/product-operability.md`:
+PO-V01–21 are pending specification acceptance, not implemented test methods or
 new manual passes. Preserve the MV-01–06 register and unchanged code/CI gates.
 The schema-v1 catalog checker/exact-count tests cover only `requirements` DP-001–025;
-they do **not** validate `planned_requirements`. This docs-only package additionally
+they do **not** validate `planned_requirements`. RL-07a additionally
 audits both partitions for unique/exact IDs, source/spec references, pending/no-test
 status, owning RL packages/dependencies, open ADRs and prior-catalog/tree preservation.
-Record this supplemental result separately, not “40 requirements covered by CI”.
-RL-07 must separately extend schema/checker/tests for combined lifecycle validation
+Record this supplemental result separately, not “46 production requirements covered”.
+RL-07b must separately extend schema/checker/tests for combined lifecycle validation
 before promotion; no weakening of CI/exact-ID assertions to accommodate documentation.
 Full Standard Checks still run on disposable state with provider/SMTP mocked;
 they authorize no deployment/real tests and do not implement the planned GUIs.
@@ -103,8 +104,8 @@ root = Path.cwd()
 catalog = json.loads((root / "docs/requirements.json").read_text(encoding="utf-8"))
 planned = catalog["planned_requirements"]
 ids = [r["id"] for r in catalog["requirements"] + planned]
-assert len(ids) == len(set(ids)) == 40
-assert [r["id"] for r in planned] == [f"DP-{n:03}" for n in range(26, 41)]
+assert len(ids) == len(set(ids)) == 46
+assert [r["id"] for r in planned] == [f"DP-{n:03}" for n in range(26, 47)]
 spec = (root / "docs/product-operability.md").read_text(encoding="utf-8")
 headings = re.findall(r"^### (PO-V\d{2}) — planned acceptance:", spec, re.M)
 for n, requirement in enumerate(planned, 1):

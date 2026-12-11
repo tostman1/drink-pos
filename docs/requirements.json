@@ -270,6 +270,48 @@
       "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "IMPLEMENTATION_PLAN.md", "docs/standard-checks.md"],
       "tests": [], "acceptance": ["docs/product-operability.md#po-v15--planned-acceptance-operational-evidence"],
       "verification_id": "PO-V15", "verification_status": "pending", "work_packages": ["RL-11"]
+    },
+    {
+      "id": "DP-041", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "statement": "Task-focused German/EUR navigation and coherent responsive member/cashier/admin journeys preserve required functions and existing authorization. Review long lists, adverse states, desktop/tablet/mobile/PWA; isolated mockup is not production implementation.",
+      "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "IMPLEMENTATION_PLAN.md"],
+      "tests": [], "acceptance": ["docs/product-operability.md#po-v16--planned-acceptance-task-focused-experience"],
+      "verification_id": "PO-V16", "verification_status": "pending", "work_packages": ["RL-07a", "RL-07b", "RL-11"]
+    },
+    {
+      "id": "DP-042", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "statement": "Consolidated member master data supports validated private email for authorized workflows, purpose/retention/access/audit rules, protected APIs and exports. Public member views must not expose contacts; deletion preserves financial history.",
+      "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "IMPLEMENTATION_PLAN.md"],
+      "tests": [], "acceptance": ["docs/product-operability.md#po-v17--planned-acceptance-member-contacts"],
+      "verification_id": "PO-V17", "verification_status": "pending", "work_packages": ["RL-07b"]
+    },
+    {
+      "id": "DP-043", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "statement": "Personal credit uses an approved auditable ledger distinct from debt, consumption, settlement, refunds and adjustments. Resolve accounting/opening migration and allocation semantics before implementation; preserve history, serialize once-only allocations and prevent double credit/settlement.",
+      "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "DECISIONS.md", "IMPLEMENTATION_PLAN.md"],
+      "tests": [], "acceptance": ["docs/product-operability.md#po-v18--planned-acceptance-credit-accounting"],
+      "verification_id": "PO-V18", "verification_status": "pending", "work_packages": ["RL-13"]
+    },
+    {
+      "id": "DP-044", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "statement": "Reminders support simple amount/time/overdue schedules and readable previews; advanced mode alone exposes bounded typed AND/OR rules and justified constrained regex. Define permissions, privacy, timezone, eligibility, versioned intent, deduplication, cooldown, failures and audit; never eval/unrestricted SQL or blindly replay ambiguous SMTP.",
+      "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "DECISIONS.md", "IMPLEMENTATION_PLAN.md"],
+      "tests": [], "acceptance": ["docs/product-operability.md#po-v19--planned-acceptance-reminder-rules-and-delivery"],
+      "verification_id": "PO-V19", "verification_status": "pending", "work_packages": ["RL-15"]
+    },
+    {
+      "id": "DP-045", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "statement": "Payment links and self-top-up persist unique local intent and provider identities with exact amount/currency/merchant/config and verified success before allocation. Verify actual provider capability; bounded callback/status checks, obsolete links, partial/concurrent/late/excess payments, expiry and duplicate notifications retain immutable evidence and held unresolved funds. Link creation is never payment; no unsafe replay or assumed cancellation atomicity.",
+      "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "DECISIONS.md", "IMPLEMENTATION_PLAN.md"],
+      "tests": [], "acceptance": ["docs/product-operability.md#po-v20--planned-acceptance-correlated-remote-payments"],
+      "verification_id": "PO-V20", "verification_status": "pending", "work_packages": ["RL-14"]
+    },
+    {
+      "id": "DP-046", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "statement": "Extend existing named event finalization with plus/minus quantity controls, source-linked adjustments, additive manual quantity/description/unit-price/discount positions and revision-bound server invoice preview. Preserve original bookings/artifacts and discount/CSV/PDF/report contracts; approve correction, units, tax, rounding and post-close accounting semantics first.",
+      "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "DECISIONS.md", "IMPLEMENTATION_PLAN.md"],
+      "tests": [], "acceptance": ["docs/product-operability.md#po-v21--planned-acceptance-event-invoice-adjustments"],
+      "verification_id": "PO-V21", "verification_status": "pending", "work_packages": ["RL-12"]
     }
   ]
 }

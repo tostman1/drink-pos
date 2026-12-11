@@ -1,7 +1,10 @@
 # Product operability specification — owner-approved target
 
-2026-11-25 status clarification: verified main `613ff719...` and reconciled handoff
-state are in HANDOFF. Owner-reported listed DS224+ baseline steps succeeded at
+2026-12-11 status clarification: verified main `d749d21...`; PR #15 merged the
+documentation reconciliation including PR #12; no PRs were open at inspection.
+RL-07a isolated mockup and requirements reconciliation are explicitly authorized;
+production integration, merge and deployment are not. Current evidence is in HANDOFF.
+Owner-reported listed DS224+ baseline steps succeeded at
 `3f9e9d3...`; this does not establish GUI-only operability or close any PO-V gate.
 Product Experience & Functional Completion / interactive HTML mockup and design
 approval gates are in IMPLEMENTATION_PLAN. Targets/architecture choices below
@@ -21,7 +24,7 @@ or developer assistance. Technical runbooks remain useful for maintainers, not a
 prerequisite for routine use. Prefer concise, guided German workflows with explicit
 states and actionable messages; preserve EUR and decimal-comma presentation.
 
-This is the focused acceptance specification for DP-026–DP-040. The authoritative
+This is the focused acceptance specification for DP-026–DP-046. The authoritative
 catalog is [requirements.json](requirements.json); context is
 [REQUIREMENTS.md](../REQUIREMENTS.md), architecture boundaries are
 [ARCHITECTURE.md](../ARCHITECTURE.md), binding decisions and **unapproved options**
@@ -475,10 +478,132 @@ Report actual RPO/RTO with retrieval and human reconciliation, not synthetic CI 
 as an SLA. Keep [MV-01–MV-06](standard-checks.md) open/partial until their specific
 evidence is actually obtained; RL-11 adds product journeys, not retroactive passes.
 
+## Additional owner product targets — 2026-12-11
+
+These extend the existing application, not another application's business model.
+All six IDs are new after a bounded collision check; existing DP/PO-V/PO-ADR IDs
+are unchanged. The prototype demonstrates proposals, not approved financial semantics.
+
+## DP-041 — product experience and navigation
+
+### PO-V16 — planned acceptance: task-focused experience
+
+Member booking/selection/debt/credit, cashier settlement/holds and administrator
+master data/system journeys have coherent German navigation, EUR decimal-comma
+formatting, searchable representative long lists and fewer routine settings levels.
+Remove duplication only after inventorying required behavior, preserving reports,
+rounds, corrections and distinct ordinary debt/current tally/named events. Test
+desktop, tablet landscape, mobile portrait and installed PWA, keyboard/touch and
+actionable offline/error/unavailable states. Existing authorization boundaries remain;
+prototype perspective selection is not a new role or public authentication system.
+RL-07a supplies interactive design evidence; PO approval and production/device
+verification remain separate, pending gates.
+
+## DP-042 — member master data and private contacts
+
+### PO-V17 — planned acceptance: member contacts
+
+Consolidate person/member master data rather than duplicate name management.
+Authorized administrators maintain optional email with bounded syntax/length,
+normalization policy, readable validation and duplicate handling chosen explicitly.
+Public booking/member views never expose private contacts, including APIs, exports,
+search results, logs and shared-device browser state. Define purpose/access,
+retention/deletion, correction audit without unnecessary contact copies, and whether
+reminders require additional consent/legal basis with the owner. Preserve financial
+history on member rename/deactivation; contact deletion must not erase ledger history.
+
+## DP-043 — personal credit and auditable ledger
+
+### PO-V18 — planned acceptance: credit accounting
+
+Show credit separately from outstanding debt, consumption and payment settlement.
+Before implementation, review append-only source-linked ledger entries, allocation,
+opening balances/migration, fees/tax, refunds, corrections and report semantics with
+accounting/security and the owner. Derive balances from auditable entries; never
+overwrite historical snapshots or infer credit from old paid consumption. Each
+verified top-up/settlement/allocation/reversal is idempotent and serialized; no double
+credit or double debt settlement across retries, concurrency, recovery or late events.
+Choose whether/when credit pays debt explicitly; the mockup must not imply automatic
+netting is approved. Test reconciliation/conservation and safe migration on disposable
+state; broader historical adoption FH-05/OQ-06 remains open.
+
+## DP-044 — automated reminders and bounded rules
+
+### PO-V19 — planned acceptance: reminder rules and delivery
+
+Simple mode supports explicit outstanding threshold, time since payment and supported
+overdue fields with schedule/timezone, preview, cooldown and recipient eligibility.
+Advanced mode alone exposes a structured bounded AND/OR tree, typed allowlisted
+fields/operators and readable natural-language explanation. Set limits on tree
+depth/count, input length and execution cost. Regex, if justified, needs a reviewed
+safe subset/engine and bounded input; never arbitrary evaluation or SQL. Unknown
+fields, invalid rules or unavailable financial evidence fail closed.
+Version rules, freeze intended debt/contact/template/request identities, deduplicate
+scheduled runs and delivery attempts, audit preview/approval/suppression/error,
+handle retries without duplicate mail, and report failures to administrators. Define
+SMTP ambiguous-delivery handling, cooldown clock and consent/access with owner.
+Links reuse RL-14; absence/unready SumUp never creates a fake link or pays debt.
+Only authorized administrators configure/send; no offline reminder writes.
+
+## DP-045 — payment links, reconciliation and self-top-up
+
+### PO-V20 — planned acceptance: correlated remote payments
+
+Persist a unique local request before provider creation with purpose (debt or top-up),
+exact intended item revisions/amount/currency/merchant/configuration and provider
+checkout/transaction identities. Creation/initiation/browser redirect/notification
+alone never settles debt or credits a balance. Verify exact provider success server-side;
+apply once under ledger/debt serialization. Cover partial payments, changed debt,
+concurrent cash/card/link, duplicated/out-of-order callbacks, creation response loss,
+expired/deactivated links, late success and restore reconciliation. Preserve original
+provider identities/access and immutable evidence after disable or replacement.
+Use bounded event-triggered verified retrieval if feasible, otherwise controlled
+backoff/deadlines; stop routine checks for definitive settled/expired/deactivated
+requests while preserving unresolved outcome intervention and exceptional late-event
+reconciliation. Never blindly recreate a payment after uncertain creation.
+
+When local settlement makes a request obsolete, first prevent new local uses and
+request supported provider deactivation; processed/in-flight operations may not be
+invalidated. Do not claim atomic cancellation across provider and local DB. Late or
+excess funds go to a held unapplied-receipt/reconciliation workflow, not a second debt
+payment, silent credit or automatic refund until accounting policy is approved.
+
+Public documentation capability inspection (2026-12-11, no authenticated API calls):
+
+| Capability | Official documentation evidence | Remaining gate |
+| --- | --- | --- |
+| Hosted online URL | [Hosted Checkout](https://developer.sumup.com/online-payments/checkouts/hosted-checkout/) uses `hosted_checkout.enabled`, returned ID/URL; page documents 30-minute hosted session | Merchant eligibility, reminder-duration fit and real behavior unverified. Prefer an expiring local request landing page that creates a fresh hosted session only after online debt validation; no indefinite hosted URL assumption. |
+| Correlation/expiry | [Create](https://developer.sumup.com/api/checkouts/create/) documents max-64 `checkout_reference`, returned ID, `valid_until`, duplicate 409 | Unique parameters/response-loss lookup and idempotency must be verified; no generic arbitrary-reference transaction lookup assumption. |
+| Retrieval/list | [Checkouts](https://developer.sumup.com/api/tags/checkouts/) documents GET by checkout ID and list filtered by checkout reference; transactions authoritative | Exact success validation, limits and retry budget remain architectural/acceptance gates. |
+| Deactivation | Same API documents DELETE by ID, impossible once processed | Not unconditional payment cancellation; race/uncertain response and hosted-session consequences require verification. |
+| Callback | [Webhooks](https://developer.sumup.com/online-payments/webhooks/) documents `return_url`, `CHECKOUT_STATUS_CHANGED`/ID and retries at 1m/5m/20m/2h; always retrieve to verify | Secure public HTTPS reachability on private DSM, authenticity/abuse/resource controls and provider account behavior unresolved. Callback data is untrusted, not success evidence. |
+
+Recommendation: server-owned local request link plus Hosted Checkout, verified
+callback-triggered retrieval and bounded fallback; do not collect raw card details.
+Private-LAN installations may need an explicitly approved restricted ingress/relay or
+bounded polling. This is a recommendation, not a selected provider architecture.
+
+## DP-046 — extended named-event billing
+
+### PO-V21 — planned acceptance: event invoice adjustments
+
+Extend served `event_sessions`/`event_lines` and existing line/total discounts,
+CSV/PDF/optional invoice mail, not ordinary member debt or `event_open` tally.
+Finalization displays original booked quantities and editable plus/minus controls;
+source-linked signed adjustments record reason/operator/time, preserving originals.
+Manual positions are additive with description, quantity, unit price and discount,
+never automatic replacements for booked drinks. Server computes authoritative preview
+and final totals on a revision-bound request. Decide quantity units/negative limits,
+discount order/scope, gross/net/tax treatment, per-line versus invoice cent rounding,
+manual-line reporting and post-finalization correction/reissue before implementation.
+Preview drift requires reconfirmation; closing/retries/concurrent changes must not
+duplicate invoice, payment or mail. Preserve artifact originals and existing recovery
+contracts; CSV→PDF→SMTP→DB is not currently a distributed atomic transaction.
+
 ## Documentation-package verification and future gate ownership
 
-All PO-V01–PO-V15 above are **planned acceptance, pending execution**, not fabricated
-test methods. Every DP-026–DP-040 catalog entry maps to one PO-V ID and owning RL
+All PO-V01–PO-V21 above are **planned acceptance, pending execution**, not fabricated
+test methods. Every DP-026–DP-046 catalog entry maps to one PO-V ID and owning RL
 package. Automated regressions must be written before implementing each behavioral
 change; live-provider and target-device evidence cannot be supplied by mocks.
 
@@ -486,19 +611,21 @@ The schema-v1 catalog preserves its original `requirements` partition (DP-001–
 byte-for-byte. New `planned_requirements` entries explicitly use
 `status: planned-not-implemented`, empty `tests` and `verification_status: pending`.
 The unchanged legacy traceability checker/tests inspect **only** `requirements`.
-Their 25-ID pass is not validation of the new partition. For this docs-only package,
+Their 25-ID pass is not validation of the new partition. For this isolated-design package,
 perform a supplemental JSON/source-reference audit of both partitions: unique IDs,
-exact DP-026–040 set, pending status/no runtime evidence, spec PO-V headings, owning
+exact DP-026–046 set, pending status/no runtime evidence, spec PO-V headings, owning
 RL mappings/dependencies and unchanged old catalog. Record results in PROGRESS/PR.
-Do not weaken CI or alter Python tests to claim green. RL-07 must separately extend
+Do not weaken CI or alter Python tests to claim green. RL-07b must separately extend
 the schema/checker/tests for combined planned/implemented lifecycle coverage before
 any new requirement can be promoted; retain exact-ID/resolve/fail-closed assertions.
 
 Required review gates: consistent binding-vs-proposed language across authoritative
 docs; all unresolved PO-ADR choices have options/trade-offs/recommendation/owner;
-no collisions/history loss; RL-07→08→09→10→11 prerequisites; preserve DP-001–025
+no collisions/history loss; dependency-aware RL-07a/07b–15 roadmap with RL-11 last;
+preserve DP-001–025
 financial/security invariants and EF-08a/b/c/release/migration guarantees while
 explicitly distinguishing owner-approved future behavior from observed behavior.
 Full Standard Checks and
 unchanged branch/PR container CI remain separate software gates, not implementation
-or device acceptance of the planned GUIs. No worker bump: no UI bytes change here.
+or device acceptance of the planned GUIs. No worker bump: isolated prototype only,
+no served UI/service-worker bytes change.

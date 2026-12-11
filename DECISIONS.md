@@ -1,18 +1,31 @@
 # Decisions and open questions
 
-## Handoff and product-phase authority — 2026-11-25
+## Product design authority and unresolved choices — 2026-12-11
 
-Current verified main `613ff7195428063e875b9b5d301273c1b4613407`; PR #14 merged,
-PR #12 open/conflicting. New `docs/codex-handoff` reconciles their documentation,
-not their integration approval. Preserve original branches/local owner draft.
-Owner authorizes handoff review/commit/push/new PR/exact-head CI, **not merge or
-product implementation**. The next phase priorities and interactive HTML mockup /
-Product Owner design review gate are recorded in IMPLEMENTATION_PLAN, without
-promoting unspecified missing features/TODOs into requirements. RL-07 is the next
-product candidate, not yet authorized; PO-ADR-01–14 remain OPEN. No standalone
+Current verified main `d749d21e7b4a2fa010fff2e43733641a139fc5d5`; PR #15 merged
+the PR #12 documentation reconciliation; no open PRs at initial inspection.
+Owner authorizes RL-07a requirements reconciliation and isolated mockup, delegation,
+verification/commit/push/PR/non-publishing CI, **not merge or production integration**.
+DP-041–046/PO-V16–21 capture the additional explicit owner targets; all remain planned.
+PO-ADR-01–14 remain OPEN. No standalone
 commercial release/version/license/support/tenancy/public hosting decision is
 approved: portable self-hosted distribution is binding, commercialization remains
 a consideration subject to OQ-05/07/PO-ADR-11 and separate owner decisions.
+
+| Choice / owner | Recommendation and trade-off; status |
+| --- | --- |
+| Navigation / Product Owner | Task-focused booking, cashier and administration perspectives; no new auth model. Fewer nested settings, complex rules only Advanced. Mockup review decides labels/density; not approved production design. |
+| Private contacts / owner + security | Optional validated email in protected member master data only; explicit purpose/retention and authorized exports. Public member selection has no contacts. Decide visibility, consent and deletion policy before RL-07b. |
+| Credit / accounting + independent financial review | Append-only source-linked ledger, explicit allocations, signed adjustments and once-only provider receipts. Safer audit/migration than a mutable balance column; more reconciliation work. Opening balances, automatic allocation, refund/fee/tax/report policy remain undecided before RL-13. |
+| Event invoices / accounting + owner | Preserve booked originals and append quantity corrections/manual positions; server revision-bound preview. Decide units, negative quantities, discount ordering, tax/cent rounding and post-close corrections before RL-12; prototype totals are illustrative. |
+| Links / provider + security + owner | Server-owned request landing link creates a short hosted session after current debt checks; verified callback retrieval plus bounded fallback. Official docs support hosted checkout, status callback and deactivation of unprocessed checkout, not atomic settlement/cancellation. Public secure ingress/private DSM, merchant eligibility, expiration and late/excess unapplied-funds policy remain open; evidence in product-operability. No live requests authorized. |
+| Reminders / owner + security | Simple schedules and preview by default; bounded typed AND/OR only Advanced, regex only with justified safe engine/subset and limits. Frozen intent/deduplication/cooldown; ambiguous SMTP is intervention, not blind retry. Decide eligibility, timezone, templates, privacy and partial/late-payment policy before RL-15. |
+| Recovery/update / architecture + owner | Reuse EF-08 with independent browser control, all-writer drain, new-root restore and restricted host GUI handoff. Extend evidence for new writers. PO-ADR-01–14 are not silently selected by synthetic buttons. |
+
+Existing implementation evidence resolves the scope: extend served named events,
+retain vanilla PWA and ordinary-booking-only offline writes, separate debt/tally/
+credit/events, and never infer payment from initiation. Remaining choices do not
+block isolated design review; affected production packages need explicit approval.
 
 Later integration/RL-05 and the listed owner-reported Synology baseline supersede
 only matching dated status/defect statements below. Historical entries are not

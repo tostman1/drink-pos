@@ -1,13 +1,21 @@
 # Drink POS Architecture — observed baseline
 
-Current handoff inspection (2026-11-25): verified main
-`613ff7195428063e875b9b5d301273c1b4613407`, documentation reconciliation only.
+Current inspection (2026-12-11): verified main
+`d749d21e7b4a2fa010fff2e43733641a139fc5d5`, RL-07a isolated design only.
 Served stack and all runtime/migration/financial/recovery/Compose/UI artifacts stay
 unchanged. Dated descriptions below retain source history; RL-04/05 supersede their
 old rewrite/T-only/no-v2 descriptions only within approved scope. Product GUI
 rehabilitation keeps the vanilla PWA/runtime baseline and requires interactive
 design review per IMPLEMENTATION_PLAN. No framework, ORM, auth/key layout or
-maintenance executor chosen by this handoff; PO-ADR gates remain open.
+maintenance executor chosen by this mockup; PO-ADR gates remain open.
+
+`prototypes/rl07a/` is an independent synthetic browser artifact, outside `app/`,
+served routing and production image inputs. It neither calls the API nor persists
+application state, sends mail or creates provider payments. Perspective switching
+is a design aid, not authorization. Production service-worker assets are unchanged:
+cache-version review concludes no bump for this isolated artifact; actual device/
+installed-PWA acceptance remains RL-11. DP-041–046 require the approved financial,
+privacy/provider/recovery boundaries in product-operability before integration.
 
 ## Approved target boundaries — planned, not implemented (2026-11-24)
 

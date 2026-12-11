@@ -1,12 +1,14 @@
 # Drink-POS requirements — observed baseline and approved product target
 
-## Current interpretation — 2026-11-25
+## Current interpretation — 2026-12-11
 
-Verified main `613ff7195428063e875b9b5d301273c1b4613407` includes RL-01–06 and
+Verified main `d749d21e7b4a2fa010fff2e43733641a139fc5d5` includes RL-01–06 and
 EF-03/03b; dated baselines below identify their source inspection, not current HEAD.
 Product Experience & Functional Completion priorities and the mockup/design-review
 gate are in IMPLEMENTATION_PLAN. Existing workflows are the baseline; agreed targets
-DP-026–040 remain planned. No additional unnamed functionality or commercialization
+DP-026–046 remain planned. RL-07a is authorized only as an isolated synthetic
+prototype and requirements reconciliation; production integration is not authorized.
+No additional unnamed functionality or commercialization
 policy is inferred. Owner-reported isolated DS224+ initialization/install/startup/
 health/reverse-proxy/access success at `3f9e9d3...` is recorded in HANDOFF; it does
 not close full DP-025 device/recovery acceptance or any planned PO-V gate.
@@ -46,12 +48,19 @@ runtime implementation or real-device/provider acceptance is claimed or authoriz
 | DP-038 | Complete encrypted backup/controlled restore and DB-unavailable recovery GUI | PO-V13; RL-09 |
 | DP-039 | Exact update/health visibility and approval/backup/rehearsal/restricted install/recovery | PO-V14; RL-10 |
 | DP-040 | Real DSM/mobile/installed-PWA/offline/financial/operator independent recovery acceptance | PO-V15; RL-11 |
+| DP-041 | Task-focused German member/cashier/admin UX; responsive long-list and error workflows | PO-V16; RL-07a/07b, cross-package GUI, final RL-11 |
+| DP-042 | Consolidated member master data with private validated email and authorized audit/access | PO-V17; RL-07b |
+| DP-043 | Auditable individual credit ledger distinct from debt, consumption, settlement, refunds and adjustments | PO-V18; RL-13 |
+| DP-044 | Scheduled deduplicated reminders, preview/cooldown/failure audit; bounded advanced AND/OR rules | PO-V19; RL-15 |
+| DP-045 | Correlated SumUp links and self-top-up; verified once-only reconciliation and late/concurrent payment safety | PO-V20; RL-14 |
+| DP-046 | Extend named-event invoice with source-linked quantity adjustments, additive manual lines and discounts | PO-V21; RL-12 |
 
 All PO-V checks are pending, not existing test methods. Catalog schema v1 preserves
-DP-001–025 in `requirements`; DP-026–040 use an explicit `planned_requirements`
+DP-001–025 in `requirements`; DP-026–046 use an explicit `planned_requirements`
 partition with pending verification, no fictitious tests. The existing 25-ID CI gate
 does not inspect that partition; supplemental documentation audit is required now,
-combined lifecycle validator/test evolution is an explicit RL-07 prerequisite.
+combined lifecycle validator/test evolution is an explicit RL-07b prerequisite
+before promotion. Mockup interaction tests do not complete any product PO-V gate.
 
 Preserve server-calculated totals, immutable snapshots/audit/idempotency, exact round
 provenance/blocks, ordinary-only offline writes and EF-08/release/migration contracts.
