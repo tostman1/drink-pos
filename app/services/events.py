@@ -497,11 +497,11 @@ def remove_event_item(conn: sqlite3.Connection, item_id: int, expected_event_id:
     return {"status": "ok", "line": serialize_event_line(updated_line), "event": event_payload(conn, event)}
 
 
-def normalize_percent(value: Any, field_name: str) -> float:
+def _validated_percent(value: Any, field_name: str) -> Decimal:
     if value is None or value == "":
-        return 0.0
+        return Decimal(0)
     if isinstance(value, (int, float)):
-        percent = float(value)
+        percent = Decimal(int(value)) if isinstance(value, bool) else Decimal(str(value))
     else:
         text = str(value).strip().replace("%", "").replace(" ", "").replace("\u00a0", "")
         if "," in text and "." in text:
@@ -511,16 +511,61 @@ def normalize_percent(value: Any, field_name: str) -> float:
         else:
             text = text.replace(",", ".")
         try:
-            percent = float(text)
-        except ValueError as exc:
+            percent = Decimal(text)
+        except InvalidOperation as exc:
             raise ValueError(f"{field_name} ist keine gültige Zahl") from exc
-    if not math.isfinite(percent):
+    if not percent.is_finite():
         raise ValueError(f"{field_name} ist keine gültige Zahl")
     if percent < 0:
         raise ValueError(f"{field_name} darf nicht negativ sein")
     if percent > 100:
         raise ValueError(f"{field_name} darf maximal 100 % sein")
-    return money(percent)
+    return percent
+
+
+def normalize_percent(value: Any, field_name: str) -> float:
+    return money(float(_validated_percent(value, field_name)))
+
+
+def normalize_fixed_total_discount(value: Any) -> Decimal | None:
+    """Parse an optional fixed-EUR final discount; German decimal comma accepted.
+
+    Returns ``None`` only when the value is omitted (``None``), which retains
+    the legacy percent flow. An explicitly provided amount must be a
+    non-negative finite number, quantized to commercial cents; any other form
+    (empty string, non-numeric, non-finite, negative) is rejected.
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        raise ValueError("Gesamtrabatt Betrag ist keine gültige Zahl")
+    if isinstance(value, (int, float)):
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError("Gesamtrabatt Betrag ist keine gültige Zahl")
+        amount = Decimal(str(value))
+    else:
+        text = str(value).strip().replace("€", "").replace("EUR", "").replace(" ", "").replace("\u00a0", "")
+        if not text:
+            raise ValueError("Gesamtrabatt Betrag ist keine gültige Zahl")
+        if "," in text and "." in text:
+            text = (
+                text.replace(".", "").replace(",", ".") if text.rfind(",") > text.rfind(".") else text.replace(",", "")
+            )
+        else:
+            text = text.replace(",", ".")
+        try:
+            amount = Decimal(text)
+        except InvalidOperation as exc:
+            raise ValueError("Gesamtrabatt Betrag ist keine gültige Zahl") from exc
+    if not amount.is_finite():
+        raise ValueError("Gesamtrabatt Betrag ist keine gültige Zahl")
+    if amount < 0:
+        raise ValueError("Gesamtrabatt Betrag darf nicht negativ sein")
+    try:
+        quantized = event_cents(amount)
+    except ValueError as exc:
+        raise ValueError("Gesamtrabatt Betrag ist keine gültige Zahl") from exc
+    return quantized
 
 
 def normalize_line_discounts(values: dict[str, Any]) -> dict[int, float]:
@@ -537,6 +582,7 @@ def build_event_summary(
     line_discounts: dict[int, float] | None = None,
     total_discount_percent: Any = 0,
     end_time: str | None = None,
+    total_discount_eur: Any = None,
 ) -> dict[str, Any]:
     discounts = line_discounts or {}
     serialized = []
@@ -549,10 +595,21 @@ def build_event_summary(
         subtotal += Decimal(str(line["subtotal_eur"]))
         line_discount_total += Decimal(str(line["line_discount_eur"]))
     after_line_discounts = subtotal - line_discount_total
-    clean_total_discount_percent = normalize_percent(total_discount_percent, "Gesamtrabatt")
-    clean_total_discount_eur = event_cents(
-        after_line_discounts * Decimal(str(clean_total_discount_percent)) / Decimal(100)
-    )
+    supplied_total_discount_percent = _validated_percent(total_discount_percent, "Gesamtrabatt")
+    clean_total_discount_percent = money(float(supplied_total_discount_percent))
+    fixed_total_discount_eur = normalize_fixed_total_discount(total_discount_eur)
+    if fixed_total_discount_eur is not None and supplied_total_discount_percent != 0:
+        raise ValueError("Prozentualer Gesamtrabatt und fester Gesamtrabatt dürfen nicht kombiniert werden.")
+    if fixed_total_discount_eur is not None:
+        total_discount_kind = "fixed"
+        clean_total_discount_eur = fixed_total_discount_eur
+    else:
+        total_discount_kind = "percent"
+        clean_total_discount_eur = event_cents(
+            after_line_discounts * Decimal(str(clean_total_discount_percent)) / Decimal(100)
+        )
+    if clean_total_discount_eur > after_line_discounts:
+        raise ValueError("Der Gesamtrabatt darf die Summe nach Positionsrabatten nicht überschreiten.")
     final_total = after_line_discounts - clean_total_discount_eur
     return {
         "id": int(event["id"]),
@@ -563,6 +620,7 @@ def build_event_summary(
         "lines": serialized,
         "subtotal_eur": float(subtotal),
         "line_discount_total_eur": float(line_discount_total),
+        "total_discount_kind": total_discount_kind,
         "total_discount_percent": clean_total_discount_percent,
         "total_discount_eur": float(clean_total_discount_eur),
         "discount_total_eur": float(line_discount_total + clean_total_discount_eur),
@@ -859,7 +917,11 @@ def write_simple_invoice_pdf(
     content.append(pdf_text_line(468, totals_y, f"EUR {summary['subtotal_eur']:.2f}", 11))
     content.append(pdf_text_line(118, totals_y - 18, "Positionsrabatte", 11))
     content.append(pdf_text_line(468, totals_y - 18, f"-EUR {summary['line_discount_total_eur']:.2f}", 11))
-    content.append(pdf_text_line(118, totals_y - 36, f"Gesamtrabatt {summary['total_discount_percent']:.2f}%", 11))
+    if summary.get("total_discount_kind") == "fixed":
+        total_discount_label = "Gesamtrabatt (fest)"
+    else:
+        total_discount_label = f"Gesamtrabatt {summary['total_discount_percent']:.2f}%"
+    content.append(pdf_text_line(118, totals_y - 36, total_discount_label, 11))
     content.append(pdf_text_line(468, totals_y - 36, f"-EUR {summary['total_discount_eur']:.2f}", 11))
     content.append(pdf_rect(72, totals_y - 78, 464, 22, 0.93))
     content.append(pdf_text_line(118, totals_y - 72, "Rechnungsbetrag", 15, "F2"))
@@ -1078,6 +1140,7 @@ def close_event(
     external_recipient_name: Any = "",
     external_recipient_email: Any = "",
     external_recipient_address: Any = "",
+    total_discount_eur: Any = None,
 ) -> dict[str, Any]:
     end_time = now_text()
     summary = build_event_summary(
@@ -1086,6 +1149,7 @@ def close_event(
         line_discounts or {},
         total_discount_percent,
         end_time,
+        total_discount_eur=total_discount_eur,
     )
     external = None
     if external_recipient:
