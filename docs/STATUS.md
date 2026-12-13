@@ -6,14 +6,15 @@ delivery log or standing authorization. Refresh Git/GitHub state at session star
 ## Verified integration baseline
 
 - Repository: https://github.com/tostman1/drink-pos.
-- Current verified `origin/main`: `1dbe4a08b7e9cf40aac00399bfa2c10d91baa3af`.
-  [PR #25](https://github.com/tostman1/drink-pos/pull/25) merged after independent
-  approval of exact HEAD `f9c4974348b923dd8f3671f148775b2127a94de0` and required
-  [PR CI 49173171794](https://github.com/tostman1/drink-pos/actions/runs/49173171794).
-  Exact post-merge [CI 49173598119](https://github.com/tostman1/drink-pos/actions/runs/49173598119)
+- Current verified `origin/main`: `f039f6d725d90ff7e1db1e82eff3d64213c7afdd`.
+  [PR #26](https://github.com/tostman1/drink-pos/pull/26) merged after independent
+  approval of exact HEAD `eba426c92a252c9d00bd0844cfdb7ccb160a7c44` and required
+  [PR CI 49176592352](https://github.com/tostman1/drink-pos/actions/runs/49176592352).
+  Exact post-merge [CI 49177015497](https://github.com/tostman1/drink-pos/actions/runs/49177015497)
   passed all three mandatory jobs; publication intentionally skipped.
 - Earlier integrated foundations: PR #20 private contacts, #21 event cent rounding,
-  #22 acceptance policy, #23 bounded reminder rules, #24 safe provider transport. Exact review/PR/main-CI evidence
+  #22 acceptance policy, #23 bounded reminder rules, #24 safe provider transport,
+  #25 fixed event discounts. Exact review/PR/main-CI evidence
   remains in their PR receipts. They are not completion or operational acceptance.
 - PR #18 preserves schema-v1 baseline traceability and validates planned requirement
   lifecycle/source/test/acceptance/package mappings. Production fake/test SumUp
@@ -30,7 +31,7 @@ delivery log or standing authorization. Refresh Git/GitHub state at session star
 | EF-08a–c | Quiescent recovery, independent loss recovery and authenticated isolation contracts | Windows permission defect and human/offsite/key/image drills remain open |
 | RL-01–05 | Release identity, strict migrations, initialization, history and additive transaction integrity | No inferred historical accounting/backfill or authentic legacy adoption acceptance |
 | RL-06 | Test-deployment artifact and automated evidence | Only bounded owner-reported NAS steps accepted; preserve original artifacts |
-| Product completion | SumUp, named events and reminder rules partial; production fake-provider guard and private-contact v3 integrated | Credit ledger, payment links and reminder delivery absent; broader setup/payment/device/operator acceptance pending |
+| Product completion | SumUp, named events, credit ledger and reminder rules partial; production fake-provider guard and private-contact v3 integrated | Credit settlement/top-up, payment links and reminder delivery absent; broader setup/payment/device/operator acceptance pending |
 
 `requirements.json` retains DP-001–025 baseline and DP-026–046 planned partition.
 PO-V01–21 are pending; partial implementation is not acceptance. Detailed contracts
@@ -55,11 +56,22 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
 
 ## Active functional increment
 
-- Active branch `feature/rl13-credit-ledger`, isolated
-  `.workspaces/functional-next`, based on verified PR #25 main above. This STATUS
+- Active branch `feature/rl12-event-quantity-provenance`, isolated
+  `.workspaces/functional-next`, based on verified PR #26 main above. This STATUS
   refresh is part of the next increment; delivery evidence is durable in both PR receipts.
   Shared runtime/schema/UI work stays serialized.
-- Current DP-043 slice: durable append-only personal credit, empty/zero opening
+- Current DP-046 slice: source-linked integer drink quantity adjustments, preserved
+  original bookings, nonnegative effective quantities and reason/operator/time audit.
+  Sol owns implementation/migration/tests; coordinator owns catalog/status/integration.
+  Shared schema/runtime changes are serialized. Manual positions, new tax/refund policy
+   and durable finalization repair are outside this increment. Strict additive v5
+   preserves frozen v1–4 receipts and populated recovery. Independent review found
+   oversized legacy additions and invalid SQL originals; regression-first fixes now
+   enforce bounded integer sources and reject historical oversized deltas before audit.
+   Thirteen quantity/migration tests and seven backend/runtime tests pass independently.
+   Standard Checks: 553 run / 547 passed / six POSIX skips; strict audit and served
+   Chromium passed. Exact-SHA confirmation and required PR/main CI remain pending.
+- Integrated DP-043 slice: durable append-only personal credit, empty/zero opening
   balances, PIN-authorized reason-bearing adjustments and compensating corrections.
   Sol owns implementation/migration/tests; coordinator owns catalog/status/integration.
   Strict additive v4 preserves frozen earlier receipts and full-state recovery.
@@ -67,8 +79,8 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
   and same-day audit filtering; regression-first fixes now reject actual nonpositive
   IDs and use the existing local audit timestamp convention. Fourteen focused ledger/
   migration tests pass independently. Standard Checks: 540 run / 534 passed / six
-  POSIX skips, strict audit and served Chromium passed. Exact committed-SHA review
-  and required PR/main CI remain delivery gates. No
+   POSIX skips, strict audit and served Chromium passed. Exact committed-SHA review
+   and required PR/main CI passed for PR #26. No
   historical inference, automatic debt netting, provider top-up, refund or cash-out.
 - Integrated DP-046 slice adds an optional fixed EUR final discount to existing named
   event previews/invoices, mutually exclusive with a nonzero percentage discount.

@@ -17,7 +17,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = 4
+VERSION = 5
 APPLICATION_ID = 0x44504F53
 # Exact sqlite_master fingerprint of synthetic current baseline at 65d7a869.
 # No custom triggers/indexes/prototype tables, no historical-release claim.
@@ -36,7 +36,8 @@ LEDGER_SQL = """CREATE TABLE schema_migrations (
 CHECKSUM = hashlib.sha256((MIGRATION_ID + "\n" + BASELINE_SCHEMA + "\n" + LEDGER_SQL).encode()).hexdigest()
 V2_SCHEMA = "39dbd90c2aaefdc7437aef27e5ad16bb21db8b1583d2c51d855e50bec32209c5"
 V3_SCHEMA = "3c0e3fa8dadd069b1d09bc5338ed51ae3247187a2040b60e9499217d58d0ba00"
-CURRENT_SCHEMA = "18ee9efd5405fe904cc2a1c858b4fe7bd0bbcb05bf1bb1757646c005c84d9808"
+V4_SCHEMA = "18ee9efd5405fe904cc2a1c858b4fe7bd0bbcb05bf1bb1757646c005c84d9808"
+CURRENT_SCHEMA = "6050262b7372a553a50e817fd25a4bbb0ce49d01793283a26ecfc49d7978cd62"
 TRANSITION_ID = "0002-transaction-integrity"
 try:
     from app.db.transaction_schema import SQL as TRANSACTION_SQL, initialize as initialize_transaction_schema
@@ -59,7 +60,15 @@ try:
 except ImportError:
     from db.credit_schema import SQL as CREDIT_SQL, initialize as initialize_credit_schema
 CREDIT_CHECKSUM = hashlib.sha256(
-    (CREDIT_ID + "\n" + V3_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + "\n".join(CREDIT_SQL)).encode()
+    (CREDIT_ID + "\n" + V3_SCHEMA + "\n" + V4_SCHEMA + "\n" + "\n".join(CREDIT_SQL)).encode()
+).hexdigest()
+EVENT_QUANTITY_ID = "0005-event-quantity-provenance"
+try:
+    from app.db.event_quantity_schema import SQL as EVENT_QUANTITY_SQL, initialize as initialize_event_quantity_schema
+except ImportError:
+    from db.event_quantity_schema import SQL as EVENT_QUANTITY_SQL, initialize as initialize_event_quantity_schema
+EVENT_QUANTITY_CHECKSUM = hashlib.sha256(
+    (EVENT_QUANTITY_ID + "\n" + V4_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + "\n".join(EVENT_QUANTITY_SQL)).encode()
 ).hexdigest()
 
 
@@ -68,7 +77,8 @@ def contracts():
         1: (MIGRATION_ID, CHECKSUM, BASELINE_SCHEMA),
         2: (TRANSITION_ID, TRANSITION_CHECKSUM, V2_SCHEMA),
         3: (CONTACT_ID, CONTACT_CHECKSUM, V3_SCHEMA),
-        4: (CREDIT_ID, CREDIT_CHECKSUM, CURRENT_SCHEMA),
+        4: (CREDIT_ID, CREDIT_CHECKSUM, V4_SCHEMA),
+        5: (EVENT_QUANTITY_ID, EVENT_QUANTITY_CHECKSUM, CURRENT_SCHEMA),
     }
 
 
@@ -129,7 +139,7 @@ def inspect_connection(conn: sqlite3.Connection) -> dict:
         "application_schema_sha256": fingerprint,
         "ledger_present": bool(ledger_rows),
     }
-    if fingerprint not in {BASELINE_SCHEMA, V2_SCHEMA, V3_SCHEMA, CURRENT_SCHEMA}:
+    if fingerprint not in {BASELINE_SCHEMA, V2_SCHEMA, V3_SCHEMA, V4_SCHEMA, CURRENT_SCHEMA}:
         return result
     if not ledger_rows:
         result["state"] = "recognized-unversioned" if version == 0 and app_id == 0 else "missing-ledger"
@@ -317,6 +327,7 @@ def migrate(
                     2: (initialize_transaction_schema, "after-transaction-schema"),
                     3: (initialize_contact_schema, "after-contact-schema"),
                     4: (initialize_credit_schema, "after-credit-schema"),
+                    5: (initialize_event_quantity_schema, "after-event-quantity-schema"),
                 }
                 for target in range(source_version + 1, VERSION + 1):
                     extension, stage = extensions[target]

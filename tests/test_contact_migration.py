@@ -72,7 +72,7 @@ class ContactMigrationTests(unittest.TestCase):
                 with closing(sqlite3.connect(database)) as conn:
                     for table, rows in original.items():
                         actual = conn.execute(f'SELECT * FROM "{table}"').fetchall()
-                        self.assertEqual(actual[:-2] if table == "schema_migrations" else actual, rows)
+                        self.assertEqual(actual[: len(rows)] if table == "schema_migrations" else actual, rows)
                     self.assertEqual(conn.execute("SELECT * FROM member_contacts").fetchall(), [])
                 before = database.read_bytes()
                 m.migrate(database)
@@ -93,7 +93,7 @@ class ContactMigrationTests(unittest.TestCase):
             self.assertEqual(recovery.database_metadata(database), before)
         baseline = database.read_bytes()
         for sql in (
-            "PRAGMA user_version=5",
+            "PRAGMA user_version=6",
             "UPDATE schema_migrations SET checksum='changed'",
             "DROP TABLE schema_migrations",
             "CREATE TABLE member_contacts(person_id INTEGER,email TEXT)",

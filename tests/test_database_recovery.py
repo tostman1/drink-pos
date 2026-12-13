@@ -314,6 +314,24 @@ class DatabaseRecoveryTests(unittest.TestCase):
                     source_entry_id=original["entry_id"],
                 ),
             )
+        from app.services import events
+
+        with main.get_conn() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            event = events.active_event(conn)
+            line = events.event_lines(conn, event["id"])[0]
+            events.adjust_event_quantity(
+                conn,
+                dict(
+                    event_id=event["id"],
+                    line_id=line["id"],
+                    quantity=line["quantity"] - 1,
+                    expected_revision=line["revision"],
+                    reason="Synthetic recovery quantity adjustment",
+                    operation_id="recovery-event-adjustment",
+                ),
+            )
+            conn.commit()
 
     def test_csv_backup_restore_includes_newer_operational_tables(self):
         source_db, person_id, message_id, event_id = self.populate_operational_database()
@@ -365,7 +383,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 28)  # original 16 + 9 RL-05 + contacts + credit + sqlite_sequence
+            self.assertEqual(len(tables), 29)  # Includes populated event quantity provenance.
             for table in tables:
                 with self.subTest(table=table):
                     self.assertGreater(source.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0], 0)

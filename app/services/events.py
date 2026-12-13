@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import math
 import os
 import re
@@ -11,6 +12,7 @@ import socket
 import smtplib
 import sqlite3
 import ssl
+import uuid
 from dataclasses import asdict, dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -354,6 +356,8 @@ def serialize_event_line(row: sqlite3.Row | dict[str, Any], line_discount_percen
         "name": row["item_name_snapshot"],
         "short_label": row["item_short_label_snapshot"],
         "quantity": quantity,
+        "original_quantity": int(row["original_quantity"]) if "original_quantity" in row.keys() else quantity,
+        "revision": int(row["revision"]) if "revision" in row.keys() else 0,
         "unit_price_eur": unit_price,
         "price": unit_price,
         "subtotal_eur": float(subtotal),
@@ -366,10 +370,15 @@ def serialize_event_line(row: sqlite3.Row | dict[str, Any], line_discount_percen
 def event_lines(conn: sqlite3.Connection, event_id: int) -> list[sqlite3.Row]:
     return conn.execute(
         """
-        SELECT *
-        FROM event_lines
-        WHERE event_id = ? AND quantity > 0
-        ORDER BY id ASC
+        SELECT l.id,l.event_id,l.item_id,l.item_name_snapshot,l.item_short_label_snapshot,
+               l.unit_price_eur,l.unit_purchase_price_eur,l.created_at,l.updated_at,
+               l.quantity AS original_quantity,
+               l.quantity+COALESCE(a.delta,0) AS quantity, COALESCE(a.revision,0) AS revision
+        FROM event_lines l LEFT JOIN
+            (SELECT line_id,SUM(delta) AS delta,COUNT(*) AS revision FROM event_quantity_adjustments GROUP BY line_id) a
+            ON a.line_id=l.id
+        WHERE l.event_id = ?
+        ORDER BY l.id ASC
         """,
         (event_id,),
     ).fetchall()
@@ -398,9 +407,9 @@ def add_event_item(
     expected_event_id: int | None = None,
 ) -> dict[str, Any]:
     event = event or require_active_event(conn, expected_event_id)
-    qty = int(quantity)
-    if qty <= 0:
-        raise ValueError("Menge muss positiv sein")
+    if type(quantity) is not int or not 1 <= quantity <= 2147483647:
+        raise ValueError("Menge muss eine positive ganze Zahl bis 2147483647 sein")
+    qty = quantity
     item = conn.execute(
         """
         SELECT *
@@ -413,56 +422,27 @@ def add_event_item(
         raise ValueError("Artikel nicht gefunden oder nicht aktiv")
     price = money(float(item["price_eur"] or 0))
     purchase = money(float(item["purchase_price_eur"] if "purchase_price_eur" in item.keys() else 0))
-    existing = conn.execute(
-        """
-        SELECT id
-        FROM event_lines
-        WHERE event_id = ?
-          AND item_id = ?
-          AND unit_price_eur = ?
-          AND unit_purchase_price_eur = ?
-          AND item_name_snapshot = ?
-          AND item_short_label_snapshot = ?
-        ORDER BY id DESC
-        LIMIT 1
-        """,
-        (
-            int(event["id"]),
-            int(item["id"]),
-            price,
-            purchase,
-            item["name"],
-            item["short_label"],
-        ),
-    ).fetchone()
     now = now_text()
-    if existing:
-        conn.execute(
-            "UPDATE event_lines SET quantity = quantity + ?, updated_at = ? WHERE id = ?",
-            (qty, now, int(existing["id"])),
-        )
-        line_id = int(existing["id"])
-    else:
-        cur = conn.execute(
-            """
+    cur = conn.execute(
+        """
             INSERT INTO event_lines (
                 event_id, item_id, item_name_snapshot, item_short_label_snapshot,
                 quantity, unit_price_eur, unit_purchase_price_eur, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (
-                int(event["id"]),
-                int(item["id"]),
-                item["name"],
-                item["short_label"],
-                qty,
-                price,
-                purchase,
-                now,
-                now,
-            ),
-        )
-        line_id = int(cur.lastrowid)
+        (
+            int(event["id"]),
+            int(item["id"]),
+            item["name"],
+            item["short_label"],
+            qty,
+            price,
+            purchase,
+            now,
+            now,
+        ),
+    )
+    line_id = int(cur.lastrowid)
     conn.execute("UPDATE event_sessions SET updated_at = ? WHERE id = ?", (now, int(event["id"])))
     line = conn.execute("SELECT * FROM event_lines WHERE id = ?", (line_id,)).fetchone()
     return {
@@ -472,29 +452,109 @@ def add_event_item(
     }
 
 
-def remove_event_item(conn: sqlite3.Connection, item_id: int, expected_event_id: int | None = None) -> dict[str, Any]:
+def remove_event_item(
+    conn: sqlite3.Connection, item_id: int, expected_event_id: int | None = None, *, audit_writer=None
+) -> dict[str, Any]:
     event = require_active_event(conn, expected_event_id)
-    # Correct the latest positive price snapshot without using today's item price.
-    line = conn.execute(
-        """
-        SELECT * FROM event_lines
-        WHERE event_id = ? AND item_id = ? AND quantity > 0
-        ORDER BY id DESC LIMIT 1
-        """,
-        (int(event["id"]), int(item_id)),
-    ).fetchone()
+    line = next(
+        (r for r in reversed(event_lines(conn, int(event["id"]))) if r["item_id"] == item_id and r["quantity"] > 0),
+        None,
+    )
     if not line:
         raise ValueError("Für dieses Getränk sind keine Striche zum Abziehen vorhanden.")
-    now = now_text()
-    changed = conn.execute(
-        "UPDATE event_lines SET quantity = quantity - 1, updated_at = ? WHERE id = ? AND quantity > 0",
-        (now, int(line["id"])),
+    return adjust_event_quantity(
+        conn,
+        dict(
+            event_id=int(event["id"]),
+            line_id=int(line["id"]),
+            quantity=int(line["quantity"]) - 1,
+            expected_revision=int(line["revision"]),
+            reason="Einen Strich abziehen",
+            operation_id=str(uuid.uuid4()),
+        ),
+        operator="eventmode",
+        audit_writer=audit_writer,
     )
-    if changed.rowcount != 1:
-        raise ValueError("Der Strich wurde bereits abgezogen. Bitte die Ansicht aktualisieren.")
+
+
+class EventQuantityConflict(ValueError):
+    """A durable operation conflicts or a source revision is stale."""
+
+
+def adjust_event_quantity(
+    conn: sqlite3.Connection, payload: dict, *, operator="sharedadmin", audit_writer=None
+) -> dict:
+    """Caller owns BEGIN IMMEDIATE and commit; audit and receipt append atomically."""
+    for key in ("event_id", "line_id", "quantity", "expected_revision"):
+        if type(payload[key]) is not int or payload[key] < (1 if key.endswith("_id") else 0):
+            raise ValueError("Ungültige ganzzahlige Menge oder Quelle")
+    if payload["quantity"] > 2147483647:
+        raise ValueError("Menge ist zu groß")
+    reason = payload["reason"].strip()
+    operation_id = payload["operation_id"].strip()
+    if not 1 <= len(reason) <= 500 or not 1 <= len(operation_id) <= 128:
+        raise ValueError("Begründung und Vorgangskennung sind erforderlich")
+    canonical = json.dumps({**payload, "operator": operator}, sort_keys=True, ensure_ascii=False)
+    prior = conn.execute(
+        "SELECT payload,result FROM event_quantity_adjustments WHERE operation_id=?", (operation_id,)
+    ).fetchone()
+    if prior:
+        if prior["payload"] != canonical:
+            raise EventQuantityConflict("Vorgangskennung wurde mit anderen Angaben verwendet")
+        return json.loads(prior["result"])
+    event = require_active_event(conn, payload["event_id"])
+    line = next((r for r in event_lines(conn, payload["event_id"]) if r["id"] == payload["line_id"]), None)
+    if line is None:
+        raise ValueError("Buchungsquelle gehört nicht zur aktiven Veranstaltung")
+    if line["revision"] != payload["expected_revision"]:
+        raise EventQuantityConflict("Menge wurde geändert. Bitte die Ansicht aktualisieren.")
+    delta = payload["quantity"] - line["quantity"]
+    if type(delta) is not int or not -2147483647 <= delta <= 2147483647:
+        raise ValueError("Historische Menge kann nicht mit dieser Anpassung korrigiert werden")
+    if not delta:
+        raise ValueError("Mengenanpassung muss die Menge ändern")
+    now = now_text()
+    if audit_writer is None:
+        try:
+            from app.services.statistics import log_transaction as audit_writer
+        except ImportError:
+            from services.statistics import log_transaction as audit_writer
+    audit_id = audit_writer(
+        conn,
+        None,
+        "EVENT_QUANTITY_ADJUSTED" if operator == "sharedadmin" else "EVENT_ITEM_REMOVED",
+        float(event_cents(Decimal(str(line["unit_price_eur"])) * delta)),
+        f"Veranstaltung #{event['id']}; Quelle #{line['id']}; {delta:+d}x {line['item_name_snapshot']}; {operator}; {reason}",
+        now,
+    )
+    updated = dict(line)
+    updated.update(quantity=payload["quantity"], revision=line["revision"] + 1)
+    # The immutable result is computed using the same effective projection once.
+    projected = [updated if r["id"] == line["id"] else dict(r) for r in event_lines(conn, payload["event_id"])]
+    result = {
+        "status": "ok",
+        "line": serialize_event_line(updated),
+        "event": build_event_summary(dict(event), projected, {}),
+    }
+    conn.execute(
+        """INSERT INTO event_quantity_adjustments(event_id,line_id,delta,revision,reason,operator,
+        operation_id,payload,result,transaction_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+        (
+            payload["event_id"],
+            line["id"],
+            delta,
+            updated["revision"],
+            reason,
+            operator,
+            operation_id,
+            canonical,
+            json.dumps(result, ensure_ascii=False),
+            audit_id,
+            now,
+        ),
+    )
     conn.execute("UPDATE event_sessions SET updated_at = ? WHERE id = ?", (now, int(event["id"])))
-    updated_line = conn.execute("SELECT * FROM event_lines WHERE id = ?", (int(line["id"]),)).fetchone()
-    return {"status": "ok", "line": serialize_event_line(updated_line), "event": event_payload(conn, event)}
+    return result
 
 
 def _validated_percent(value: Any, field_name: str) -> Decimal:
@@ -589,6 +649,8 @@ def build_event_summary(
     subtotal = Decimal(0)
     line_discount_total = Decimal(0)
     for row in lines:
+        if int(row["quantity"]) == 0:
+            continue
         discount_percent = max(0.0, min(float(discounts.get(int(row["id"]), 0.0) or 0), 100.0))
         line = serialize_event_line(row, discount_percent)
         serialized.append(line)
