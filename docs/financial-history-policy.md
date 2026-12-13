@@ -358,5 +358,6 @@ assembled HTTP item update after valid versioned adoption, signed/current backfi
 round nonzero rewrite, report zero fallback, correction-detail gaps and default-zero
 master normalization. Schema tests use literal DDL only. Existing RL-01/02 full-state
 and synthetic import/recovery tests remain unchanged. Results and gaps are recorded
-in [PROGRESS.md](PROGRESS.md) and [HANDOFF.md](HANDOFF.md). No policy pass inferred
-from green tests; no financial application code changed.
+in the historical Git/PR delivery receipts; current gaps are in
+[STATUS.md](STATUS.md). No policy pass inferred from green tests; this historical
+characterization did not change financial application code.

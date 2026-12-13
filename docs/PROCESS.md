@@ -2,10 +2,10 @@
 
 ## Scope and authority
 
-The owner authorized the foundation: reconstructed requirements, truthful
-architecture, agent rules, work packages, repeatable checks, regression protection,
-and safe CI. This does not approve a framework migration, ORM, database redesign,
-new product behavior, or every task in the historical review/prompts.
+Current owner instructions define authorization. Requirements, plans and historical
+delivery receipts do not themselves authorize implementation, merge, live tests,
+publication or deployment. No framework migration, ORM or database redesign is
+implicitly approved.
 
 Evidence order: current owner instructions; verified commits/PR descriptions;
 served code plus tests; current operational docs; historical YAML/review/ideas.
@@ -13,19 +13,14 @@ Contradictions are recorded, not silently turned into requirements. Automated
 tests characterize behavior; they do not prove target-device usability or real
 external-service behavior.
 
-Owner-approved product operability (2026-11-24) is now binding for future sessions:
-`docs/product-operability.md`, DP-026–040, D-18–25. GUI-only routine administrator
-journeys are approved **requirements**, not implemented features or approval of open
-PO-ADR recommendations. On 2026-12-13 the owner authorized functional RL-07b and
-RL-08/12–15 implementation, commits/pushes/PR preparation. RL-07a/comprehensive
-RL-07b design and dedicated RL-09/10 GUIs are deferred, without waiving safety;
-RL-11 remains future acceptance. Merge/deployment/live tests still need separate
-authorization. Historical package stop/integration notes are retained, not renewed
-authority for another session. Inspect current HANDOFF/PROGRESS first.
+Approved product targets are in `product-operability.md`; implementation lifecycle
+and acceptance evidence are in `requirements.json`. GUI-only routine administrator
+journeys are requirements, not implemented features or approval of open PO-ADRs.
+Current state and owner priorities live in `STATUS.md` and `ROADMAP.md`.
 
 ## Ready gate
 
-1. Read the current handoff checkpoint and inspect Git state, base, affected
+1. Read `AGENTS.md` and `docs/STATUS.md`; inspect Git state, base, affected
    code, tests, and CI once. Refresh only state that may have changed.
 2. Identify `DP-*` requirements and one bounded `EF-*`, `RL-*` or documentation
    package.
@@ -44,7 +39,8 @@ authority for another session. Inspect current HANDOFF/PROGRESS first.
   `continue-on-error` or skipped tests.
 - Update requirements/test references and architecture when applicable.
 - Record command, environment, result, warnings, and manual gaps in
-  `docs/PROGRESS.md`. Review `git diff --check`, the full diff, and tracked-file
+  the PR delivery receipt and compact current `docs/STATUS.md`. Review
+  `git diff --check`, the full diff, and tracked-file
   status for secrets or generated data. Commit coherent increments with intent
   and evidence (`git commit -F`).
 
@@ -56,7 +52,7 @@ conditional merge → exact main CI.
 1. With owner authorization, commit and push the verified candidate.
 2. Capture the full HEAD SHA once. Invoke `python scripts/wait_for_ci.py` exactly
    once per required CI phase — the branch/PR run for the candidate, then the
-   exact merge-main and final-main runs after an approved merge — bound to that
+   exact post-merge main run after an approved merge — bound to that
    SHA and the required jobs. Usage, defaults, and the exit/status contract are
    in [Standard Checks](standard-checks.md#deterministic-ci-waiting--ef-03).
 3. Success must match the exact HEAD, workflow, event, attempt and all mandatory
@@ -78,6 +74,11 @@ DP/EF/RL/decision IDs; persist important knowledge in the authoritative docs
 rather than duplicate lists. Quality, coverage and accurate reporting take
 precedence over brevity.
 
+Where supported, use a 600-second execution-tool timeout with a shorter compatible
+helper budget (for example `--max-wait 540`, leaving shutdown overhead). The tool
+timeout and helper timeout are distinct; default helper budgets may require a
+longer supported execution boundary. A terminated waiter is an evidence gap, not
+confirmed CI failure. Never rerun successful workflows because a local wait ended.
 If the execution environment cannot reliably outlive the wait, record a durable
 checkpoint and stop; a timeout is not success and never restarts the wait as a
 model loop.
@@ -95,9 +96,10 @@ release/deployment.
 
 ## Durable checkpoint and recovery
 
-Maintain ONE concise current checkpoint at the top of `docs/HANDOFF.md`;
-completed/failed evidence belongs in `docs/PROGRESS.md`. Historical receipts
-remain intact but are not automatically reread and are not renewed authority.
+Maintain ONE concise current checkpoint in `docs/STATUS.md`; completed/failed
+delivery evidence belongs in the corresponding Git/PR receipt. Preserve unique
+historical evidence only when it is not already recoverable there. Historical
+receipts are not automatically reread and are not renewed authority.
 Update the checkpoint on interruption, a rate limit, a dependency or tool
 failure, or a meaningful transition — not on each poll. On resume, read the
 checkpoint first, verify branch/HEAD/worktree, refresh only external state that
@@ -141,7 +143,8 @@ names and conclusion; do not dump complete logs or PR JSON.
 
 ## Traceability maintenance
 
-`docs/requirements.json` is the machine-readable catalog; `REQUIREMENTS.md`
+`docs/requirements.json` is the authoritative machine-readable lifecycle and
+traceability catalog; `docs/REQUIREMENTS.md`
 provides context and limitations. Each requirement has a stable ID, observable
 statement, source paths, verification test references and/or manual checks, and
 scope. Validate links with `python scripts/check_traceability.py`; update
@@ -155,8 +158,8 @@ evidence is not overall product acceptance; keep pending acceptance explicit and
 combined IDs/source/status/spec/package consistency. Do not weaken checks or cite old
 mocks as evidence for planned GUIs. RL-07a/comprehensive RL-07b GUI design is deferred;
 authorized functional RL-07b requires no prior design approval.
-The rejected prior prototype is not transferred into the documentation-only replacement
-of PR #16. Future local designs need separate authorization and proportionate checks;
+The rejected prior prototype remains discarded. Future local designs need separate
+authorization and proportionate checks;
 record approved decisions durably, not disposable sources/tests/screenshots/launchers.
 This policy does not weaken Standard Checks or required CI for durable deliverables.
 
@@ -165,4 +168,4 @@ This policy does not weaken Standard Checks or required CI for durable deliverab
 PR and main integration runs use the same non-publishing quality/container jobs.
 An image publication requires separate owner approval, successful checks and an
 explicit main workflow dispatch; production deployment remains a separate human
-operational decision. Never dispatch publication during foundation verification.
+operational decision. Never dispatch publication as a verification shortcut.

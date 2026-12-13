@@ -11,7 +11,7 @@ class DocumentationContractTests(unittest.TestCase):
             ROOT / "docs" / "agent-api.md",
             ROOT / "docs" / "mcp.md",
             ROOT / "docs" / "ai-agent-manual.md",
-            ROOT / "docs" / "todos.md",
+            ROOT / "docs" / "BACKLOG.md",
         ]
 
         for path in required_docs:
@@ -28,7 +28,7 @@ class DocumentationContractTests(unittest.TestCase):
         self.assertIn("do not use", ai_text)
 
     def test_requested_todos_remain_visible(self):
-        todo_text = (ROOT / "docs" / "todos.md").read_text(encoding="utf-8").lower()
+        todo_text = (ROOT / "docs" / "BACKLOG.md").read_text(encoding="utf-8").lower()
 
         self.assertIn("ipad landscape", todo_text)
         self.assertIn("sse or websocket", todo_text)

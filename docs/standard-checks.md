@@ -4,7 +4,7 @@
 
 Codex-specific execution is **unverified**. These repository-supported recipes do
 not imply that a hosted agent permits networking, browsers, Docker or persistent
-background work. AGENTS/HANDOFF/PROCESS apply regardless of harness.
+background work. AGENTS/STATUS/PROCESS apply regardless of harness.
 
 Prerequisites: Git with full ancestry (unshallow if necessary), Python 3.12/3.13,
 Node **24 LTS**, pip/venv or uv, authenticated GitHub CLI `gh` for read-only CI and
@@ -14,15 +14,15 @@ authorized PR operations. Credentials belong in the harness/store, never Git/log
 git clone https://github.com/tostman1/drink-pos.git
 cd drink-pos
 git fetch origin
-git switch --track origin/docs/codex-handoff
+git switch -c <approved-feature-branch> origin/main
 git rev-parse HEAD
 git status --short
 ```
 
-Match HEAD against the handoff PR delivery receipt; inspect any change rather than
-assuming branch identity. Read AGENTS/current HANDOFF first. Implementation starts
+Match the base against verified latest main evidence; inspect any change rather than
+assuming branch identity. Read AGENTS/current STATUS first. Implementation starts
 on a separate branch from verified integrated main only after scope approval.
-Do not run historical `gh repo create` or start new work on original PR #12.
+Do not run historical repository-creation or completed-PR instructions.
 
 Use venv recipes below; install trusted external `age`/`age-keygen` with
 `python scripts/install_age.py --destination <new-outside-Git-tool-dir>` and put
@@ -60,6 +60,11 @@ production resources/live provider/mail require separate authority. OpenCode
 completion notifications are harness-specific. Codex must use **one** blocking or
 supported persistent background shell covering the full deterministic waiter budget
 plus cleanup, new outside-Git JSON, then verify terminal SHA/run/attempt/jobs once.
+Where supported use a 600-second execution timeout with a compatible shorter helper
+budget (for example `--max-wait 540`); these are distinct timeouts. The helper's
+default budget needs a longer supported boundary. A terminated waiter is an evidence
+gap, not confirmed CI failure; never duplicate waits or rerun successful workflows
+because a local execution timeout expired.
 Copy compact redacted evidence to the PR. If execution cannot outlive the wait,
 checkpoint and stop: no LLM polling/repeated queries/scheduled agent-turn loops.
 Pending/forced-killed JSON is not success. Private keys/images/temp logs and Windows
@@ -75,7 +80,7 @@ RL-07a/07b–15 dependencies; check edited local Markdown file/anchor links. The
 supplemental catalog audit checks specification consistency, not production
 completion; implementation evidence does not close product acceptance.
 
-## Product-operability documentation gate (2026-12-13)
+## Product-operability documentation gate
 
 DP-026–046 are owner-approved **planned** targets in `docs/product-operability.md`:
 PO-V01–21 are pending specification acceptance, not implemented test methods or
@@ -88,7 +93,7 @@ regression tests while their overall PO-V acceptance remains pending.
 Record this supplemental result separately, not “46 production requirements covered”.
 No weakening of CI/baseline exact-ID assertions is permitted during lifecycle promotion.
 The Product Owner rejected the old RL-07a mockup. This documentation replacement
-contains no prototype-specific tests or sources. Future separately authorized local
+must not import prototype-specific tests or sources. Future separately authorized local
 design iterations require proportionate browser/JavaScript/interaction/layout checks,
 not production CI solely for disposable mockup changes. Durable documentation still
 requires all existing Standard Checks and mandatory non-publishing candidate CI.
@@ -115,7 +120,7 @@ assert [r["id"] for r in planned] == [f"DP-{n:03}" for n in range(26, 47)]
 spec = (root / "docs/product-operability.md").read_text(encoding="utf-8")
 headings = re.findall(r"^### (PO-V\d{2}) — planned acceptance:", spec, re.M)
 for n, requirement in enumerate(planned, 1):
-    assert requirement["status"] in {"planned-not-implemented", "partially-implemented", "implemented", "blocked", "deferred"}
+    assert requirement["status"] in {"planned-not-implemented", "partially-implemented", "implemented", "deferred"}
     assert requirement["verification_status"] == "pending"
     assert requirement["verification_id"] == f"PO-V{n:02}" in headings
     assert requirement["acceptance"] and requirement["work_packages"]

@@ -1,9 +1,8 @@
 # RL-06 ready gate — isolated Synology test deployment
 
-Baseline: `25a78ba6606e74760969cce7c993d60d3a139f2e`, verified clean and
-equal to fetched main on 2026-11-24. Branch:
-`feature/rl-06-synology-test-deployment`. Owner authorizes feature commits,
-push and one OPEN/UNMERGED PR, not a NAS installation or production operation.
+Implemented package contract; current integration/acceptance is in `STATUS.md`.
+Historical ready-gate baseline was `25a78ba6606e74760969cce7c993d60d3a139f2e`.
+Its approval-time scope does not renew authorization for installation or production.
 
 ## Inspection and concise implementation plan
 
@@ -62,3 +61,39 @@ HTTPS, offline queue, cache transition, full round block/reversal matrix and
 operator restore/key/ACL/reconciliation acceptance remain **PENDING** until owner
 execution. No UI source change planned; service-worker version reviewed, not
 gratuitously changed. Existing historical/OQ/Windows recovery gaps remain open.
+
+## Preserved installation artifact evidence
+
+Historical verified receipt, not a new download or availability claim. Original
+delivery: https://github.com/tostman1/drink-pos/pull/11#issuecomment-7132981565.
+The reviewed installation artifact remains the original branch artifact:
+https://github.com/tostman1/drink-pos/actions/runs/45402852539/artifacts/14924980940.
+
+- ID `14924980940`; source/tag `3f9e9d36f572072600390dbdfff3dc611a1e24e6`.
+- TAR SHA-256 `67781222ccc0c7b16c3ba42f2989f612496d245eca0fdb0b741d14ad934577d3`.
+- Docker config `sha256:d55086d9c2259d4d48358caed54eaa63ce91aef41146a36557878fe2e9ac29a4`.
+- CI Docker index `sha256:4560aa33c6df7da07b5235cccc43d50f3f3f660849542160821a4027b3c6fed6`.
+- Historical pre-merge download independently verified all 13 checksums, TAR,
+  config, platform, source and tag. Outside-Git retention was
+  `rl06-premerge-preserved-14924980940/` with `VERIFICATION-RECEIPT.json`.
+  Expiry `2026-12-08T13:25:50Z` has passed; present survival/durable retention is
+  unverified. Temporary local storage is not offsite/immutable acceptance.
+- Merge-main artifact `14925933170`, source
+  `d647cfc958b7d23d917904af00ef166b7fecef14`, is different: TAR
+  `67ca7cd2d42f5de8e452d3f94183a7b11daa1a7299833efa24165d2b98336f26`, config
+  `sha256:5ba0dfa61054b0077c917bab9572fc4fad5521d28109ab66f2223f391dc1fc77`.
+  Its independent historical checksum/identity verification does not establish
+  byte identity with the reviewed branch artifact.
+
+Do not replace/retag the installation artifact with newer main images or mix
+receipts. Same-tree builds need not have identical image/archive bytes. Preserve
+private copies independently; this receipt supplies no keys or production data.
+
+Earlier pre-review artifact (distinct, not the installation identity above):
+https://github.com/tostman1/drink-pos/actions/runs/45401715029/artifacts/14924186574,
+ID `14924186574`, source/tag `8ca880b7ac48d1d26ad2570c20bd707a598f1297`;
+TAR `73ae5ce76255dcb86c41ec6baa7690bfb4527499ba17ca32491a4a46a084941a`,
+config `sha256:0429d3f9dd17d28dae8d2679f3cfa09211cbee06a6f1647f6ccc5c1742e8baf2`,
+CI index `sha256:d218b0549be9e712a9036469dd9aab053d9392a4f43f2fe058ab9aa90006c025`.
+Historical independent verification covered all 13 checksums and archive/config/
+source/platform/tag; its 14-day retention is not current availability evidence.

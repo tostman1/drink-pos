@@ -1,14 +1,12 @@
 # Decisions and open questions
 
-## Product design authority and unresolved choices — 2026-12-13
+## Product direction and unresolved choices
 
-Current verified main `d749d21e7b4a2fa010fff2e43733641a139fc5d5`; PR #15 merged
-the PR #12 documentation reconciliation; PR #16 was OPEN at this inspection.
-Product Owner rejects the old mockup; new local design will be commissioned later.
-Current authority is documentation-only transfer/extension, delegation, checks,
-commit/push/replacement PR/non-publishing CI, then close #16 as superseded without
-deleting its branch. **No mockup preservation/server, merge or production integration.**
-DP-041–046/PO-V16–21 capture the additional explicit owner targets; all remain planned.
+Current integration evidence and session boundaries are in `STATUS.md`;
+work packages and dependencies are in `ROADMAP.md`. The old mockup is rejected;
+new comprehensive design will be separately commissioned. Functional RL-07b need
+not await that design. Dedicated RL-09/10 GUIs are deferred, not their safety
+guarantees. DP-041–046/PO-V16–21 capture explicit owner targets, not acceptance.
 PO-ADR-01–14 remain OPEN. No standalone
 commercial release/version/license/support/tenancy/public hosting decision is
 approved: portable self-hosted distribution is binding, commercialization remains
@@ -32,18 +30,15 @@ retain vanilla PWA and ordinary-booking-only offline writes, separate debt/tally
 credit/events, and never infer payment from initiation. Remaining choices do not
 block isolated design review; affected production packages need explicit approval.
 
-Later integration/RL-05 and the listed owner-reported Synology baseline supersede
-only matching dated status/defect statements below. Historical entries are not
-instructions to reproduce bugs or repeat approved work.
+Completed package state belongs in STATUS, not decision authority. Historical
+decision rationale does not instruct agents to reproduce defects or repeat work.
 
 ## Product operability — explicit owner approval (2026-11-24)
 
-Current inspected baseline `7a6aa5dff411c8fb5601b87758a0fc64810aa0c3` includes
-RL-01–06 (PRs #6–11). Historical OPEN/UNMERGED/no-next-package notes below describe
-their original approval boundaries; integration receipts in HANDOFF/PROGRESS take
-precedence for their status. This package approves **requirements and documentation
-only**. No RL-07 implementation/merge/deployment/provider/SMTP/publication authority.
-Specification: [docs/product-operability.md](docs/product-operability.md), DP-026–040.
+These binding decisions approve target outcomes, not implementation, integration,
+deployment or live provider/mail authority for a future session. Specification:
+[product operability](product-operability.md), DP-026–040; extensions DP-041–046
+retain the same safety boundaries.
 
 | ID | Owner-approved binding decision | Consequence |
 | --- | --- | --- |
@@ -263,7 +258,7 @@ the coordinator serializes migration order, settlement interfaces and integratio
 ## Confirmed decisions
 
 RL-06 (owner-authorized isolated test delivery, not production): DP-025 ready gate
-`docs/rl-06-contract.md`. Distribute the tested exact-checkout local AMD64 image
+`rl-06-contract.md`. Distribute the tested exact-checkout local AMD64 image
 through non-publishing Actions archive; no registry/stable/timer change. New test
 Compose uses internal network, explicitly isolated state, non-root test-owner UID/
 GID, strong test PIN and one-time synthetic v2 initialization; no automatic seeding
@@ -321,7 +316,7 @@ append-only corrections, historical repair, new migrations/schema allowlists or
 production rollout. FH-01..FH-06 and severities remain open; preserve-original
 recommendation below stays **PROPOSED/NOT APPROVED**. No next work package authorized.
 
-RL-03 proposal (2026-11-23), **not approved**: [financial-history decision record](docs/financial-history-policy.md)
+RL-03 proposal (2026-11-23), **not approved**: [financial-history decision record](financial-history-policy.md)
 compares A exact originals, B separate provenance-labelled inference, C controlled
 corrections. Recommend A preservation invariant plus separately authorized B;
 defer C, prefer additive corrections if required. Existing legacy startup **and served
