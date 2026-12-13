@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import http.client
 import json
-import socket
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+
+_RESPONSE_LIMIT_BYTES = 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -30,25 +32,41 @@ class SumUpError(Exception):
         self.raw_response = raw_response or {}
 
 
-def _json_or_empty(data: bytes) -> dict:
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Verweigert alle HTTP-Redirects, damit Zahlungs-Requests nie weitergeleitet oder wiederholt werden."""
+
+    def http_error_302(self, req, fp, code, msg, headers):
+        raise urllib.error.HTTPError(req.full_url, code, "HTTP-Redirect", headers, fp)
+
+    http_error_301 = http_error_302
+    http_error_303 = http_error_302
+    http_error_307 = http_error_302
+    http_error_308 = http_error_302
+
+
+_OPENER = urllib.request.build_opener(_NoRedirectHandler())
+
+
+def _read_bounded(source) -> bytes:
+    data = source.read(_RESPONSE_LIMIT_BYTES + 1)
+    if len(data) > _RESPONSE_LIMIT_BYTES:
+        raise SumUpError("unknown", "SumUp Antwort ist zu groess.")
+    return data
+
+
+def _parse_json_object(data: bytes) -> dict:
     if not data:
         return {}
     try:
         parsed = json.loads(data.decode("utf-8"))
     except Exception:
-        return {"raw": data.decode("utf-8", errors="replace")}
-    return parsed if isinstance(parsed, dict) else {"raw": parsed}
+        raise SumUpError("unknown", "SumUp Antwort ist ungueltig.")
+    if not isinstance(parsed, dict):
+        raise SumUpError("unknown", "SumUp Antwort ist ungueltig.")
+    return parsed
 
 
-def _error_message(payload: dict, fallback: str) -> str:
-    for key in ("message", "detail", "title", "error"):
-        value = payload.get(key)
-        if value:
-            return str(value)
-    return fallback
-
-
-def _map_http_error(status_code: int, payload: dict) -> str:
+def _map_http_error(status_code: int) -> str:
     if status_code == 401:
         return "invalid_api_key"
     if status_code == 404:
@@ -76,14 +94,21 @@ def _request(cfg: SumUpConfig, method: str, path: str, body: dict | None = None,
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return _json_or_empty(response.read())
+        with _OPENER.open(request, timeout=timeout) as response:
+            return _parse_json_object(_read_bounded(response))
     except urllib.error.HTTPError as exc:
-        payload = _json_or_empty(exc.read())
-        category = _map_http_error(exc.code, payload)
-        raise SumUpError(category, _error_message(payload, f"SumUp API Fehler {exc.code}"), exc.code, payload) from exc
-    except (urllib.error.URLError, TimeoutError, socket.timeout) as exc:
-        raise SumUpError("unknown", f"SumUp API nicht erreichbar: {exc}") from exc
+        try:
+            _read_bounded(exc)
+        except (OSError, http.client.HTTPException):
+            raise SumUpError("unknown", "SumUp API nicht erreichbar.") from None
+        finally:
+            try:
+                exc.close()
+            except (OSError, http.client.HTTPException):
+                raise SumUpError("unknown", "SumUp API nicht erreichbar.") from None
+        raise SumUpError(_map_http_error(exc.code), f"SumUp API Fehler {exc.code}", exc.code) from exc
+    except (urllib.error.URLError, OSError, http.client.HTTPException):
+        raise SumUpError("unknown", "SumUp API nicht erreichbar.") from None
 
 
 def _response_data(payload: dict) -> dict:

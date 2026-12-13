@@ -6,7 +6,13 @@ delivery log or standing authorization. Refresh Git/GitHub state at session star
 ## Verified integration baseline
 
 - Repository: https://github.com/tostman1/drink-pos.
-- Current verified `origin/main`: `16c16811b035169b3b93616bdda477db3ae0263b`.
+- Current verified `origin/main`: `2f508e76375cb915a1a11f80132f65fbfc1a1516`.
+  [PR #23](https://github.com/tostman1/drink-pos/pull/23) merged after independent
+  approval of exact HEAD `c4c8d5a92148b34f6d536c675404cb05f07aee9d` and required
+  [PR CI 49161672294](https://github.com/tostman1/drink-pos/actions/runs/49161672294).
+  Exact post-merge [CI 49162100531](https://github.com/tostman1/drink-pos/actions/runs/49162100531)
+  passed all three mandatory jobs; publication intentionally skipped.
+  Previous verified main: `16c16811b035169b3b93616bdda477db3ae0263b`.
   [PR #22](https://github.com/tostman1/drink-pos/pull/22) merged after independent
   approval of exact HEAD `f80a6e38b37fe6e32fe7ddefefb694ea3a9d80b5` and required
   [PR CI 49155878229](https://github.com/tostman1/drink-pos/actions/runs/49155878229).
@@ -69,8 +75,8 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
 
 ## Active functional increment
 
-- Active branch `feature/rl15-bounded-reminder-rules`, isolated
-  `.workspaces/functional-next`, based on verified PR #22 main above. This STATUS
+- Active branch `feature/rl08-safe-provider-transport`, isolated
+  `.workspaces/functional-next`, based on verified PR #23 main above. This STATUS
   refresh is part of the next increment; delivery evidence is durable in both PR receipts.
   Shared runtime/schema/UI work stays serialized.
 - Track A DP-042 private-contact maintenance is merged: PIN-only individual reads,
@@ -118,7 +124,7 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
   queued; recommendations are not approvals.
    RL-12 source-linked quantities/manual positions/revision-bound durable close remain
    separately unimplemented; rounding alone does not complete extended event billing.
-- Next independent RL-15 DP-044 slice: pure versioned bounded AND/OR reminder rules,
+- Integrated RL-15 DP-044 slice: pure versioned bounded AND/OR reminder rules,
   typed allowlisted financial predicates and German readable explanations. Qwen owns
   the new service/tests; coordinator owns integration/catalog/docs. No SMTP, consent
   inference, persistence, scheduling, runtime activation or sending is introduced.
@@ -128,7 +134,19 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
   validation and explicit no-consent/no-send-authority match wording.
   Standard Checks: 497 run / 491 passed / six POSIX skips; Ruff/format/syntax/catalog,
   strict audit and served Chromium passed. Working-tree delta independently approved;
-  exact-commit review and required PR/container/main CI remain delivery gates.
+  exact-commit review and required PR/container/main CI passed for PR #23.
+- Next RL-08 DP-033 slice: transport-only redirect refusal, bounded provider
+  responses and secret-free provider/network failures. Qwen owns SumUp service/tests;
+  coordinator owns integration/catalog/docs. No configurable-endpoint policy,
+  payment settlement/cancellation semantics, live access, settings or UI changes.
+  Sixteen transport regressions now pass after RED failures, including the inherited
+  redirect-handler alias defect: all five redirect codes are explicitly refused.
+  Dedicated opener leaves global defaults unchanged. Independent review found protocol,
+  body-read and HTTP-error cleanup leaks; RED regressions reproduce each and corrected
+  paths return fixed UNKNOWN errors without retries. Standard Checks: 513 run / 507
+  passed / six POSIX skips; strict audit and served Chromium passed. Independent
+  correction review passed; exact-commit review and PR/main CI remain pending;
+  no completion of activation or endpoint protection is claimed.
 
 ## Open blockers and evidence gaps
 
