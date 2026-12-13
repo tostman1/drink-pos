@@ -1,6 +1,33 @@
 # Handoff and protected work
 
-## Current checkpoint — documentation-only replacement of PR #16, 2026-12-13
+## Current checkpoint — authorized functional development, 2026-12-13
+
+Verified fetched/GitHub main `ee87a97f60f1ffd7aa273661b9e017e064b9bce4`; PR #17
+merged (head `9563e18922cbe061ed4862e9361a1627fe096763`), main CI `49091929352`
+successful. PR #16 is closed as superseded, not merged. No recorded PR review is
+claimed from merge state. Original checkout's unrelated AGENTS draft is preserved.
+
+Active branch `feature/functional-foundations`, project-local `.workspaces/functional`.
+Owner authorizes functional RL-07b/08/12–15, delegation, commits/pushes/PR preparation;
+no merge, live payment/mail, production, deployment or publication. Deferred:
+RL-07a/comprehensive RL-07b GUI and dedicated RL-09/10 GUIs, not safety contracts.
+RL-11 remains future operational acceptance excluding these deferred prerequisites.
+Requirements/architecture/plan reconciled before affected runtime implementation.
+
+Actual baseline: contacts absent; SumUp/events partial; ledger/links/reminders absent.
+Completed shared prerequisite: Qwen extends planned lifecycle checker with failing
+regressions; coordinator owns docs and shared migration/financial integration.
+Only one writer per shared file; separate track branches/state before concurrency.
+No blanket fourteen-ADR gate. Event/ledger accounting policies remain unresolved.
+Existing DSM/mobile/PWA/provider/mail/recovery/manual gaps below remain open.
+DP-033 production fake-provider guard implemented with regression-first evidence;
+partial requirement only, full activation/PO-V08 pending. Final combined Standard
+Checks: Python 3.12.13/Node 24.11.1/age 1.3.2, 374 tests/368 passed/six POSIX-only skips,
+strict audit/served Chromium/Ruff/syntax/traceability pass. Qwen lifecycle work reviewed
+and hardened by coordinator regression-first checks; 32 focused tests pass.
+No commits/PR yet; exact-head CI/review and merge authorization still required.
+
+## Historical documentation replacement checkpoint — 2026-12-13
 
 **Owner decision:** the existing RL-07a mockup is rejected and will be recreated
 later under separate authorization. No preservation, local prototype edits, launcher,

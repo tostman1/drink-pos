@@ -251,14 +251,14 @@
       "verification_id": "PO-V12", "verification_status": "pending", "work_packages": ["RL-08"]
     },
     {
-      "id": "DP-038", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "id": "DP-038", "scope": "owner-approved-product-target", "status": "deferred",
       "statement": "Administration Backup & Recovery creates/verifies complete application backups/history/encrypted downloads/uploads, exact version/schema compatibility/consequence previews, fresh authorization and durable controlled progress. Reuse EF-08 formats, hold all writers, restore only isolated new roots, preserve old/failed/post-backup financial state and reconcile before activation; no arbitrary paths/commands. Protected DB-unavailable recovery via browser/Container Manager requires independent backups/keys/images, not SSH or total-loss GUI guarantees.",
       "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "ARCHITECTURE.md", "DECISIONS.md", "docs/application-recovery.md", "docs/disaster-recovery.md"],
       "tests": [], "acceptance": ["docs/product-operability.md#po-v13--planned-acceptance-backup--recovery"],
       "verification_id": "PO-V13", "verification_status": "pending", "work_packages": ["RL-09"]
     },
     {
-      "id": "DP-039", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "id": "DP-039", "scope": "owner-approved-product-target", "status": "deferred",
       "statement": "Administration System & Updates shows evidence-bound installed version/image/schema/update/compatibility/backup/storage/pending/recovery state. GUI-led exact candidate approval, all-writer hold, verified backup/keys, isolated rehearsal, separately authorized restricted install/restart, health/full-state verification and reconciliation preserve old/failed/post-backup state. Readiness is not container permission; no unrestricted Docker socket/privilege/prune/commands or incompatible-schema image-only rollback.",
       "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "ARCHITECTURE.md", "DECISIONS.md", "docs/release-safety.md"],
       "tests": [], "acceptance": ["docs/product-operability.md#po-v14--planned-acceptance-system--updates"],
@@ -272,7 +272,7 @@
       "verification_id": "PO-V15", "verification_status": "pending", "work_packages": ["RL-11"]
     },
     {
-      "id": "DP-041", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "id": "DP-041", "scope": "owner-approved-product-target", "status": "deferred",
       "statement": "Task-focused German/EUR navigation and coherent responsive member/cashier/admin journeys preserve required functions and existing authorization. Review long lists, adverse states, desktop/tablet/mobile/PWA; RL-07a remains future separately commissioned local design after owner rejection, not current delivery or production acceptance.",
       "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "IMPLEMENTATION_PLAN.md"],
       "tests": [], "acceptance": ["docs/product-operability.md#po-v16--planned-acceptance-task-focused-experience"],

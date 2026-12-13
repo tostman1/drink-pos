@@ -1,22 +1,25 @@
 # Product operability specification — owner-approved target
 
-2026-12-13 status clarification: verified main `d749d21...`; PR #15 merged the
-documentation reconciliation including PR #12; PR #16 was OPEN at inspection.
+2026-12-13 current baseline: verified main `ee87a97f60f1ffd7aa273661b9e017e064b9bce4`;
+PR #17 merged, PR #16 closed as superseded.
 On 2026-12-13 the owner rejected the RL-07a mockup; the old prototype is
 discarded, and a replacement design will be separately commissioned later.
-Current authority is documentation-only requirements reconciliation
-(reminders and payment lifecycle), delegation, commit/push/replacement PR and
-non-publishing CI; production integration, merge and deployment are not
-authorized. Current evidence is in HANDOFF. Owner-reported listed DS224+
+Current authority is functional RL-07b and RL-08/12–15 implementation, delegation,
+commits/pushes/PR preparation and non-publishing CI. RL-07a/comprehensive RL-07b GUI/UX
+are deferred; minimal existing-UI access requires no mockup/design prerequisite.
+Dedicated RL-09/10 GUIs are deferred, not financial/migration/restart/recovery safety.
+RL-11 remains future functional acceptance without deferred GUI prerequisites.
+No merge, deployment, publication, live payment or email is authorized.
+Resolve only affected architectural decisions just in time. Current evidence is in HANDOFF. Owner-reported listed DS224+
 baseline steps succeeded at `3f9e9d3...`; this does not establish GUI-only
 operability or close any PO-V gate. Product Experience & Functional Completion
 gates are in IMPLEMENTATION_PLAN. Targets/architecture choices below remain
-respectively approved-planned / OPEN, not implementation authorization.
+respectively explicitly lifecycle-tracked / OPEN unless resolved for an increment.
 
 Approved product requirements, 2026-11-24; **planned, not implemented**. Inspected
 baseline: `7a6aa5dff411c8fb5601b87758a0fc64810aa0c3` (RL-06 integrated through
-PR #11). This documentation package authorizes no RL-07 implementation, runtime,
-migration, UI, Compose, NAS, production-data, provider, SMTP or release operation.
+PR #11). This dated inspection is historical; the current functional override above
+supersedes documentation-only authorization without authorizing live operations.
 
 ## Authority and reading map
 
@@ -460,6 +463,13 @@ approved. Existing updaters remain unchanged and are not the secure architecture
 ## DP-040 — real operator, Synology, mobile and PWA acceptance
 
 ### PO-V15 — planned acceptance: operational evidence
+
+2026-12-13 scope override: RL-11 remains future final acceptance. The dedicated
+RL-09/10 backup/recovery/update GUI journeys below are deferred and are not
+prerequisites for acceptance of the authorized functional subset. Their original
+targets remain future deliverables, not waived or completed. Existing operational
+workflows, migration/financial/restart safety and applicable recovery evidence
+remain mandatory for new functionality.
 
 RL-11 measures a nondeveloper administrator's GUI-only installation/setup/configuration,
 backup, application-DB-unavailable recovery, new-hardware/key/image retrieval and

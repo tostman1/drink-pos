@@ -2,25 +2,26 @@
 
 ## Product Experience & Functional Completion — next phase
 
-Owner priorities reconciled 2026-12-13: fundamentally reorganize the confusing GUI,
+Owner priorities reconciled 2026-12-13: defer comprehensive GUI/UX redesign and
+prioritize functional completeness using minimal existing-UI access. Later work may
 complete agreed functionality, improve member/cashier/admin workflows, GUI-first
 setup/configuration/administration, preserve validated financial/security/migration/
 recovery guarantees, deliver meaningful visible improvements and prepare an improved
 isolated Synology test release for later practical acceptance. Governance is
 sufficiently established; change it only for a concrete defect/blocker. RL-07a remains
-the future separately commissioned local design phase, not this docs deliverable.
+the future separately commissioned local design phase, not a functional prerequisite.
 
-**Immediate authorized package: documentation-only replacement of PR #16** —
-requirements reconciliation, delegation, verification, commit/push/replacement PR
-and non-publishing candidate CI. The owner rejected the old mockup on December 13;
-do not preserve/recreate it or run a prototype/server/launcher. Retain PR #16's branch;
-close the superseded PR only after successful transfer and exact-head CI.
-No merge, deployment, real payment/mail or production integration is authorized.
-RL-07 remains the umbrella; RL-07b follows Product Owner design review and separate
-authorization. Open decisions block affected production work; no future design is
-commissioned by this documentation package.
+**Immediate authorized scope:** functional RL-07b, RL-08 and RL-12–15, isolated
+delegation, commits/pushes/PR preparation and non-publishing CI. PR #17 is merged;
+PR #16 is closed as superseded. No transfer/reopening or rejected-prototype work.
+RL-07a and comprehensive RL-07b GUI/UX are deferred to a dedicated Codex session.
+Functional RL-07b requires no mockup/design approval; reuse existing components.
+Dedicated RL-09/10 GUIs are deferred; preserve existing operational mechanisms and
+all financial/migration/restart/backup/restored-state safety. No merge, deployment,
+publication, real payment/mail or final RL-11 acceptance is authorized.
+Resolve affected architectural decisions just in time, not all fourteen in advance.
 
-### RL-07 future deliverables and design acceptance — separately authorized
+### Deferred RL-07 GUI/UX deliverables — future dedicated session only
 
 - A substantial **interactive HTML GUI mockup** before broad production GUI work,
   reviewed by the Product Owner. Include coherent navigation and realistic synthetic
@@ -47,8 +48,9 @@ commissioned by this documentation package.
   CI, worker-version review and explicit outstanding device/provider/DSM checks.
   No test may mark planned PO-V gates complete solely from mockup or CI success.
 
-**Blocking decisions:** PO-ADR-01–06, 09–11, 13 and key/retention preparedness of 14
-for RL-07; OQ-05/07 for distribution identity/protection. Retain open alternatives
+**Affected-work decisions only:** PO-ADR-01–06, 09–11, 13 and key/retention preparedness of 14
+apply when their setup/settings/security functionality is implemented, not as a blanket
+gate for contacts or independent safety fixes; OQ-05/07 apply to distribution identity/protection. Retain open alternatives
 and owner/security/accounting review in DECISIONS; no inferred choice of crypto,
 first-visitor ownership, host execution or new roles. SYN-001 should inform the
 approved diagnostic design; WinError 5 needs a separately bounded reliability fix
@@ -56,8 +58,9 @@ before Windows recovery readiness. No live acceptance or NAS update here.
 
 RL-08 completes secure SumUp configuration/diagnostics/full gating; RL-12 extends
 existing event invoices; RL-13 defines and implements the approved credit ledger;
-RL-14 adds reconciled links/self-top-up; RL-15 adds reminders. RL-09/10 complete
-recovery/maintenance across these writers. RL-11 is final operational acceptance
+RL-14 adds reconciled links/self-top-up; RL-15 adds reminders. Dedicated RL-09/10 GUIs
+are deferred; existing recovery/maintenance must remain compatible with these writers.
+RL-11 is final operational acceptance
 after all required features, never an earlier substitute for their acceptance.
 
 ## EF-03 governance increment — deterministic CI orchestration (2026-11-24)
@@ -80,7 +83,7 @@ post-merge verification subject to all review/approval gates (2026-11-24). No im
 publication/deployment/Synology operations or RL-07 authority. See current HANDOFF.
 ## Current roadmap authority — 2026-12-13
 
-Verified main baseline `d749d21e7b4a2fa010fff2e43733641a139fc5d5`; EF-01–03/03b,
+Verified main baseline `ee87a97f60f1ffd7aa273661b9e017e064b9bce4`; EF-01–03/03b,
 EF-08a–c and RL-01–06 are integrated. RL-06 NAS/manual acceptance is partial. The original
 package scopes/approval-time exclusions below remain historical; their OPEN/no-merge/
 no-v2 wording is superseded **only** by recorded integration/RL-05 evidence, not
@@ -88,30 +91,40 @@ deleted or renumbered. Collision inspection found no existing RL-12–15 or DP-0
 these IDs are assigned here without renumbering established identities.
 EF modernization suggestions remain separate, not silently replaced product policy.
 
-The owner approved target requirements DP-026–046 and documentation-only delivery.
-**Every production implementation, real integration test, deployment and merge needs
-separate authorization.** Read [focused specification](docs/product-operability.md) and open
+The owner approved DP-026–046 and functional implementation as scoped above.
+**Real integration tests, deployment, publication and merge need separate authorization.**
+Read [focused specification](docs/product-operability.md) and open
 PO-ADR-01–14 in DECISIONS; recommended options are not approved designs.
 
 | Planned package | Depends on / decision gates | Target acceptance and exclusions |
 | --- | --- | --- |
 | RL-07a — Future Local Product Experience Design | Verified main; existing financial contracts; separate future commission after December 13 rejection | DP-041 and synthetic previews DP-026–046; German/EUR, long lists, responsive member/cashier/admin perspectives, journeys and adverse states. No current design implementation/preservation, server or launcher. Future browser evidence and Product Owner review do not close production PO-V gates. |
-| RL-07b — Approved GUI Integration, Setup & Master Data | RL-07a design review and separate authorization; foundation decisions in RL-07 umbrella | DP-026–031/041/042; PO-V01–06/16/17. Incremental served-boundary integration, private contacts and approved navigation, typed settings and secure first-run foundation. Extend lifecycle traceability before promoting planned requirements; no wholesale prototype transplant. |
+| RL-07b — Functional Foundations & Master Data; comprehensive GUI deferred | Existing served application; only affected foundation decisions; no RL-07a/mockup prerequisite | DP-026–031/042 functional subset; minimal usable admin access, private contacts, validation, auth and required settings. DP-041 comprehensive UX remains deferred. Extend lifecycle validation before promotion; no prototype transplant. |
 | RL-07 — Simple Deployment, Configuration Foundation & First-Run Wizard | RL-01–06/EF-08 retained; PO-ADR-01–06, 09–11, 13 and preparedness part of 14 | DP-026–031 foundations; PO-V01–06. Strong no-default admin/bootstrap, one-Compose/no-CLI GUI setup, typed settings/secret/key/ENV transition, DB-independent recovery design and trusted image/TLS prerequisite. Extend traceability schema/checker/tests for planned+implemented lifecycle **before promotion**. No implicit production rollout/SumUp activation. |
 | RL-08 — SumUp GUI, Diagnostics, Guided Payment Acceptance & Feature Gating | RL-07 settings/secrets/auth/bootstrap accepted; PO-ADR-06–08, provider capability/limits and acceptance policy verified | DP-028/030/031 integration + DP-032–037; PO-V03/05–12. All nine settings, pairing, no-charge diagnostics, isolated success/cancel/timeout tests, exact config/identity/UNKNOWN holds, explicit activation, complete UI/API gating and no production fake provider. Mocks/synthetic tests first; real tests need separate owner approval/credentials. |
-| RL-09 — Integrated Backup, Restore & Recovery GUI | RL-07 independent control/key/format architecture, RL-08 unresolved provider identity/access model; EF-08a/b/c and release/migration contracts; PO-ADR-03/04/07/09/10/14 | DP-030/038; PO-V05/13. Consistent complete encrypted backups/history/upload/prevalidation, all-writer maintenance/new-root recovery and DB-unavailable GUI, original/post-backup retention and reconciliation. No second incompatible format/active DB overwrite/auto-payment-mail replay. Resolve EF-08a Windows reliability in separately bounded scope before claiming that platform's readiness. |
-| RL-10 — Updates & Maintenance Center | RL-07 image provenance, RL-09 proven restore/key/maintenance, RL-08 payment holds; PO-ADR-11/12 and exact compatibility policy | DP-039; PO-V14. Version/image/schema/backup/storage/pending/recovery status, candidate approval/quiescence/verified backup/isolated rehearsal, restricted install/restart, health/full-state verification/recovery. No unrestricted Docker socket/privileged host control, blind pruning/unattended updates or incompatible image-only rollback. |
-| RL-12 — Extended Named Event Billing | RL-07b approved cashier UI; existing event contracts; approved correction/discount/tax/rounding/accounting decisions | DP-046; PO-V21. Preserve booked originals, source-linked quantity adjustments, additive manual positions, revision-bound server preview and existing CSV/PDF/reporting. No debt/tally conflation or original invoice rewrite. |
+| RL-09 — Integrated Backup, Restore & Recovery GUI (deferred) | Future scope only; existing EF-08 mechanisms remain mandatory for current functional writers | DP-030/038; PO-V05/13 pending. Preserve the future GUI target and independent recovery/key/format requirements; no dedicated GUI or new infrastructure in this session. Existing backup/restored-state integrity is not deferred. Resolve EF-08a Windows reliability separately before claiming that platform's readiness. |
+| RL-10 — Updates & Maintenance Center (deferred) | Future scope only; retain existing release/migration/maintenance mechanisms and payment holds | DP-039; PO-V14 pending. Future restricted GUI/execution boundary remains required, not implemented or accepted. No dedicated GUI, unrestricted Docker socket/privileged host control, blind pruning/unattended updates or incompatible image-only rollback in this session. |
+| RL-12 — Extended Named Event Billing | Existing cashier UI; existing event contracts; affected correction/discount/tax/rounding/accounting decisions | DP-046; PO-V21. Preserve booked originals, source-linked quantity adjustments, additive manual positions, revision-bound server preview and existing CSV/PDF/reporting. No debt/tally conflation or original invoice rewrite. |
 | RL-13 — Personal Credit & Financial Ledger | RL-07b member data; independent financial/security review; owner/accounting opening migration, allocation/refund/fee/report policy | DP-043; PO-V18. Auditable once-only ledger and serialized settlement with immutable history, conservation and migration/recovery evidence. No automatic historical debt netting or paid-history credit inference. |
 | RL-14 — Payment Links, Reconciliation & Self-Top-Up | RL-08 verified settings/identities; RL-13 approved ledger; official capability and ingress review; debt concurrency/late-receipt policy | DP-045; PO-V20. Immutable exact booking/revision requests, safe reuse/nonoverlapping claims, distinct local/provider expiry and settlement, central persistent leased reconciliation, unique receipts/allocations and held late/excess funds. Proposed 14-day validity (1–90) and 60-minute cadence (5–1440) await approval. No unsafe retry, automatic credit/refund or assumed atomic cancellation; execute PO-V20 race/restore scenarios. |
 | RL-15 — Reminders & Advanced Rules | RL-07b private contacts; RL-14 safe requests; approved SMTP protection/delivery/privacy/rule semantics | DP-044; PO-V19. Manual individual/bulk sends with automation off, private exact preview/link/expiry/history/status and explicit bulk confirmation; per-recipient failure isolation and active-request/recent-send warnings. Automatic links only with verified enabled SumUp, otherwise fail closed or explicitly configured no-link mode. Bounded scheduling/rules, cooldown/deduplication and ambiguous-delivery intervention. No eval, SQL or blind SMTP replay. |
-| RL-11 — Final Synology, Mobile, PWA & Operational Acceptance | RL-07b/08/09/10/12/13/14/15 individually accepted; PO-ADR-13/14 and unresolved operator gaps; explicit device/integration authority | DP-040 plus all journeys; PO-V01–21 and retained MV-01–06. Actual GUI-only DSM install/security/HTTPS, devices/PWA/offline, finance/concurrency, authorized provider/SMTP and independent loss/update/post-backup reconciliation. Record assistance/errors/time/real RPO/RTO; CI is not hardware/provider acceptance. |
+| RL-11 — Future Final Operational Acceptance | Functional RL-07b/08/12/13/14/15 individually verified; affected safety decisions/operator gaps; explicit device/integration authority | DP-040 functional journeys and retained MV-01–06; DSM/HTTPS/devices/PWA/finance/provider/SMTP/recovery evidence. Deferred RL-07a/comprehensive UX and RL-09/10 GUIs are excluded prerequisites, not accepted deliverables. Existing operational and financial safety remains mandatory; CI is not final acceptance. |
 
-**Integration sequence:** 07a → approved 07b → 08; 12 and 13 may follow approved
-07b independently within one coordinated track; 14 follows 08+13, then 15.
-09/10 reuse EF-08 and must cover every new ledger/request/reminder/event writer and
-retained identity before their final acceptance; if delivered earlier, extend their
-recovery/drain evidence with each feature. Final 11 follows all required features.
+**Integration sequence:** shared lifecycle/migration contracts → functional 07b/08;
+independent existing-code safety fixes need not wait for unrelated foundation choices.
+12 may proceed independently once its financial contract/ownership is settled;
+13 requires approved accounting policy; 14 follows 08+13, then 15. Dedicated 09/10
+GUIs are deferred, but extend existing EF-08 coverage to every new writer and retained
+provider identity. Future 11 follows required functional features, not deferred GUIs.
+
+**Initial execution:** branch `feature/functional-foundations` in project-local
+`.workspaces/functional`, based on exact main above. Coordinator owns durable docs,
+schema/migration ordering and shared financial/UI integration; Qwen owns lifecycle
+checker/tests first. Track A owns contacts/settings/payment/ledger/link/reminder code;
+Track B event-specific logic only after accounting gates. Shared migrations, served
+legacy handlers, admin UI, worker, configuration and CI have one writer at a time.
+Use isolated branches/worktrees/test artifacts before actual parallel track writes;
+do not force concurrency. Sol coordinates and performs targeted financial review.
 
 ### Package ready/done gates
 

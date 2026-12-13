@@ -1,21 +1,35 @@
 # Drink POS Architecture — observed baseline
 
 Current inspection (2026-12-13): verified main
-`d749d21e7b4a2fa010fff2e43733641a139fc5d5`, documentation-only replacement of PR #16.
-Served stack and all runtime/migration/financial/recovery/Compose/UI artifacts stay
-unchanged. Dated descriptions below retain source history; RL-04/05 supersede their
+`ee87a97f60f1ffd7aa273661b9e017e064b9bce4`, merged documentation PR #17.
+Functional RL-07b and RL-08/12–15 are authorized. Retain the served stack and existing
+operational mechanisms. Dated descriptions below retain source history; RL-04/05 supersede their
 old rewrite/T-only/no-v2 descriptions only within approved scope. Product GUI
-rehabilitation keeps the vanilla PWA/runtime baseline and requires interactive
-design review per IMPLEMENTATION_PLAN. No framework, ORM, auth/key layout or
-maintenance executor chosen by documentation; PO-ADR gates remain open.
+rehabilitation keeps the vanilla PWA/runtime baseline. Minimal functional UI access
+requires no mockup/design review; comprehensive GUI/UX and RL-07a are deferred.
+Dedicated RL-09/10 GUIs are deferred, not migration, backup, restart, financial or
+restored-state safety. Resolve only affected PO-ADRs just in time; no new framework,
+ORM, auth/key layout or maintenance executor is implicitly selected.
 
 The Product Owner rejected the previous prototype on 2026-12-13. It is not part of
-this documentation candidate and will not be preserved or launched; the original
+this functional candidate and will not be preserved or launched; the original
 PR #16 branch remains historical evidence without rewriting/deleting it. RL-07a is
 a future local design/review phase, not production software delivery. Approved design
 decisions belong in durable documentation; disposable design iterations do not require
 production CI solely for mockup changes. Production service-worker assets are unchanged.
-DP-041–046 remain planned; actual device/installed-PWA acceptance remains RL-11.
+DP-041–046 retain explicit catalog status; actual device/PWA acceptance remains RL-11.
+
+### Functional ownership and shared contracts
+
+The coordinator serializes schema/migration ordering, settlement interfaces and
+integration. Money remains server-calculated EUR integer cents under existing rounding;
+retain member IDs and immutable source bookings. No automatic credit/refund policy.
+Track A owns member contacts/settings/payments/ledger/requests/reminders; Track B owns
+named-event adjustments and event-specific routes after accounting decisions.
+Shared legacy handlers, migrations, admin UI, worker and requirements have one writer
+at a time. Branches/worktrees and disposable databases are isolated before concurrency.
+Initial lifecycle validation is a serial shared prerequisite. External network calls
+never span SQLite write transactions. Existing EF-08 exact recovery contracts remain.
 
 ### Payment requests and reminders — planned architecture recommendation
 

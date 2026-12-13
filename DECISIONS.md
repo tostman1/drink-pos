@@ -247,6 +247,19 @@ in a future ADR. No agent may implement a recommendation simply to close an item
 - Resolve: preferences/key preparedness **RL-07**, recovery/retention **RL-09**,
   actual geography/immutability/operator evidence **RL-11**; OQ-03 remains separate.
 
+## Product Owner functional override — 2026-12-13
+
+Verified baseline is merged PR #17/main `ee87a97f60f1ffd7aa273661b9e017e064b9bce4`;
+PR #16 is closed as superseded. Functional RL-07b and RL-08/12–15 are authorized,
+including commits/pushes/PR preparation, not merge/live operations/deployment.
+RL-07a/comprehensive RL-07b UX and dedicated RL-09/10 GUIs are deferred. Minimal
+existing-UI access needs no design prerequisite. Future RL-11 excludes these deferred
+GUI prerequisites without weakening mandatory financial/restart/migration/recovery
+safety or claiming final acceptance. Resolve only affected PO-ADRs just in time.
+No new accounting, tax, refund, credit-allocation or retention policy is inferred.
+Parallel tracks require isolated state and sole ownership of each shared mutable file;
+the coordinator serializes migration order, settlement interfaces and integration.
+
 ## Confirmed decisions
 
 RL-06 (owner-authorized isolated test delivery, not production): DP-025 ready gate

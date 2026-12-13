@@ -67,25 +67,26 @@ ACL acceptance do not transfer through GitHub automatically.
 
 ### Planned-catalog supplemental audit
 
-The existing checker validates only 25 baseline entries. For documentation changes
-also audit all 46 unique DP IDs, 21 planned-not-implemented entries with empty tests/
-pending PO-V01–21, actual source paths, PO-V headings, all 14 OPEN ADR headings and
+The checker retains the 25 baseline-entry contract and additionally validates the
+21 planned lifecycle entries. For documentation changes also audit all 46 unique
+DP IDs, actual implementation status/test links, pending PO-V01–21, source paths,
+PO-V headings, affected OPEN ADR headings and
 RL-07a/07b–15 dependencies; check edited local Markdown file/anchor links. The
 supplemental catalog audit checks specification consistency, not production
-completion; RL-07b owns combined lifecycle schema/checker evolution.
+completion; implementation evidence does not close product acceptance.
 
 ## Product-operability documentation gate (2026-12-13)
 
 DP-026–046 are owner-approved **planned** targets in `docs/product-operability.md`:
 PO-V01–21 are pending specification acceptance, not implemented test methods or
 new manual passes. Preserve the MV-01–06 register and unchanged code/CI gates.
-The schema-v1 catalog checker/exact-count tests cover only `requirements` DP-001–025;
-they do **not** validate `planned_requirements`. This documentation package additionally
-audits both partitions for unique/exact IDs, source/spec references, pending/no-test
-status, owning RL packages/dependencies, open ADRs and prior-catalog/tree preservation.
+The schema-v1 catalog checker preserves `requirements` DP-001–025 and also validates
+`planned_requirements` lifecycle, source/spec references, owning RL packages, PO-V
+references and executable test links. Supplemental review covers roadmap dependencies,
+open ADRs and prior evidence preservation. Partially implemented targets may have
+regression tests while their overall PO-V acceptance remains pending.
 Record this supplemental result separately, not “46 production requirements covered”.
-RL-07b must separately extend schema/checker/tests for combined lifecycle validation
-before promotion; no weakening of CI/exact-ID assertions to accommodate documentation.
+No weakening of CI/baseline exact-ID assertions is permitted during lifecycle promotion.
 The Product Owner rejected the old RL-07a mockup. This documentation replacement
 contains no prototype-specific tests or sources. Future separately authorized local
 design iterations require proportionate browser/JavaScript/interaction/layout checks,
@@ -114,8 +115,8 @@ assert [r["id"] for r in planned] == [f"DP-{n:03}" for n in range(26, 47)]
 spec = (root / "docs/product-operability.md").read_text(encoding="utf-8")
 headings = re.findall(r"^### (PO-V\d{2}) — planned acceptance:", spec, re.M)
 for n, requirement in enumerate(planned, 1):
-    assert requirement["status"] == "planned-not-implemented"
-    assert requirement["verification_status"] == "pending" and not requirement["tests"]
+    assert requirement["status"] in {"planned-not-implemented", "partially-implemented", "implemented", "blocked", "deferred"}
+    assert requirement["verification_status"] == "pending"
     assert requirement["verification_id"] == f"PO-V{n:02}" in headings
     assert requirement["acceptance"] and requirement["work_packages"]
     for source in requirement["sources"]:

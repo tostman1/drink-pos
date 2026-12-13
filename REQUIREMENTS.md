@@ -2,14 +2,15 @@
 
 ## Current interpretation — 2026-12-13
 
-Verified main `d749d21e7b4a2fa010fff2e43733641a139fc5d5` includes RL-01–06 and
-EF-03/03b; dated baselines below identify their source inspection, not current HEAD.
-Product Experience & Functional Completion priorities and the mockup/design-review
-gate are in IMPLEMENTATION_PLAN. Existing workflows are the baseline; agreed targets
-DP-026–046 remain planned. Current authority is documentation-only reconciliation.
-The owner rejected the old mockup; RL-07a retains its identity as a future separately
-commissioned local design phase, not the current deliverable. No prototype
-preservation/recreation or production integration is authorized.
+Verified main `ee87a97f60f1ffd7aa273661b9e017e064b9bce4` includes merged PR #17.
+PR #16 is closed as superseded, not merged. The latest owner override authorizes
+functional RL-07b and RL-08/12–15 implementation, commits/pushes/PR preparation.
+RL-07a and comprehensive RL-07b GUI/UX are deferred to a dedicated Codex session;
+minimal functional existing-UI access requires no mockup/design approval.
+Dedicated RL-09/10 GUIs are deferred, not their financial/migration/restart/backup
+safety. RL-11 remains future functional operational acceptance without deferred GUI
+prerequisites. No merge, live payment/mail, deployment or publication is authorized.
+DP-026–046 retain their identities and explicit catalog lifecycle status.
 No additional unnamed functionality or commercialization
 policy is inferred. Owner-reported isolated DS224+ initialization/install/startup/
 health/reverse-proxy/access success at `3f9e9d3...` is recorded in HANDOFF; it does
@@ -30,8 +31,9 @@ the final user experience.
 
 Measurable acceptance is specified in
 [`docs/product-operability.md`](docs/product-operability.md). These functional and
-nonfunctional requirements are **approved target, planned-not-implemented**; no
-runtime implementation or real-device/provider acceptance is claimed or authorized.
+nonfunctional requirements are **approved targets with explicit catalog lifecycle**; no
+real-device/provider acceptance is claimed. Functional implementation is authorized
+within the override above; live operations and final acceptance remain separate.
 
 | ID | Target requirement | Acceptance / package |
 | --- | --- | --- |
