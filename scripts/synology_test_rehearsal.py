@@ -20,13 +20,18 @@ ROOT = Path(__file__).resolve().parents[1]
 BASELINE = "25a78ba6606e74760969cce7c993d60d3a139f2e"
 
 
+def same_schema_recovery_source(commit: str) -> tuple[str, str]:
+    """Recovery is exact-image only; historical v2 is not a v3 upgrade approval."""
+    return "drink-pos-test:" + commit, commit
+
+
 def rehearsal(image: str, commit: str, target: Path, baseline_image: str, unsupported_image: str) -> dict:
     if not re.fullmatch(r"[0-9a-f]{40}", commit) or os.path.lexists(target):
         raise ValueError("Exact source and nonexistent disposable target required")
     target.mkdir(mode=0o700, parents=True)
     candidate_tag = "drink-pos-test:" + commit
-    baseline_tag = "drink-pos-test:" + BASELINE
-    for source, tag in ((image, candidate_tag), (baseline_image, baseline_tag)):
+    baseline_tag, recovery_commit = same_schema_recovery_source(commit)
+    for source, tag in ((image, candidate_tag), (baseline_image, "drink-pos-test:" + BASELINE)):
         subprocess.run(["docker", "tag", source, tag], check=True)
     env = {
         k: v for k, v in os.environ.items() if not k.startswith(("DRINK_POS_", "SUMUP_", "SMTP_", "PAYMENT_PROVIDER"))
@@ -217,13 +222,11 @@ def rehearsal(image: str, commit: str, target: Path, baseline_image: str, unsupp
         health()
         assert api(f"/api/kassa/person/{consumer}")["revision"] == balance["revision"]
         compose("stop")
-        # Verified immutable main baseline has the same v2 financial contract but
-        # predates the test-only wrapper. Run that exact app with unchanged strict
-        # permissions in the SAME isolated deliverable Compose, command-only
-        # override; no fresh/adoption and no schema transformation.
+        # Current v3 exact-image recovery/restart, not historical v2→v3 upgrade.
+        # The frozen historical image is separately rejected below on this state.
         env["DRINK_POS_TEST_IMAGE"] = baseline_tag
         prefix.extend(["-f", str(baseline_override)])
-        current_commit = BASELINE
+        current_commit = recovery_commit
         start()
         assert api("/api/admin/rounds/cancel", cancellation) == cancelled
         assert api(f"/api/kassa/person/{consumer}")["revision"] == balance["revision"]
@@ -246,7 +249,7 @@ def rehearsal(image: str, commit: str, target: Path, baseline_image: str, unsupp
             "--deployment-id",
             "drink-pos-test-ci",
             "--app-commit",
-            BASELINE,
+            recovery_commit,
             "--quiesced",
         )
         backed = json.loads(backed_result.stdout)
@@ -261,7 +264,7 @@ def rehearsal(image: str, commit: str, target: Path, baseline_image: str, unsupp
                 "-B",
                 "/app/release_identity.py",
                 "--commit",
-                BASELINE,
+                recovery_commit,
                 "--channel",
                 "synology-test",
             ).stdout
@@ -282,7 +285,7 @@ def rehearsal(image: str, commit: str, target: Path, baseline_image: str, unsupp
             "/test/backups/" + backed["backup_id"],
             "/test/recovery/pre-update",
             "--expected-commit",
-            BASELINE,
+            recovery_commit,
             "--expected-schema",
             manifest["database"]["schema_sha256"],
         )
@@ -321,6 +324,16 @@ def rehearsal(image: str, commit: str, target: Path, baseline_image: str, unsupp
         preserved = {
             p.relative_to(target / "data"): p.read_bytes() for p in (target / "data").rglob("*") if p.is_file()
         }
+        # Preserve the immutable historical v2 image and prove its strict startup
+        # rejects v3 without modifying financial state; never run it as recovery.
+        env["DRINK_POS_TEST_IMAGE"] = "drink-pos-test:" + BASELINE
+        rejected_v2 = compose(
+            "run", "--rm", "--no-deps", "drink-pos-test", "python", "-B", "-c", "import main; main.startup()", ok=False
+        )
+        assert rejected_v2.returncode != 0
+        assert preserved == {
+            p.relative_to(target / "data"): p.read_bytes() for p in (target / "data").rglob("*") if p.is_file()
+        }
         env["DRINK_POS_TEST_IMAGE"] = unsupported_image
         failed_start = compose(
             "run", "--rm", "--no-deps", "drink-pos-test", "python", "-B", "-c", "import main; main.startup()", ok=False
@@ -332,8 +345,8 @@ def rehearsal(image: str, commit: str, target: Path, baseline_image: str, unsupp
         env["DRINK_POS_TEST_IMAGE"] = candidate_tag
         tool("verify", independent_bundle, readonly=True)
         identity = json.loads(tool("identity", readonly=True).stdout)
-        # Exact-baseline -> candidate same-schema/no-financial-change decision is
-        # synthetic evidence only, not compatibility for arbitrary older images.
+        # Exact candidate -> same candidate/no-financial-change decision is
+        # synthetic evidence only, not an upgrade approval for older images.
         import hashlib
 
         def digest_json(value):
@@ -401,7 +414,7 @@ def rehearsal(image: str, commit: str, target: Path, baseline_image: str, unsupp
         env["DRINK_POS_TEST_STATE"] = "recovery/pre-update/state"
         env["DRINK_POS_TEST_IMAGE"] = baseline_tag
         prefix.extend(["-f", str(baseline_override)])
-        current_commit = BASELINE
+        current_commit = recovery_commit
         start()
         assert api("/api/admin/rounds/cancel", cancellation) == cancelled
         assert api(f"/api/kassa/person/{consumer}")["revision"] == balance["revision"]
@@ -417,15 +430,17 @@ def rehearsal(image: str, commit: str, target: Path, baseline_image: str, unsupp
         result = {
             "status": "actual-test-compose-verified",
             "source_sha": commit,
-            "fresh_v2": True,
+            "fresh_v3": True,
             "no_reseed": True,
             "persistent_restart": True,
             "outbound_blocked": True,
             "independent_full_recovery": True,
             "round_replay_preserved": True,
             "post_backup_activity_preserved": True,
-            "update_scope": "exact-main-baseline-to-candidate-same-v2-schema",
+            "update_scope": "exact-candidate-same-v3-schema-restart-and-recovery-no-historical-upgrade",
             "baseline_sha": BASELINE,
+            "historical_v2_downgrade_blocked": True,
+            "exact_recovery_sha": recovery_commit,
             "unsupported_v1_image_downgrade_blocked": True,
             "failed_candidate_state_preserved": True,
             "full_state_candidate_comparison": True,

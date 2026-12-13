@@ -55,7 +55,7 @@ def worker(target: Path, commit: str) -> dict:
     assert database_metadata(Path(main.DB_PATH)) == fresh_before
     assert inspect(Path(main.DB_PATH))["state"] == "versioned-current"
     # Independently prepare the exact original v1 schema/ledger, then execute the
-    # real installed v1→v2 transition. No invented old correction provenance.
+    # real installed v1→current transitions. No invented old correction provenance.
     v1_database = target / "prepared-v1.db"
     with closing(sqlite3.connect(v1_database)) as conn:
         conn.row_factory = sqlite3.Row
@@ -81,11 +81,12 @@ def worker(target: Path, commit: str) -> dict:
     main.DB_PATH = str(v1_database)
     main.startup()
     assert inspect(v1_database)["state"] == "versioned-current"
-    assert inspect(v1_database)["version"] == 2
+    assert inspect(v1_database)["version"] == migration.VERSION
     with closing(sqlite3.connect(v1_database)) as conn:
         assert conn.execute("SELECT COUNT(*) FROM correction_details").fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM round_units").fetchone()[0] == 0
-        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 2
+        assert conn.execute("SELECT COUNT(*) FROM member_contacts").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == migration.VERSION
     assert (
         database_metadata(v1_database)["tables"].items()
         >= {key: value for key, value in v1_before["tables"].items() if key != "schema_migrations"}.items()
@@ -144,11 +145,12 @@ def worker(target: Path, commit: str) -> dict:
     result = dict(
         status="synthetic-versioned-migration-verified",
         commit=commit,
-        schema_version=2,
+        schema_version=migration.VERSION,
         original_tables_preserved=len(before["tables"]),
         history_rewritten=False,
         repeat_startup_verified=True,
         v1_to_v2_verified=True,
+        v1_to_current_verified=True,
         recovery_verified=True,
         network_attempts=0,
         production_authorized=False,

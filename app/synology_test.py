@@ -117,7 +117,7 @@ def inspect_installation() -> dict:
         raise ValueError("Test installation marker mismatch")
     result = inspect(state / "database.db")
     if result["state"] != "versioned-current" or result["application_schema_sha256"] != CURRENT_SCHEMA:
-        raise ValueError("Only exact current v2 installation supported; no downgrade/adoption")
+        raise ValueError("Only exact current installation supported; no downgrade/adoption")
     read_json(state / "messages.json")
     return {
         "status": "verified-test-installation",
@@ -144,12 +144,12 @@ def initialize(*, synthetic_only: bool = False) -> dict:
         from db.schema import init_db
     init_db()
     if inspect(state / "database.db")["state"] != "versioned-current":
-        raise ValueError("Fresh v2 verification failed; preserve failed target")
+        raise ValueError("Fresh current-schema verification failed; preserve failed target")
     read_json(state / "messages.json")  # Optional runtime fallback is insufficient here.
     for name in ("backups", "recovery", "evidence"):
         (root / name).mkdir(mode=0o700, exist_ok=True)
     write_json(state / MARKER, marker(identity))
-    return {"status": "initialized-synthetic-v2", "deployment_id": identity, "fresh_permission": "remove-before-serve"}
+    return {"status": "initialized-synthetic-v3", "deployment_id": identity, "fresh_permission": "remove-before-serve"}
 
 
 def backup(*, quiesced: bool) -> dict:
@@ -175,7 +175,7 @@ def restore(bundle: Path, name: str, *, approved: bool) -> dict:
     if manifest["deployment_id"] != identity:
         raise ValueError("Different installation backup rejected")
     if inspect(bundle / "state/database.db")["state"] != "versioned-current":
-        raise ValueError("Full test recovery requires exact v2 state")
+        raise ValueError("Full test recovery requires exact current-schema state")
     target = root / "recovery" / name
     restore_application(
         bundle,
@@ -209,7 +209,7 @@ def preflight(
         raise ValueError("Exact executing candidate image and no-change compatibility evidence required")
     migration = inspect(bundle / "state/database.db")
     if migration["state"] != "versioned-current" or migration["application_schema_sha256"] != CURRENT_SCHEMA:
-        raise ValueError("Only verified v2 same-schema update; other paths require separate migration decision")
+        raise ValueError("Only verified current same-schema update; other paths require separate migration decision")
     return evaluate(
         bundle=bundle,
         current=current,

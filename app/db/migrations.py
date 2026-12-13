@@ -17,7 +17,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = 2
+VERSION = 3
 APPLICATION_ID = 0x44504F53
 # Exact sqlite_master fingerprint of synthetic current baseline at 65d7a869.
 # No custom triggers/indexes/prototype tables, no historical-release claim.
@@ -34,14 +34,23 @@ LEDGER_SQL = """CREATE TABLE schema_migrations (
     completed_at TEXT NOT NULL
 )"""
 CHECKSUM = hashlib.sha256((MIGRATION_ID + "\n" + BASELINE_SCHEMA + "\n" + LEDGER_SQL).encode()).hexdigest()
-CURRENT_SCHEMA = "39dbd90c2aaefdc7437aef27e5ad16bb21db8b1583d2c51d855e50bec32209c5"
+V2_SCHEMA = "39dbd90c2aaefdc7437aef27e5ad16bb21db8b1583d2c51d855e50bec32209c5"
+CURRENT_SCHEMA = "3c0e3fa8dadd069b1d09bc5338ed51ae3247187a2040b60e9499217d58d0ba00"
 TRANSITION_ID = "0002-transaction-integrity"
 try:
     from app.db.transaction_schema import SQL as TRANSACTION_SQL, initialize as initialize_transaction_schema
 except ImportError:
     from db.transaction_schema import SQL as TRANSACTION_SQL, initialize as initialize_transaction_schema
 TRANSITION_CHECKSUM = hashlib.sha256(
-    (TRANSITION_ID + "\n" + BASELINE_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + "\n".join(TRANSACTION_SQL)).encode()
+    (TRANSITION_ID + "\n" + BASELINE_SCHEMA + "\n" + V2_SCHEMA + "\n" + "\n".join(TRANSACTION_SQL)).encode()
+).hexdigest()
+CONTACT_ID = "0003-private-member-contacts"
+try:
+    from app.db.contact_schema import SQL as CONTACT_SQL, initialize as initialize_contact_schema
+except ImportError:
+    from db.contact_schema import SQL as CONTACT_SQL, initialize as initialize_contact_schema
+CONTACT_CHECKSUM = hashlib.sha256(
+    (CONTACT_ID + "\n" + V2_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + CONTACT_SQL).encode()
 ).hexdigest()
 
 
@@ -102,7 +111,7 @@ def inspect_connection(conn: sqlite3.Connection) -> dict:
         "application_schema_sha256": fingerprint,
         "ledger_present": bool(ledger_rows),
     }
-    if fingerprint not in {BASELINE_SCHEMA, CURRENT_SCHEMA}:
+    if fingerprint not in {BASELINE_SCHEMA, V2_SCHEMA, CURRENT_SCHEMA}:
         return result
     if not ledger_rows:
         result["state"] = "recognized-unversioned" if version == 0 and app_id == 0 else "missing-ledger"
@@ -113,7 +122,7 @@ def inspect_connection(conn: sqlite3.Connection) -> dict:
             ("index", "sqlite_autoindex_schema_migrations_1", "schema_migrations", None),
             ("table", "schema_migrations", "schema_migrations", LEDGER_SQL),
         ]
-        or version not in {1, VERSION}
+        or version not in {1, 2, VERSION}
         or app_id != APPLICATION_ID
     ):
         result["state"] = "inconsistent-ledger"
@@ -124,54 +133,43 @@ def inspect_connection(conn: sqlite3.Connection) -> dict:
     if not records:
         result["state"] = "inconsistent-ledger"
         return result
-    direct_v2 = version == 2 and len(records) == 1
-    if not direct_v2 and len(records) != version:
+    contracts = {
+        1: (MIGRATION_ID, CHECKSUM, BASELINE_SCHEMA),
+        2: (TRANSITION_ID, TRANSITION_CHECKSUM, V2_SCHEMA),
+        3: (CONTACT_ID, CONTACT_CHECKSUM, CURRENT_SCHEMA),
+    }
+    # Only the exact historical shapes: direct v1/v2, sequential v1->v2,
+    # direct v3, and those historical receipts followed by the v3 transition.
+    first_version = records[0][0]
+    if first_version not in contracts or [r[0] for r in records] != list(range(first_version, version + 1)):
         result["state"] = "inconsistent-ledger"
         return result
-    target, identity, source, checksum, source_hash, target_hash, kind, completed = records[0]
-    try:
-        timestamp = datetime.fromisoformat(completed)
-        valid_time = timestamp.tzinfo is not None and timestamp <= datetime.now(timezone.utc)
-    except (ValueError, TypeError):
-        valid_time = False
-    expected_first = (
-        (2, TRANSITION_ID, 0, TRANSITION_CHECKSUM, CURRENT_SCHEMA)
-        if direct_v2
-        else (1, MIGRATION_ID, 0, CHECKSUM, BASELINE_SCHEMA)
-    )
-    if (
-        (target, identity, source, checksum, target_hash) != expected_first
-        or kind not in {"initialize", "adopt"}
-        or source_hash != ((CURRENT_SCHEMA if direct_v2 else BASELINE_SCHEMA) if kind == "adopt" else "")
-        or not valid_time
-    ):
-        result["state"] = "inconsistent-ledger"
-        return result
-    if version == 1:
-        if fingerprint != BASELINE_SCHEMA:
-            result["state"] = "inconsistent-ledger"
-            return result
-        result["state"] = "versioned-upgrade-required"
-    elif not direct_v2:
-        second = records[1]
+    previous_time = None
+    for index, record in enumerate(records):
+        target, identity, source, checksum, source_hash, target_hash, kind, completed = record
+        expected_id, expected_checksum, expected_hash = contracts[target]
+        expected_source = 0 if index == 0 else target - 1
+        expected_source_hash = (expected_hash if kind == "adopt" else "") if index == 0 else contracts[target - 1][2]
         try:
-            second_time = datetime.fromisoformat(second[7])
-            valid_second = second_time.tzinfo is not None and timestamp <= second_time <= datetime.now(timezone.utc)
+            timestamp = datetime.fromisoformat(completed)
+            valid_time = timestamp.tzinfo is not None and timestamp <= datetime.now(timezone.utc)
+            valid_time = valid_time and (previous_time is None or previous_time <= timestamp)
         except (ValueError, TypeError):
-            valid_second = False
+            valid_time = False
         if (
-            fingerprint != CURRENT_SCHEMA
-            or tuple(second[:7])
-            != (2, TRANSITION_ID, 1, TRANSITION_CHECKSUM, BASELINE_SCHEMA, CURRENT_SCHEMA, "initialize")
-            or not valid_second
+            (identity, source, checksum, source_hash, target_hash)
+            != (expected_id, expected_source, expected_checksum, expected_source_hash, expected_hash)
+            or kind not in ({"initialize", "adopt"} if index == 0 else {"initialize"})
+            or not valid_time
         ):
             result["state"] = "inconsistent-ledger"
             return result
-        result["state"] = "versioned-current"
-    else:
-        result["state"] = "versioned-current" if fingerprint == CURRENT_SCHEMA else "inconsistent-ledger"
-    result["migration_id"] = TRANSITION_ID if version == 2 else identity
-    result["checksum"] = TRANSITION_CHECKSUM if version == 2 else checksum
+        previous_time = timestamp
+    if fingerprint != contracts[version][2]:
+        result["state"] = "inconsistent-ledger"
+        return result
+    result["state"] = "versioned-current" if version == VERSION else "versioned-upgrade-required"
+    result["migration_id"], result["checksum"] = contracts[version][:2]
     return result
 
 
@@ -218,7 +216,7 @@ def permitted(result: dict, *, allow_fresh: bool, adopt_legacy: bool) -> None:
 def migrate(
     database: Path, *, allow_fresh: bool = False, adopt_legacy: bool = False, initialize=None, fault=None
 ) -> dict:
-    """Explicit authorized execution seam; existing adoption changes metadata only.
+    """Explicit authorized seam; adoption adds receipts and required empty tables.
 
     Fault callback is test-only Python dependency injection, never an env/CLI flag.
     SQLite changes and completion commit together; file/lock creation does not.
@@ -283,7 +281,9 @@ def migrate(
                 if not upgrading:
                     conn.execute(LEDGER_SQL)
                 checkpoint("after-schema", conn)
-                old_baseline = initial.get("application_schema_sha256") == BASELINE_SCHEMA and not fresh
+                source_hash = initial.get("application_schema_sha256")
+                old_baseline = source_hash == BASELINE_SCHEMA and not fresh
+                old_v2 = source_hash == V2_SCHEMA and not fresh
                 if not upgrading and old_baseline:
                     conn.execute(
                         "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?,?,?)",
@@ -298,17 +298,49 @@ def migrate(
                             datetime.now(timezone.utc).isoformat(),
                         ),
                     )
+                if old_baseline:
+                    initialize_transaction_schema(conn)
+                    conn.execute(
+                        "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?,?,?)",
+                        (
+                            2,
+                            TRANSITION_ID,
+                            1,
+                            TRANSITION_CHECKSUM,
+                            BASELINE_SCHEMA,
+                            V2_SCHEMA,
+                            "initialize",
+                            datetime.now(timezone.utc).isoformat(),
+                        ),
+                    )
+                elif old_v2 and not upgrading:
+                    conn.execute(
+                        "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?,?,?)",
+                        (
+                            2,
+                            TRANSITION_ID,
+                            0,
+                            TRANSITION_CHECKSUM,
+                            V2_SCHEMA,
+                            V2_SCHEMA,
+                            "adopt",
+                            datetime.now(timezone.utc).isoformat(),
+                        ),
+                    )
+                # Compatibility seam for callers supplying the frozen v1 initializer.
                 initialize_transaction_schema(conn)
                 checkpoint("after-transaction-schema", conn)
-                transitioning = upgrading or old_baseline
+                initialize_contact_schema(conn)
+                checkpoint("after-contact-schema", conn)
+                transitioning = upgrading or old_baseline or old_v2
                 conn.execute(
                     "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?,?,?)",
                     (
-                        2,
-                        TRANSITION_ID,
-                        1 if transitioning else 0,
-                        TRANSITION_CHECKSUM,
-                        BASELINE_SCHEMA if transitioning else ("" if fresh else CURRENT_SCHEMA),
+                        3,
+                        CONTACT_ID,
+                        2 if transitioning else 0,
+                        CONTACT_CHECKSUM,
+                        V2_SCHEMA if transitioning else ("" if fresh else CURRENT_SCHEMA),
                         CURRENT_SCHEMA,
                         "initialize" if transitioning or fresh else "adopt",
                         datetime.now(timezone.utc).isoformat(),

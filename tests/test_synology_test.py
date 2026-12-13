@@ -18,6 +18,21 @@ COMMIT = "a" * 40
 
 
 class SynologyTestTests(unittest.TestCase):
+    def test_v3_rehearsal_recovery_uses_exact_candidate_not_historical_v2(self):
+        import importlib.util
+
+        sys.path.insert(0, str(ROOT / "scripts"))
+        try:
+            spec = importlib.util.spec_from_file_location(
+                "synology_rehearsal_regression", ROOT / "scripts/synology_test_rehearsal.py"
+            )
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+        finally:
+            sys.path.pop(0)
+        self.assertEqual(module.same_schema_recovery_source(COMMIT), ("drink-pos-test:" + COMMIT, COMMIT))
+        self.assertNotEqual(module.same_schema_recovery_source(COMMIT)[1], module.BASELINE)
+
     def environment(self, root):
         env = {
             k: v
@@ -98,7 +113,7 @@ class SynologyTestTests(unittest.TestCase):
             env["DRINK_POS_ALLOW_FRESH"] = "0"
             inspected = self.command(env, "inspect")
             self.assertEqual(inspected.returncode, 0, inspected.stderr)
-            self.assertEqual(json.loads(inspected.stdout)["migration"]["version"], 2)
+            self.assertEqual(json.loads(inspected.stdout)["migration"]["version"], 3)
             self.assertEqual(before, {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()})
 
     def test_initialization_blocks_weak_pin_credentials_adoption_and_nonempty_state(self):
@@ -181,7 +196,7 @@ class SynologyTestTests(unittest.TestCase):
             marker.write_text(json.dumps(data))
             self.assertNotEqual(self.command(env, "inspect").returncode, 0)
             marker.write_bytes(original)
-            for version in (0, 3):
+            for version in (0, 4):
                 with closing(sqlite3.connect(root / "data/database.db")) as connection:
                     connection.execute(f"PRAGMA user_version={version}")
                 before = (root / "data/database.db").read_bytes()

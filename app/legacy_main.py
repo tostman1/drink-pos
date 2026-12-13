@@ -22,7 +22,7 @@ from datetime import datetime, timedelta
 from collections.abc import Iterator
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 try:
     from .models.requests import (
@@ -5189,6 +5189,66 @@ def names_from_create_update(first_name: str | None, last_name: str | None, name
     if not full:
         raise HTTPException(status_code=400, detail="Vorname oder Nachname fehlt")
     return first, last, full
+
+
+@app.post("/api/admin/people/contact")
+async def admin_person_contact(request: Request):
+    # Deliberately parse manually: framework validation must never echo private
+    # input (including malformed JSON/type failures) into response/log details.
+    headers = {"Cache-Control": "no-store"}
+    try:
+        raw = await request.body()
+        if len(raw) > 4096:
+            raise HTTPException(status_code=400, detail="Kontaktanfrage ist zu groß")
+        try:
+            payload = json.loads(raw)
+        except (ValueError, UnicodeDecodeError):
+            raise HTTPException(status_code=400, detail="Kontaktanfrage ist ungültig")
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="Kontaktanfrage ist ungültig")
+        with get_conn() as conn:
+            pin = payload.get("pin")
+            if not isinstance(pin, str):
+                raise HTTPException(status_code=403, detail="PIN erforderlich")
+            require_pin(conn, pin)
+            person_id = payload.get("person_id")
+            if type(person_id) is not int or person_id <= 0:
+                raise HTTPException(status_code=400, detail="Mitglied-ID ist ungültig")
+            get_person(conn, person_id, allow_archived=True)
+            # Serialize the read/modify/audit pair with all other SQLite writers.
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT email FROM member_contacts WHERE person_id=?", (person_id,)).fetchone()
+            email = row["email"] if row else None
+            if "email" in payload:
+                try:
+                    from .services.member_contacts import normalize_email
+                except ImportError:
+                    from services.member_contacts import normalize_email
+                try:
+                    updated = normalize_email(payload["email"])
+                except ValueError as exc:
+                    raise HTTPException(status_code=400, detail=str(exc))
+                if updated != email:
+                    if updated is None:
+                        conn.execute("DELETE FROM member_contacts WHERE person_id=?", (person_id,))
+                    else:
+                        conn.execute(
+                            "INSERT INTO member_contacts(person_id,email) VALUES(?,?) ON CONFLICT(person_id) DO UPDATE SET email=excluded.email",
+                            (person_id, updated),
+                        )
+                    action = "MEMBER_EMAIL_CLEARED" if updated is None else "MEMBER_EMAIL_UPDATED"
+                    log_transaction(conn, person_id, action, 0, f"Mitglied-ID={person_id}; operator=admin")
+                    email = updated
+            conn.commit()
+        return JSONResponse({"status": "ok", "person_id": person_id, "email": email}, headers=headers)
+    except HTTPException as exc:
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=headers)
+    except Exception:
+        # Private request/DB exception details must not enter responses or logs.
+        # The connection context rolls back failed contact/audit writes.
+        return JSONResponse(
+            {"detail": "Kontaktanfrage konnte nicht verarbeitet werden"}, status_code=500, headers=headers
+        )
 
 
 @app.post("/api/admin/people/create")

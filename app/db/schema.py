@@ -162,6 +162,11 @@ def initialize_current(conn):
     except ImportError:
         from db.transaction_schema import initialize
     initialize(conn)
+    try:
+        from app.db.contact_schema import initialize as initialize_contacts
+    except ImportError:
+        from db.contact_schema import initialize as initialize_contacts
+    initialize_contacts(conn)
 
 
 def _init_legacy(*, connection=None):
@@ -499,6 +504,11 @@ def _init_legacy(*, connection=None):
             if not conn.in_transaction:
                 conn.execute("BEGIN IMMEDIATE")
             initialize(conn)
+            try:
+                from app.db.contact_schema import initialize as initialize_contacts
+            except ImportError:
+                from db.contact_schema import initialize as initialize_contacts
+            initialize_contacts(conn)
             conn.commit()
 
 

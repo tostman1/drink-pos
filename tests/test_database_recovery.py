@@ -125,6 +125,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         with sqlite_conn(source_db) as conn:
             conn.row_factory = sqlite3.Row
             person_id = conn.execute("SELECT id FROM people ORDER BY id LIMIT 1").fetchone()["id"]
+            conn.execute("INSERT INTO member_contacts VALUES(?,?)", (person_id, "Recovery@example.org"))
             item_id = conn.execute("SELECT id FROM items ORDER BY id LIMIT 1").fetchone()["id"]
             transaction_id = conn.execute(
                 """
@@ -337,7 +338,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 26)  # original 16 + 9 RL-05 tables + sqlite_sequence
+            self.assertEqual(len(tables), 27)  # original 16 + 9 RL-05 + contacts + sqlite_sequence
             for table in tables:
                 with self.subTest(table=table):
                     self.assertGreater(source.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0], 0)
