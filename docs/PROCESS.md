@@ -16,7 +16,10 @@ external-service behavior.
 Owner-approved product operability (2026-11-24) is now binding for future sessions:
 `docs/product-operability.md`, DP-026–040, D-18–25. GUI-only routine administrator
 journeys are approved **requirements**, not implemented features or approval of open
-PO-ADR recommendations. RL-07–11 execution/merge/deployment/live tests need separate
+PO-ADR recommendations. On 2026-12-13 the owner authorized functional RL-07b and
+RL-08/12–15 implementation, commits/pushes/PR preparation. RL-07a/comprehensive
+RL-07b design and dedicated RL-09/10 GUIs are deferred, without waiving safety;
+RL-11 remains future acceptance. Merge/deployment/live tests still need separate
 authorization. Historical package stop/integration notes are retained, not renewed
 authority for another session. Inspect current HANDOFF/PROGRESS first.
 
@@ -145,13 +148,13 @@ scope. Validate links with `python scripts/check_traceability.py`; update
 references when tests move. New unresolved requirements must be marked as such,
 never given fictitious tests.
 
-Documentation-only DP-026–046 uses `planned_requirements` with pending PO-V01–21
-acceptance references in the focused specification and owning RL package. Schema-v1
-checker and exact-count tests still cover only DP-001–025: preserve them unchanged,
-run a supplemental combined ID/source/status/spec/package audit and label the gap.
-RL-07b must extend validator/schema/tests for both lifecycle partitions before promotion
-to implementation; do not weaken checks or cite old mocks as evidence for planned GUIs.
-RL-07a is a local design/Product Owner review phase, not production software delivery.
+DP-026–046 uses `planned_requirements` with explicit implementation lifecycle,
+PO-V01–21 acceptance references and owning RL package. The extended schema-v1 checker
+validates both partitions while preserving the 25 baseline contract. Partial code/test
+evidence is not overall product acceptance; keep pending acceptance explicit and review
+combined IDs/source/status/spec/package consistency. Do not weaken checks or cite old
+mocks as evidence for planned GUIs. RL-07a/comprehensive RL-07b GUI design is deferred;
+authorized functional RL-07b requires no prior design approval.
 The rejected prior prototype is not transferred into the documentation-only replacement
 of PR #16. Future local designs need separate authorization and proportionate checks;
 record approved decisions durably, not disposable sources/tests/screenshots/launchers.

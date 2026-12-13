@@ -22,3 +22,6 @@ data/messages.json
 
 LOKAL-CONTAINER-SUMUP.md
 LOCAL-SUMUP-SPYDER-TEST.py
+# Isolated development worktrees and verification artifacts (never deployment state)
+.workspaces/
+.verification/

@@ -395,16 +395,60 @@ class BackendFlowTests(unittest.TestCase):
         self.assertFalse(config["test_payment_mode"])
         self.assertIn("PAYMENT_PROVIDER=sumup", config["sumup_missing"])
 
-    def test_production_can_explicitly_enable_test_card_provider(self):
+    def test_production_rejects_test_card_provider_even_with_explicit_flag(self):
         self.main.APP_ENV = "production"
         os.environ["PAYMENT_PROVIDER"] = "test"
         os.environ["DRINK_POS_ALLOW_TEST_CARD_PAYMENTS"] = "1"
 
         config = self.main.self_pay_config()
 
-        self.assertTrue(config["self_payment_available"])
-        self.assertTrue(config["test_payment_mode"])
+        self.assertFalse(config["self_payment_available"])
+        self.assertFalse(config["test_payment_mode"])
         self.assertEqual(config["payment_provider"], "test")
+
+    def test_production_aliases_reject_all_fake_provider_names(self):
+        for environment in ("prod", "production"):
+            for provider in self.main.TEST_PAYMENT_PROVIDERS:
+                with self.subTest(environment=environment, provider=provider):
+                    self.main.APP_ENV = environment
+                    os.environ["PAYMENT_PROVIDER"] = provider
+                    os.environ["DRINK_POS_ALLOW_TEST_CARD_PAYMENTS"] = "1"
+                    self.assertFalse(self.main.test_card_payment_mode())
+                    self.assertFalse(self.main.self_pay_config()["self_payment_available"])
+
+    def test_production_fake_provider_cannot_settle_member_debt(self):
+        person, item = self.first_person_and_item()
+        self.main.add_drink(self.main.AddDrinkRequest(person_id=person["id"], item_id=item["id"]))
+        before = self.main.kassa_person(person["id"])
+        self.main.APP_ENV = "production"
+        os.environ["PAYMENT_PROVIDER"] = "test"
+        os.environ["DRINK_POS_ALLOW_TEST_CARD_PAYMENTS"] = "1"
+        original_create = self.main.create_sumup_checkout
+
+        def unexpected_create(*args, **kwargs):
+            self.fail("Production fake-provider rejection must not contact SumUp")
+
+        self.main.create_sumup_checkout = unexpected_create
+        try:
+            with self.assertRaises(HTTPException) as rejected:
+                self.main.self_pay(
+                    self.main.SelfPayRequest(
+                        person_id=person["id"],
+                        expected_revision=before["revision"],
+                        client_payment_id="production-fake-rejected",
+                    )
+                )
+            self.assertEqual(rejected.exception.status_code, 403)
+        finally:
+            self.main.create_sumup_checkout = original_create
+        self.assertEqual(self.main.kassa_person(person["id"]), before)
+        with self.main.get_conn() as conn:
+            self.assertIsNone(
+                conn.execute(
+                    "SELECT id FROM self_payment_sessions WHERE client_payment_id = ?",
+                    ("production-fake-rejected",),
+                ).fetchone()
+            )
 
     def test_self_payment_adds_card_fee_and_rounding_to_sumup_amount(self):
         self.configure_sumup()

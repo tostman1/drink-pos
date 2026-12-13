@@ -19,11 +19,13 @@ Codex/fresh-environment setup is in `docs/standard-checks.md#fresh-codex-environ
 Use the branch/exact delivery SHA in the current handoff PR, not stale historical
 branch instructions. On 2026-12-13 the Product Owner rejected the existing RL-07a
 mockup; a new local design will be separately commissioned later. Current authority
-is documentation-only requirements reconciliation, delegation, commit/push/replacement
-PR and non-publishing CI, then closure of superseded PR #16 after successful transfer.
-Do not preserve, extend, commit or launch the rejected prototype in this assignment.
-Production integration (RL-07b onward) needs separate authorization and Product Owner
-design review. No merge/deployment/live payment/mail is authorized. Agent execution
+is functional RL-07b and RL-08/12–15 implementation, delegation, commits/pushes/PR
+preparation and non-publishing CI. PR #17 is merged; PR #16 is closed as superseded.
+RL-07a/comprehensive RL-07b GUI/UX and dedicated RL-09/10 GUIs are deferred; minimal
+functional existing-UI access requires no mockup/design approval. Preserve financial,
+migration, restart and recovery safety. Resolve affected PO-ADRs just in time.
+Do not preserve, extend, commit or launch the rejected prototype.
+No merge/deployment/live payment/mail is authorized. Agent execution
 instructions stay English; product GUI stays German.
 
 ## Preserve behavior

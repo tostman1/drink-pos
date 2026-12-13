@@ -1811,6 +1811,9 @@ def parse_timeout_value(value: str | int | None) -> int:
 
 
 def test_card_payment_mode(raw_provider: str | None = None) -> bool:
+    # DP-033: an explicit development override never authorizes fake production funds.
+    if APP_ENV in {"prod", "production"}:
+        return False
     provider = (raw_provider if raw_provider is not None else os.getenv("PAYMENT_PROVIDER") or "").strip().lower()
     explicit_flag = (os.getenv(TEST_PAYMENT_FLAG_ENV) or "").strip().lower() in {"1", "true", "yes", "on"}
     if APP_ENV in TEST_PAYMENT_APP_ENVS:

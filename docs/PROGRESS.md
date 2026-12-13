@@ -1,5 +1,29 @@
 # Engineering foundation progress
 
+## Functional foundations and production payment gating — 2026-12-13
+
+- Verified main `ee87a97f60f1ffd7aa273661b9e017e064b9bce4`; PR #17 merged,
+  PR #16 closed as superseded. Owner's functional/design split reconciled before code.
+- Coordinator implemented the bounded DP-033/RL-08 production fake-provider guard.
+  Regression first: explicit override/all-provider matrix failed before the guard;
+  production now rejects fake providers, creates no self-payment session, makes no
+  checkout call and preserves member debt. Development simulation remains supported.
+  DP-033 is partially implemented; full activation/UI/API matrix and PO-V08 pending.
+- Python 3.12.13/Node 24.11.1/pinned checksum-verified age 1.3.2: Standard Checks pass,
+  final combined tree: 374 tests/368 passed/six POSIX-only skips, strict dependency
+  audit and served Chromium smoke; Ruff/format/syntax/traceability also pass.
+  Initial formatting failure corrected on the two touched Python files only. Existing
+  FastAPI deprecation/CRLF warnings remain. Project-local tooling/receipts ignored.
+- Qwen completed the lifecycle validator and regression tests. Coordinator review added
+  regression-first checks for real work-package references, matching PO-V anchors and
+  prevention of partial/deferred implementation-verification claims; 32 focused tests pass.
+  A prior combined run overlapped Qwen's
+  regression-first file creation and failed importing the not-yet-implemented validator:
+  354 tests, one import error, six skips; that run is not a pass. Stable-tree rerun above
+  supersedes it. Exact-head CI/review pending. DP-038/039/041 are explicitly
+  deferred in the catalog, not accepted. No deployment, payment, email, production
+  data or merge operation.
+
 ## Documentation-only reminder/payment lifecycle replacement — 2026-12-13
 
 - Product Owner explicitly rejected the old RL-07a mockup; later new design needs
