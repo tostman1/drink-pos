@@ -149,7 +149,7 @@ def initialize(*, synthetic_only: bool = False) -> dict:
     for name in ("backups", "recovery", "evidence"):
         (root / name).mkdir(mode=0o700, exist_ok=True)
     write_json(state / MARKER, marker(identity))
-    return {"status": "initialized-synthetic-v3", "deployment_id": identity, "fresh_permission": "remove-before-serve"}
+    return {"status": "initialized-synthetic-v4", "deployment_id": identity, "fresh_permission": "remove-before-serve"}
 
 
 def backup(*, quiesced: bool) -> dict:

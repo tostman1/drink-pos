@@ -287,6 +287,33 @@ class DatabaseRecoveryTests(unittest.TestCase):
             )
         )
         main.pay(main.PayRequest(pin="1234", person_id=person, payment_operation_id="recovery-cash"))
+        from app.services.credit_ledger import append
+
+        with main.get_conn() as conn:
+            original = append(
+                conn,
+                dict(
+                    person_id=person,
+                    amount_cents=731,
+                    reason="Synthetic recovery credit",
+                    operation_id="recovery-credit",
+                    action="adjust",
+                    confirmed=True,
+                ),
+            )
+        with main.get_conn() as conn:
+            append(
+                conn,
+                dict(
+                    person_id=person,
+                    amount_cents=-731,
+                    reason="Synthetic recovery compensation",
+                    operation_id="recovery-credit-correction",
+                    action="correct",
+                    confirmed=True,
+                    source_entry_id=original["entry_id"],
+                ),
+            )
 
     def test_csv_backup_restore_includes_newer_operational_tables(self):
         source_db, person_id, message_id, event_id = self.populate_operational_database()
@@ -338,7 +365,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 27)  # original 16 + 9 RL-05 + contacts + sqlite_sequence
+            self.assertEqual(len(tables), 28)  # original 16 + 9 RL-05 + contacts + credit + sqlite_sequence
             for table in tables:
                 with self.subTest(table=table):
                     self.assertGreater(source.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0], 0)

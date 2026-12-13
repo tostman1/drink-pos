@@ -86,6 +86,7 @@ def worker(target: Path, commit: str) -> dict:
         assert conn.execute("SELECT COUNT(*) FROM correction_details").fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM round_units").fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM member_contacts").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM credit_entries").fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == migration.VERSION
     assert (
         database_metadata(v1_database)["tables"].items()

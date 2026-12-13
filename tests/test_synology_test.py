@@ -113,7 +113,7 @@ class SynologyTestTests(unittest.TestCase):
             env["DRINK_POS_ALLOW_FRESH"] = "0"
             inspected = self.command(env, "inspect")
             self.assertEqual(inspected.returncode, 0, inspected.stderr)
-            self.assertEqual(json.loads(inspected.stdout)["migration"]["version"], 3)
+            self.assertEqual(json.loads(inspected.stdout)["migration"]["version"], 4)
             self.assertEqual(before, {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()})
 
     def test_initialization_blocks_weak_pin_credentials_adoption_and_nonempty_state(self):
@@ -196,7 +196,7 @@ class SynologyTestTests(unittest.TestCase):
             marker.write_text(json.dumps(data))
             self.assertNotEqual(self.command(env, "inspect").returncode, 0)
             marker.write_bytes(original)
-            for version in (0, 4):
+            for version in (0, 5):
                 with closing(sqlite3.connect(root / "data/database.db")) as connection:
                     connection.execute(f"PRAGMA user_version={version}")
                 before = (root / "data/database.db").read_bytes()

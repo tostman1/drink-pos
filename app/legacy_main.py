@@ -5253,6 +5253,42 @@ async def admin_person_contact(request: Request):
         )
 
 
+@app.post("/api/admin/people/credit")
+async def admin_person_credit(request: Request):
+    """PIN-only online read / confirmed adjustment / exact compensating correction."""
+    headers = {"Cache-Control": "no-store"}
+    try:
+        raw = await request.body()
+        if len(raw) > 4096:
+            raise HTTPException(status_code=400, detail="Guthabenanfrage ist zu groß")
+        try:
+            payload = json.loads(raw)
+        except (ValueError, UnicodeDecodeError):
+            raise HTTPException(status_code=400, detail="Guthabenanfrage ist ungültig")
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="Guthabenanfrage ist ungültig")
+        try:
+            from .services.credit_ledger import append, read
+        except ImportError:
+            from services.credit_ledger import append, read
+        with get_conn() as conn:
+            pin = payload.get("pin")
+            if not isinstance(pin, str):
+                raise HTTPException(status_code=403, detail="PIN erforderlich")
+            require_pin(conn, pin)
+            if payload.get("action") == "read":
+                result = read(conn, payload.get("person_id"))
+            else:
+                result = append(conn, payload)
+        return JSONResponse(result, headers=headers)
+    except HTTPException as exc:
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=headers)
+    except Exception:
+        return JSONResponse(
+            {"detail": "Guthabenanfrage konnte nicht verarbeitet werden"}, status_code=500, headers=headers
+        )
+
+
 @app.post("/api/admin/people/create")
 def admin_create_person(req: AdminPersonCreate):
     with get_conn() as conn:
