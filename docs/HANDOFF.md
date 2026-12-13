@@ -1,5 +1,67 @@
 # Handoff and protected work
 
+## Current checkpoint — documentation-only replacement of PR #16, 2026-12-13
+
+**Owner decision:** the existing RL-07a mockup is rejected and will be recreated
+later under separate authorization. No preservation, local prototype edits, launcher,
+server or browser review in this assignment. PR #16's branch/history stays intact.
+Current scope: durable requirements/architecture/roadmap transfer and extension,
+delegation, Standard Checks, commit/push/replacement PR and exact-head non-publishing
+CI; close #16 as superseded only after successful transfer/verification. No merge,
+production implementation/migrations, deployment/publication, credentials, real
+provider/SMTP calls or production access.
+
+**Verified start:** origin/main `d749d21e7b4a2fa010fff2e43733641a139fc5d5`, PR #15
+integrates PR #12 documentation; PR #16 OPEN at head
+`62e087f8081f97c9696d2c7efe9ed26c4ec05153`. Main CI `48495628347` and original
+PR #16 final CI `48823884910` are historical successful evidence, not replacement CI.
+Clean branch `docs/reminders-payment-lifecycle` created directly from verified main
+in the existing isolated worktree. Selected documentation was transferred by path,
+not by cherry-picking mixed commits. No prototype/test/runtime files transferred.
+Original checkout and unrelated AGENTS draft remain untouched.
+
+**Requirements/status:** DP-001–025 baseline retained; DP-026–046 planned with empty
+tests, PO-V01–21 pending. DP-044/RL-15 include manual individual/bulk and automatic
+reminders; DP-045/RL-14 include durable request identity/exact booking snapshots,
+proposed 14-day validity and 60-minute server reconciliation, reuse, independent
+email/payment lifecycles, concurrency and late/unapplied funds. FastAPI/SQLite remain
+default; no Redis/Celery/extra container assumed. Official SumUp documentation is
+capability evidence only, no live verification or atomic cancellation promise.
+
+**Roadmap:** future RL-07a local design → separately approved RL-07b setup/GUI/private
+contacts → RL-08 verified payment gating; RL-12 events/RL-13 ledger follow their
+decisions; RL-14 follows RL-08/RL-13; RL-15 follows RL-14. RL-09/10 cover all new
+persistent writers and reconciliation; RL-11 final acceptance follows all features.
+EF-01–03/03b, EF-08a–c/RL-01–06 integrated within prior evidence; operational acceptance
+still partial. All PO-ADR-01–14 remain OPEN, accounting/privacy/provider choices pending.
+
+**Delivery:** exact final SHA, replacement PR, required-job CI result and #16 closure
+are recorded in the final PR receipt (no self-SHA/receipt-only commit loop).
+Stop for Product Owner review after delivery. No server runs for the discarded design.
+
+**Local checks:** Python 3.12.13/Node 24.11.1/age 1.3.2 Standard Checks passed:
+351 tests, 345 passed/six POSIX-only Windows skips, Ruff/syntax/traceability/strict
+dependency audit/served Chromium smoke. Existing FastAPI deprecation warnings remain.
+No local Docker verification; mandatory container and both Python CI matrices must
+pass for the exact replacement head. Planned acceptance is not closed by these checks.
+Sol completed remaining documentation and targeted financial/architecture review;
+supplemental catalog/source/anchor/14-ADR checks passed. Exact claim/session reuse,
+merchant verification, stale-worker fencing and independent lifecycle/race/restore
+acceptance are specified, not implemented. No documentation blocker remains.
+
+**Unresolved evidence:** EF-08a Windows WinError 5, SYN-001 initialization feedback,
+FH-05/authentic historical adoption/OQ-06 and OQ-01–07; real DSM/TLS/devices/PWA/SumUp/
+SMTP/independent keys/images/offsite/timed recovery. Historical production `fb08128`;
+owner-reported DS224+/AMD64 test `3f9e9d36f572072600390dbdfff3dc611a1e24e6`, schema 2
+and `0002-transaction-integrity`, deployment `drink-pos-test-ds224`/project
+`drink-pos-test`: init/install/startup/health/DSM proxy/app access only. No new NAS
+inspection; no retagging RL-06 artifacts. Dec-08 archive expiry passed, survival not
+verified. Historical checkpoints below retain dated evidence, not current authority.
+
+---
+
+## Historical checkpoints
+
 ## Current Codex execution checkpoint — 2026-11-25
 
 **Repository:** https://github.com/tostman1/drink-pos. Start at `AGENTS.md`.

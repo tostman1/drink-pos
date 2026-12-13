@@ -1,5 +1,44 @@
 # Engineering foundation progress
 
+## Documentation-only reminder/payment lifecycle replacement — 2026-12-13
+
+- Product Owner explicitly rejected the old RL-07a mockup; later new design needs
+  separate scope. Preservation/extension/launcher/server tasks are cancelled. No
+  prototype files/tests/screenshots/synthetic assets transferred or committed.
+- Verified main `d749d21e7b4a2fa010fff2e43733641a139fc5d5`; PR #16 OPEN at
+  `62e087f8081f97c9696d2c7efe9ed26c4ec05153`. Clean
+  `docs/reminders-payment-lifecycle` from main; selected documentation transferred
+  without cherry-picking mixed commits. Original branch/history and unrelated local
+  checkout draft preserved. PR #15 integrates PR #12, superseding old OPEN claims below.
+- Extended planned DP-044/045 and PO-V19/20: manual/private per-recipient reminders,
+  automated links with immutable exact-booking identity, per-request expiry, durable
+  server reconciliation, idempotent allocation, concurrent local payments, late/
+  duplicate/unapplied funds and independent checkout/email/payment recovery.
+  DP-001–025 unchanged, all DP-026–046/PO-V01–21 still planned/pending. RL-07b onward
+  not implemented or authorized; final RL-11 remains after all product features.
+- Qwen completed the manual-reminder specification and checkpointed partial work.
+  At the owner's request, Sol took over remaining requirements/catalog/roadmap
+  completion and targeted financial/architecture review in one bounded batch;
+  coordinator owns transfer/integration/checkpoint/delivery. This addresses provider
+  lifecycle, financial races, exact allocation and recovery, not a duplicate
+  whole-repository audit. Official documentation retrieval is read-only;
+  no credentials/provider transactions/SMTP requests used.
+- Sol completion/review resolved unsafe repeated hosted-session creation, expiry/
+  cancellation-as-failure assumptions, missing merchant checks and stale-worker
+  fencing. Exact allocation, independent lifecycles and race/restore scenarios are
+  now specified. Supplemental catalog/source/anchor/14-ADR and documentation-only
+  boundary checks passed; no documentation blocker remains. Accounting, bounds,
+  ingress/privacy and actual provider behavior remain production decision gates.
+- Local Standard Checks passed on Python 3.12.13/Node 24.11.1/age 1.3.2: 351 tests,
+  345 passed/six POSIX-only Windows skips; Ruff, syntax, baseline traceability,
+  strict dependency audit and served Chromium smoke passed. Existing FastAPI
+  deprecation warnings and platform evidence gaps remain. Documentation supplemental
+  checks/review and exact-head replacement CI are recorded in the final PR receipt.
+  Required Standard Checks/CI remain unchanged; no
+  merge/publication/deployment/production access or local mockup server.
+
+### Historical evidence (not current authority)
+
 ## Complete Codex handoff / reconciliation — 2026-11-25
 
 Owner authorizes docs handoff/commit/push/PR/exact-head CI, not merge/product code/

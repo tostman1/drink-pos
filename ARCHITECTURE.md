@@ -1,13 +1,57 @@
 # Drink POS Architecture — observed baseline
 
-Current handoff inspection (2026-11-25): verified main
-`613ff7195428063e875b9b5d301273c1b4613407`, documentation reconciliation only.
+Current inspection (2026-12-13): verified main
+`d749d21e7b4a2fa010fff2e43733641a139fc5d5`, documentation-only replacement of PR #16.
 Served stack and all runtime/migration/financial/recovery/Compose/UI artifacts stay
 unchanged. Dated descriptions below retain source history; RL-04/05 supersede their
 old rewrite/T-only/no-v2 descriptions only within approved scope. Product GUI
 rehabilitation keeps the vanilla PWA/runtime baseline and requires interactive
 design review per IMPLEMENTATION_PLAN. No framework, ORM, auth/key layout or
-maintenance executor chosen by this handoff; PO-ADR gates remain open.
+maintenance executor chosen by documentation; PO-ADR gates remain open.
+
+The Product Owner rejected the previous prototype on 2026-12-13. It is not part of
+this documentation candidate and will not be preserved or launched; the original
+PR #16 branch remains historical evidence without rewriting/deleting it. RL-07a is
+a future local design/review phase, not production software delivery. Approved design
+decisions belong in durable documentation; disposable design iterations do not require
+production CI solely for mockup changes. Production service-worker assets are unchanged.
+DP-041–046 remain planned; actual device/installed-PWA acceptance remains RL-11.
+
+### Payment requests and reminders — planned architecture recommendation
+
+Keep FastAPI and SQLite as the default foundation: durable payment requests, exact
+booking claims/revisions, provider receipts, delivery attempts and settlement journal;
+one central restart-resumable scheduler with a database-backed lease and transactional
+idempotent allocation. No Redis/Celery/extra service without demonstrated necessity.
+Do not hold a SQLite write transaction across provider or SMTP network calls. Persist
+intent first, perform external work, then reconcile using immutable correlation and
+compare-and-set state. Unique receipt/allocation keys and serialized booking claims
+prevent competing workers/local settlements from allocating the same booking twice.
+Fence stale workers after lease expiry; unique provider receipts protect both ledger
+and booking effects. A server-owned durable landing request is recommended, not
+approved: online claim/revision/amount checks precede a short hosted session, repeated
+clicks reuse/check its identity, and uncertain creation is looked up by persisted
+reference before any replacement. No simultaneous live hosted checkouts may claim
+the same payable bookings. Reference duplicate rejection is not generic idempotency.
+Request creation, email delivery and financial settlement are separate state machines.
+Callbacks are untrusted acceleration signals; verified provider retrieval and periodic
+fallback are server-side and independent of browser sessions. Default 60-minute
+reconciliation and 14-day local request validity are product proposals, not guarantees
+about hosted-session lifetime or provider cancellation. Backoff, terminal follow-up,
+lease recovery and late funds must remain auditable after restart and restore.
+Proposed ranges (local validity 1–90 days; advanced cadence 5–1440 minutes) and token,
+ingress, retention and accounting policies await owner/security/provider review.
+Expired or locally settled requests retain provider identity and bounded follow-up;
+unallocatable actual funds are held/unapplied, never silently refunded or credited.
+Manual single/bulk reminders remain online, authorized and private with automation
+off; preview/confirmation, frozen intent, cooldown and per-recipient attempts isolate
+failure. Attach requests only with configured VERIFIED ENABLED SumUp; otherwise
+fail closed or use an explicitly configured/previewed no-link mode, never a fake link.
+Active requests warn cashiers; deactivation/retrieval and exact claims serialize local
+cash/card races with scoped UNKNOWN holds, never a club-wide uncertainty shutdown.
+Local expiry, provider expiry/deactivation and verified financial settlement differ.
+The exact scheduler/claim schema and accounting policy require targeted review in
+RL-14/RL-13; docs approval does not authorize migrations or production implementation.
 
 ## Approved target boundaries — planned, not implemented (2026-11-24)
 

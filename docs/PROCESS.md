@@ -145,12 +145,17 @@ scope. Validate links with `python scripts/check_traceability.py`; update
 references when tests move. New unresolved requirements must be marked as such,
 never given fictitious tests.
 
-Documentation-only DP-026–040 uses `planned_requirements` with pending PO-V01–15
+Documentation-only DP-026–046 uses `planned_requirements` with pending PO-V01–21
 acceptance references in the focused specification and owning RL package. Schema-v1
 checker and exact-count tests still cover only DP-001–025: preserve them unchanged,
 run a supplemental combined ID/source/status/spec/package audit and label the gap.
-RL-07 must extend validator/schema/tests for both lifecycle partitions before promotion
+RL-07b must extend validator/schema/tests for both lifecycle partitions before promotion
 to implementation; do not weaken checks or cite old mocks as evidence for planned GUIs.
+RL-07a is a local design/Product Owner review phase, not production software delivery.
+The rejected prior prototype is not transferred into the documentation-only replacement
+of PR #16. Future local designs need separate authorization and proportionate checks;
+record approved decisions durably, not disposable sources/tests/screenshots/launchers.
+This policy does not weaken Standard Checks or required CI for durable deliverables.
 
 ## Integration / release boundaries
 

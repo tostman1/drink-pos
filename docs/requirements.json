@@ -270,6 +270,48 @@
       "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "IMPLEMENTATION_PLAN.md", "docs/standard-checks.md"],
       "tests": [], "acceptance": ["docs/product-operability.md#po-v15--planned-acceptance-operational-evidence"],
       "verification_id": "PO-V15", "verification_status": "pending", "work_packages": ["RL-11"]
+    },
+    {
+      "id": "DP-041", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "statement": "Task-focused German/EUR navigation and coherent responsive member/cashier/admin journeys preserve required functions and existing authorization. Review long lists, adverse states, desktop/tablet/mobile/PWA; RL-07a remains future separately commissioned local design after owner rejection, not current delivery or production acceptance.",
+      "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "IMPLEMENTATION_PLAN.md"],
+      "tests": [], "acceptance": ["docs/product-operability.md#po-v16--planned-acceptance-task-focused-experience"],
+      "verification_id": "PO-V16", "verification_status": "pending", "work_packages": ["RL-07a", "RL-07b", "RL-11"]
+    },
+    {
+      "id": "DP-042", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "statement": "Consolidated member master data supports validated private email for authorized workflows, purpose/retention/access/audit rules, protected APIs and exports. Public member views must not expose contacts; deletion preserves financial history.",
+      "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "IMPLEMENTATION_PLAN.md"],
+      "tests": [], "acceptance": ["docs/product-operability.md#po-v17--planned-acceptance-member-contacts"],
+      "verification_id": "PO-V17", "verification_status": "pending", "work_packages": ["RL-07b"]
+    },
+    {
+      "id": "DP-043", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "statement": "Personal credit uses an approved auditable ledger distinct from debt, consumption, settlement, refunds and adjustments. Resolve accounting/opening migration and allocation semantics before implementation; preserve history, serialize once-only allocations and prevent double credit/settlement.",
+      "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "DECISIONS.md", "IMPLEMENTATION_PLAN.md"],
+      "tests": [], "acceptance": ["docs/product-operability.md#po-v18--planned-acceptance-credit-accounting"],
+      "verification_id": "PO-V18", "verification_status": "pending", "work_packages": ["RL-13"]
+    },
+    {
+      "id": "DP-044", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "statement": "Manual individual/bulk reminders remain available with automation off from member/debt views: recipient, exact debt/request amount, link/expiry/history and independent delivery/payment previews; missing/invalid email, recent duplicate and active-request warnings, explicit bulk confirmation, per-recipient privacy/failure isolation. Server permissions, cooldown/deduplication and bounded automatic/advanced typed rules apply; configured VERIFIED ENABLED SumUp attaches safe requests, otherwise fail closed or explicitly configured no-link mode, never fake links or blind SMTP retry. Frozen intent, restart recovery and finite follow-up retain audit without settling debt.",
+      "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "DECISIONS.md", "IMPLEMENTATION_PLAN.md"],
+      "tests": [], "acceptance": ["docs/product-operability.md#po-v19--planned-acceptance-reminder-rules-and-delivery"],
+      "verification_id": "PO-V19", "verification_status": "pending", "work_packages": ["RL-15"]
+    },
+    {
+      "id": "DP-045", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "statement": "Durable debt/top-up requests retain local/member/purpose identity, exact booking claims/revisions, immutable amount/currency/merchant/configuration, all provider checkout and verified transaction identities, creation/expiry, independent lifecycles, last/next reconciliation and delivery/settlement audit. Proposed local validity 14 days (1-90) and central FastAPI/SQLite reconciliation 60 minutes (advanced 5-1440) are unapproved recommendations. Safe exact-claim reuse never extends expiry or overlaps payable sessions; persistent leased restart recovery, authenticated GET and unique receipts/allocations protect once-only settlement without network-held DB transactions. Local/provider expiry/deactivation never proves failure; scoped UNKNOWN holds, local cash/card races, corrections/mismatches, duplicate/late/excess receipts, creation response loss, chargeback and restore require preserved evidence/reconciliation, no blind recreation or automatic credit/refund. A verified 25 EUR request followed by 8 EUR new debt leaves exactly 8 EUR; short hosted sessions are not 14-day URL guarantees.",
+      "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "DECISIONS.md", "IMPLEMENTATION_PLAN.md"],
+      "tests": [], "acceptance": ["docs/product-operability.md#po-v20--planned-acceptance-correlated-remote-payments"],
+      "verification_id": "PO-V20", "verification_status": "pending", "work_packages": ["RL-14"]
+    },
+    {
+      "id": "DP-046", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "statement": "Extend existing named event finalization with plus/minus quantity controls, source-linked adjustments, additive manual quantity/description/unit-price/discount positions and revision-bound server invoice preview. Preserve original bookings/artifacts and discount/CSV/PDF/report contracts; approve correction, units, tax, rounding and post-close accounting semantics first.",
+      "sources": ["docs/product-operability.md", "REQUIREMENTS.md", "DECISIONS.md", "IMPLEMENTATION_PLAN.md"],
+      "tests": [], "acceptance": ["docs/product-operability.md#po-v21--planned-acceptance-event-invoice-adjustments"],
+      "verification_id": "PO-V21", "verification_status": "pending", "work_packages": ["RL-12"]
     }
   ]
 }
