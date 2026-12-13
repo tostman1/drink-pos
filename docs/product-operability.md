@@ -795,9 +795,14 @@ Finalization displays original booked quantities and editable plus/minus control
 source-linked signed adjustments record reason/operator/time, preserving originals.
 Manual positions are additive with description, quantity, unit price and discount,
 never automatic replacements for booked drinks. Server computes authoritative preview
-and final totals on a revision-bound request. Decide quantity units/negative limits,
-discount order/scope, gross/net/tax treatment, per-line versus invoice cent rounding,
-manual-line reporting and post-finalization correction/reissue before implementation.
+and final totals on a revision-bound request. Approved bounds: nonnegative integer
+drink quantities; positive decimal manual quantities with an explicit unit and
+nonnegative unit price; either percentage or fixed EUR final discount after eligible
+line totals, never a negative invoice. Round each line and discount commercially to
+cents before summation, then round the final discount. Preserve existing tax treatment;
+unresolved tax/reporting behavior blocks only the affected accounting extension.
+Post-finalization corrections require separate immutable audit evidence; refunds and
+credit-note/reissue policies are not authorized by these foundations.
 Preview drift requires reconfirmation; closing/retries/concurrent changes must not
 duplicate invoice, payment or mail. Preserve artifact originals and existing recovery
 contracts; CSV→PDF→SMTP→DB is not currently a distributed atomic transaction.

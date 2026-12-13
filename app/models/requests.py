@@ -261,6 +261,7 @@ class EventRemoveDrinkRequest(PositiveIdModel):
 class EventEndPreviewRequest(PinRequest):
     line_discounts: dict[str, Any] = Field(default_factory=dict)
     total_discount_percent: Any = 0
+    total_discount_eur: Any = None
 
 
 class EventEndRequest(EventEndPreviewRequest):

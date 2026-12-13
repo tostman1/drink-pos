@@ -4994,6 +4994,7 @@ def admin_event_preview_end(req: EventEndPreviewRequest):
                 line_discounts,
                 req.total_discount_percent,
                 now_text(),
+                total_discount_eur=req.total_discount_eur,
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
@@ -5021,6 +5022,7 @@ def admin_event_end(req: EventEndRequest):
                 event,
                 line_discounts=line_discounts,
                 total_discount_percent=req.total_discount_percent,
+                total_discount_eur=req.total_discount_eur,
                 create_invoice=bool(req.create_invoice),
                 email_invoice=bool(req.email_invoice),
                 copy_invoice_to_sender=bool(req.copy_invoice_to_sender),
