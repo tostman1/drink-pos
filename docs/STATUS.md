@@ -6,7 +6,14 @@ delivery log or standing authorization. Refresh Git/GitHub state at session star
 ## Verified integration baseline
 
 - Repository: https://github.com/tostman1/drink-pos.
-- Current verified `origin/main`: `8daf026d563520143718ebdc194c1421869e3a9f`.
+- Current verified `origin/main`: `9075d66a4642c4affab841b59a28c898c0190341`.
+  [PR #21](https://github.com/tostman1/drink-pos/pull/21) merged after independent
+  approval of exact HEAD `3963f51bc9cf16918707acae82f038b948310a68` and required
+  [PR CI 49139766096](https://github.com/tostman1/drink-pos/actions/runs/49139766096).
+  Exact post-merge [CI 49140225740](https://github.com/tostman1/drink-pos/actions/runs/49140225740)
+  passed both Python/Node jobs and non-publishing container verification.
+  Explicit publication intentionally skipped; no live operations.
+  Previous verified main: `8daf026d563520143718ebdc194c1421869e3a9f`.
   [PR #20](https://github.com/tostman1/drink-pos/pull/20) merged after independent
   approval of exact HEAD `c97d30e761fc49b752ae439cf417dba374094cdd` and required
   [PR CI 49134212861](https://github.com/tostman1/drink-pos/actions/runs/49134212861).
@@ -56,8 +63,10 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
 
 ## Active functional increment
 
-- Branch `feature/rl12-event-adjustments`, isolated `.workspaces/functional-next`,
-  based on verified PR #20 main above. Shared runtime/schema/UI work stays serialized.
+- Active branch `feature/rl08-acceptance-policy`, isolated
+  `.workspaces/functional-next`, based on verified PR #21 main above. This STATUS
+  refresh is part of the next increment; delivery evidence is durable in both PR receipts.
+  Shared runtime/schema/UI work stays serialized.
 - Track A DP-042 private-contact maintenance is merged: PIN-only individual reads,
   normalized optional email, duplicates allowed, clearing without financial deletion,
   secret-free shared-admin audit, no public/export/persistent browser exposure.
@@ -70,8 +79,9 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
   populated-logout privacy regressions passed. Independent reviewer reran 14 focused
   tests and approved exact HEAD. Required Linux/container CI and resulting main CI
   passed; local Docker was unavailable. PO-V17 remains pending.
-- Track A RL-08 is gated by affected PO-ADR-06–08 security/provider/acceptance choices;
-  no provider policy is inferred from authorization to implement.
+- Track A RL-08 runtime settings/activation depend on unresolved portions of
+  PO-ADR-06–08 security/provider/acceptance choices. Approved bounded acceptance
+  policies proceed independently; no provider policy is inferred.
 - Track B bounded DP-046 slice: decimal commercial cent rounding for existing
   named-event lines, discounts, server preview and invoice totals. No schema/UI,
   manual positions, quantity adjustment or finalization changes in this increment.
@@ -82,14 +92,33 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
   discount behavior is preserved. Standard Checks: 402 run / 396 passed / six POSIX
   skips; Ruff/format/syntax/catalog, strict audit and served Chromium passed.
   Independent working-tree review found no P2-or-higher blocker (26 focused tests).
-- Pending: independent exact-HEAD confirmation, focused PR CI and conditional
-  merge/post-merge verification for the rounding slice. No local Docker available.
+- PR #21 independent exact-HEAD approval, required PR CI and exact resulting main
+  CI all passed; rounding foundation is merged. No local Docker available.
   No product acceptance or production/live operation is claimed.
+- Owner extended autonomous implementation/conditional delivery across A/B. Approved
+  bounded credit/link/reminder/event and 90-day initial acceptance policies are in
+  DECISIONS. Continue unaffected work when a slice is blocked; no live operations.
+- RL-08 current slice: typed acceptance identity/evidence and fail-closed initial
+  activation policy, synthetic EUR 1.00 regressions, age versus active-operation
+  distinction. Qwen owns the new service/tests; coordinator owns catalog/docs.
+   No persistence/routes/provider activation claimed in this first policy slice.
+   Policy regressions: 58 passed; independent review's five safety findings were
+   reproduced then corrected (global holds, fixed bounds, integrity and receipt reuse).
+   Standard Checks: 460 run / 454 passed / six POSIX skips; strict audit and served
+   Chromium passed. Independent delta review approved; exact committed review and
+   required PR/container/main CI remain delivery gates. DP-036/037 are partial;
+   durable DP-035 operations and real provider/operator acceptance remain pending.
+  Unresolved portions of authorization/endpoint/secret/recovery/provider policy stay
+  queued; recommendations are not approvals.
+  RL-12 source-linked quantities/manual positions/revision-bound durable close remain
+  separately unimplemented; rounding alone does not complete extended event billing.
 
 ## Open blockers and evidence gaps
 
-- PO-ADR-01–14 and OQ-01–07 remain OPEN. Accounting, privacy, provider and recovery
-  choices are not silently selected; see `DECISIONS.md` and financial contracts.
+- PO-ADR-01–14 and OQ-01–07 retain unresolved portions. The bounded owner approvals
+  in `DECISIONS.md` now govern opening credit, request validity/reconciliation and
+  initial acceptance age. Remaining accounting/privacy/provider/recovery choices
+  are not silently selected; queue only the affected implementation slices.
 - **EF-08a:** Windows `WinError 5` remains unresolved despite successful reruns.
 - **SYN-001:** initialization diagnostics insufficient; unresolved.
 - **FH-05 / OQ-06:** authentic historical adoption evidence and attribution unresolved.
