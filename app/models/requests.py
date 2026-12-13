@@ -249,13 +249,22 @@ class EventStartRequest(PinRequest):
 
 class EventAddDrinkRequest(PositiveIdModel):
     item_id: int
-    quantity: int = 1
+    quantity: int = Field(default=1, strict=True, ge=1, le=2147483647)
     event_id: int | None = None
 
 
 class EventRemoveDrinkRequest(PositiveIdModel):
     item_id: int
     event_id: int | None = None
+
+
+class EventQuantityAdjustmentRequest(PinRequest):
+    event_id: int = Field(strict=True, gt=0)
+    line_id: int = Field(strict=True, gt=0)
+    quantity: int = Field(strict=True, ge=0, le=2147483647)
+    expected_revision: int = Field(strict=True, ge=0)
+    reason: str = Field(min_length=1, max_length=500)
+    operation_id: str = Field(min_length=1, max_length=128)
 
 
 class EventEndPreviewRequest(PinRequest):

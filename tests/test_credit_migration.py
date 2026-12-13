@@ -58,17 +58,19 @@ class CreditMigrationTests(unittest.TestCase):
                             r[0]: conn.execute(f'SELECT * FROM "{r[0]}"').fetchall()
                             for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
                         }
-                    self.assertEqual(m.migrate(database)["version"], 4)
+                    self.assertEqual(m.migrate(database)["version"], m.VERSION)
                     with closing(sqlite3.connect(database)) as conn:
                         for table, rows in original.items():
                             actual = conn.execute(f'SELECT * FROM "{table}"').fetchall()
-                            self.assertEqual(actual[:-1] if table == "schema_migrations" else actual, rows, table)
+                            self.assertEqual(
+                                actual[: len(rows)] if table == "schema_migrations" else actual, rows, table
+                            )
                         self.assertEqual(conn.execute("SELECT * FROM credit_entries").fetchall(), [])
                         self.assertEqual(
                             conn.execute(
                                 "SELECT source_version,target_schema_sha256 FROM schema_migrations WHERE target_version=4"
                             ).fetchone(),
-                            (3, m.CURRENT_SCHEMA),
+                            (3, m.V4_SCHEMA),
                         )
                     before = database.read_bytes()
                     m.migrate(database)
@@ -89,7 +91,7 @@ class CreditMigrationTests(unittest.TestCase):
             self.assertEqual(recovery.database_metadata(database), original)
         baseline = database.read_bytes()
         for sql in (
-            "PRAGMA user_version=5",
+            "PRAGMA user_version=6",
             "UPDATE schema_migrations SET checksum='tampered'",
             "DROP TABLE schema_migrations",
             "CREATE TABLE credit_entries(id INTEGER)",

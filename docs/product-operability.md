@@ -809,6 +809,12 @@ cents before summation, then round the final discount. Preserve existing tax tre
 unresolved tax/reporting behavior blocks only the affected accounting extension.
 Post-finalization corrections require separate immutable audit evidence; refunds and
 credit-note/reissue policies are not authorized by these foundations.
+The quantity-provenance increment is limited to original drink bookings and
+source-linked signed integer adjustments with nonnegative effective quantities.
+Existing booking/removal paths must preserve that provenance; effective quantities
+feed invoice totals exactly once without changing member consumption, debt or payment.
+Manual positions and durable finalization remain separate increments. A migration
+must not invent previously lost booking history or replace the original RL-06 artifact.
 Preview drift requires reconfirmation; closing/retries/concurrent changes must not
 duplicate invoice, payment or mail. Preserve artifact originals and existing recovery
 contracts; CSV→PDF→SMTP→DB is not currently a distributed atomic transaction.

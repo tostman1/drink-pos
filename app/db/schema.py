@@ -172,6 +172,11 @@ def initialize_current(conn):
     except ImportError:
         from db.credit_schema import initialize as initialize_credit
     initialize_credit(conn)
+    try:
+        from app.db.event_quantity_schema import initialize as initialize_event_quantity
+    except ImportError:
+        from db.event_quantity_schema import initialize as initialize_event_quantity
+    initialize_event_quantity(conn)
 
 
 def _init_legacy(*, connection=None):
@@ -519,6 +524,11 @@ def _init_legacy(*, connection=None):
             except ImportError:
                 from db.credit_schema import initialize as initialize_credit
             initialize_credit(conn)
+            try:
+                from app.db.event_quantity_schema import initialize as initialize_event_quantity
+            except ImportError:
+                from db.event_quantity_schema import initialize as initialize_event_quantity
+            initialize_event_quantity(conn)
             conn.commit()
 
 

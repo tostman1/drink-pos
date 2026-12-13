@@ -1308,7 +1308,7 @@ class BackendFlowTests(unittest.TestCase):
         self.assertEqual(second["status"], "ok")
         event = second["event"]
         self.assertEqual(event["quantity"], 2)
-        self.assertEqual(event["lines"][0]["quantity"], 2)
+        self.assertEqual(sum(line["quantity"] for line in event["lines"]), 2)
         return item, event
 
     def test_event_plus_and_minus_are_logged_without_admin_pin(self):
@@ -1347,7 +1347,7 @@ class BackendFlowTests(unittest.TestCase):
                 conn.execute("SELECT quantity FROM event_lines WHERE event_id = ?", (event["id"],)).fetchone()[
                     "quantity"
                 ],
-                0,
+                1,
             )
             self.assertEqual(
                 conn.execute("SELECT COUNT(*) FROM transactions WHERE type = 'EVENT_ITEM_REMOVED'").fetchone()[0], 2
@@ -1430,11 +1430,11 @@ class BackendFlowTests(unittest.TestCase):
             self.main.InvoiceSettingsUpdateRequest(pin=PIN, invoice_iban="AT611904300234573201")
         )
         item, event = self.start_event_with_two_items()
-        line_id = str(event["lines"][0]["line_id"])
+        discounts = {str(line["line_id"]): "10,00" for line in event["lines"]}
         preview = self.main.admin_event_preview_end(
             self.main.EventEndPreviewRequest(
                 pin=PIN,
-                line_discounts={line_id: "10,00"},
+                line_discounts=discounts,
                 total_discount_percent="20,00",
             )
         )
@@ -1454,7 +1454,7 @@ class BackendFlowTests(unittest.TestCase):
         closed = self.main.admin_event_end(
             self.main.EventEndRequest(
                 pin=PIN,
-                line_discounts={line_id: "10,00"},
+                line_discounts=discounts,
                 total_discount_percent="20,00",
                 create_invoice=True,
                 email_invoice=False,

@@ -47,6 +47,7 @@ try:
         EditRequestIn,
         EventAddDrinkRequest,
         EventRemoveDrinkRequest,
+        EventQuantityAdjustmentRequest,
         EventEndPreviewRequest,
         EventEndRequest,
         EventStartRequest,
@@ -100,6 +101,7 @@ except ImportError:
         EditRequestIn,
         EventAddDrinkRequest,
         EventRemoveDrinkRequest,
+        EventQuantityAdjustmentRequest,
         EventEndPreviewRequest,
         EventEndRequest,
         EventStartRequest,
@@ -2788,20 +2790,30 @@ def event_remove_drink(req: EventRemoveDrinkRequest):
     with get_conn() as conn:
         conn.execute("BEGIN IMMEDIATE")
         try:
-            result = event_service.remove_event_item(conn, req.item_id, expected_event_id=req.event_id)
+            result = event_service.remove_event_item(
+                conn, req.item_id, expected_event_id=req.event_id, audit_writer=log_transaction
+            )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
-        event = result["event"]
-        line = result["line"]
-        log_transaction(
-            conn,
-            None,
-            "EVENT_ITEM_REMOVED",
-            -float(line["unit_price_eur"]),
-            f"Veranstaltung #{event['id']} {event['name']}: -1x {line['item']} (Artikel #{req.item_id})",
-        )
         conn.commit()
         return {**result, **get_sync_state(conn)}
+
+
+@app.post("/api/admin/event/adjust-quantity")
+def admin_event_adjust_quantity(req: EventQuantityAdjustmentRequest):
+    with get_conn() as conn:
+        require_pin(conn, req.pin)
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            result = event_service.adjust_event_quantity(
+                conn, req.model_dump(exclude={"pin"}), audit_writer=log_transaction
+            )
+        except event_service.EventQuantityConflict as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        conn.commit()
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/kassa/people")

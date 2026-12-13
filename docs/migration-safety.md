@@ -1,8 +1,37 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
-## DP-043 additive v4 candidate (not deployment acceptance)
+## DP-046 additive v5 candidate (not deployment acceptance)
 
-Current schema is v4, `0004-personal-credit-ledger`, exact fingerprint
+Current schema is v5, `0005-event-quantity-provenance`, exact fingerprint
+`6050262b7372a553a50e817fd25a4bbb0ce49d01793283a26ecfc49d7978cd62`.
+Frozen v1–4 fingerprints, checksums, literal base DDL and historical receipts are
+unchanged. Every valid historical direct/sequential suffix upgrades additively in
+one `BEGIN IMMEDIATE`; fresh state receives only its direct v5 receipt.
+
+Original `event_lines` are immutable, including zero-quantity historical sources.
+New drink additions append booking rows. Legacy remove appends a source-linked
+minus-one adjustment against the latest positive **effective** source at its
+recorded price. It retains legacy unkeyed retry semantics and event-mode authority,
+not shared-admin identity. Dedicated PIN-authorized
+`POST /api/admin/event/adjust-quantity` requires event/line IDs, desired integer
+`quantity`, `expected_revision`, bounded `reason` and `operation_id`. Exact replay
+returns the committed receipt; changed payload or stale new revision conflicts.
+No-op corrections reject. SQL guards preserve sources, adjustments and linked audit,
+validate ACTIVE/source ownership/revision and nonnegative effective quantities.
+Audit uses `now_text` and fixed operator labels without PIN/contact fields.
+
+Summary/CSV/PDF read original quantity plus signed adjustments once, retaining
+original quantity and revision in the line response. No member consumption/debt,
+payment, tax, refund or credit-note effect is introduced. Full-state EF-08 bundles
+retain the new table, audit and receipts; restore remains isolated and requires
+post-backup reconciliation. Same-candidate restart/recovery is v5; no historical
+deployment upgrade approval or change to the original RL-06 v2 artifact is implied.
+Manual positions, browser correction controls, finalization-wide revisions and
+durable CSV/PDF/SMTP close repair remain outside this slice.
+
+## DP-043 frozen additive v4 contract (not deployment acceptance)
+
+Frozen schema v4 is `0004-personal-credit-ledger`, exact fingerprint
 `18ee9efd5405fe904cc2a1c858b4fe7bd0bbcb05bf1bb1757646c005c84d9808`.
 Frozen v1/v2/v3 fingerprints, literal DDL and receipt checksums remain unchanged.
 Every valid historical direct/sequential ledger suffix migrates additively in one
@@ -23,7 +52,7 @@ exact replay returns its original result, changed payload conflicts. An optional
 `expected_balance_cents` rejects stale new operations, not successful replay.
 No contact fields are returned and credit never changes debt, events or payments.
 
-Current migration/restart/recovery rehearsals target the same exact v4 candidate,
+Current migration/restart/recovery rehearsals target the same exact v5 candidate,
 including populated original/compensating entries. These do not approve historical
 deployment upgrades, and the original RL-06 schema-v2 NAS artifact is unchanged.
 Legacy partial CSV is not full credit recovery; use the existing protected all-table
