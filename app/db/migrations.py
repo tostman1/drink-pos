@@ -17,7 +17,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = 3
+VERSION = 4
 APPLICATION_ID = 0x44504F53
 # Exact sqlite_master fingerprint of synthetic current baseline at 65d7a869.
 # No custom triggers/indexes/prototype tables, no historical-release claim.
@@ -35,7 +35,8 @@ LEDGER_SQL = """CREATE TABLE schema_migrations (
 )"""
 CHECKSUM = hashlib.sha256((MIGRATION_ID + "\n" + BASELINE_SCHEMA + "\n" + LEDGER_SQL).encode()).hexdigest()
 V2_SCHEMA = "39dbd90c2aaefdc7437aef27e5ad16bb21db8b1583d2c51d855e50bec32209c5"
-CURRENT_SCHEMA = "3c0e3fa8dadd069b1d09bc5338ed51ae3247187a2040b60e9499217d58d0ba00"
+V3_SCHEMA = "3c0e3fa8dadd069b1d09bc5338ed51ae3247187a2040b60e9499217d58d0ba00"
+CURRENT_SCHEMA = "18ee9efd5405fe904cc2a1c858b4fe7bd0bbcb05bf1bb1757646c005c84d9808"
 TRANSITION_ID = "0002-transaction-integrity"
 try:
     from app.db.transaction_schema import SQL as TRANSACTION_SQL, initialize as initialize_transaction_schema
@@ -50,8 +51,25 @@ try:
 except ImportError:
     from db.contact_schema import SQL as CONTACT_SQL, initialize as initialize_contact_schema
 CONTACT_CHECKSUM = hashlib.sha256(
-    (CONTACT_ID + "\n" + V2_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + CONTACT_SQL).encode()
+    (CONTACT_ID + "\n" + V2_SCHEMA + "\n" + V3_SCHEMA + "\n" + CONTACT_SQL).encode()
 ).hexdigest()
+CREDIT_ID = "0004-personal-credit-ledger"
+try:
+    from app.db.credit_schema import SQL as CREDIT_SQL, initialize as initialize_credit_schema
+except ImportError:
+    from db.credit_schema import SQL as CREDIT_SQL, initialize as initialize_credit_schema
+CREDIT_CHECKSUM = hashlib.sha256(
+    (CREDIT_ID + "\n" + V3_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + "\n".join(CREDIT_SQL)).encode()
+).hexdigest()
+
+
+def contracts():
+    return {
+        1: (MIGRATION_ID, CHECKSUM, BASELINE_SCHEMA),
+        2: (TRANSITION_ID, TRANSITION_CHECKSUM, V2_SCHEMA),
+        3: (CONTACT_ID, CONTACT_CHECKSUM, V3_SCHEMA),
+        4: (CREDIT_ID, CREDIT_CHECKSUM, CURRENT_SCHEMA),
+    }
 
 
 class MigrationRejected(RuntimeError):
@@ -111,7 +129,7 @@ def inspect_connection(conn: sqlite3.Connection) -> dict:
         "application_schema_sha256": fingerprint,
         "ledger_present": bool(ledger_rows),
     }
-    if fingerprint not in {BASELINE_SCHEMA, V2_SCHEMA, CURRENT_SCHEMA}:
+    if fingerprint not in {BASELINE_SCHEMA, V2_SCHEMA, V3_SCHEMA, CURRENT_SCHEMA}:
         return result
     if not ledger_rows:
         result["state"] = "recognized-unversioned" if version == 0 and app_id == 0 else "missing-ledger"
@@ -122,7 +140,7 @@ def inspect_connection(conn: sqlite3.Connection) -> dict:
             ("index", "sqlite_autoindex_schema_migrations_1", "schema_migrations", None),
             ("table", "schema_migrations", "schema_migrations", LEDGER_SQL),
         ]
-        or version not in {1, 2, VERSION}
+        or version not in contracts()
         or app_id != APPLICATION_ID
     ):
         result["state"] = "inconsistent-ledger"
@@ -133,23 +151,19 @@ def inspect_connection(conn: sqlite3.Connection) -> dict:
     if not records:
         result["state"] = "inconsistent-ledger"
         return result
-    contracts = {
-        1: (MIGRATION_ID, CHECKSUM, BASELINE_SCHEMA),
-        2: (TRANSITION_ID, TRANSITION_CHECKSUM, V2_SCHEMA),
-        3: (CONTACT_ID, CONTACT_CHECKSUM, CURRENT_SCHEMA),
-    }
-    # Only the exact historical shapes: direct v1/v2, sequential v1->v2,
-    # direct v3, and those historical receipts followed by the v3 transition.
+    definitions = contracts()
+    # Only exact direct establishments and contiguous historical suffixes;
+    # frozen old receipts are verified, never manufactured or rewritten.
     first_version = records[0][0]
-    if first_version not in contracts or [r[0] for r in records] != list(range(first_version, version + 1)):
+    if first_version not in definitions or [r[0] for r in records] != list(range(first_version, version + 1)):
         result["state"] = "inconsistent-ledger"
         return result
     previous_time = None
     for index, record in enumerate(records):
         target, identity, source, checksum, source_hash, target_hash, kind, completed = record
-        expected_id, expected_checksum, expected_hash = contracts[target]
+        expected_id, expected_checksum, expected_hash = definitions[target]
         expected_source = 0 if index == 0 else target - 1
-        expected_source_hash = (expected_hash if kind == "adopt" else "") if index == 0 else contracts[target - 1][2]
+        expected_source_hash = (expected_hash if kind == "adopt" else "") if index == 0 else definitions[target - 1][2]
         try:
             timestamp = datetime.fromisoformat(completed)
             valid_time = timestamp.tzinfo is not None and timestamp <= datetime.now(timezone.utc)
@@ -165,11 +179,11 @@ def inspect_connection(conn: sqlite3.Connection) -> dict:
             result["state"] = "inconsistent-ledger"
             return result
         previous_time = timestamp
-    if fingerprint != contracts[version][2]:
+    if fingerprint != definitions[version][2]:
         result["state"] = "inconsistent-ledger"
         return result
     result["state"] = "versioned-current" if version == VERSION else "versioned-upgrade-required"
-    result["migration_id"], result["checksum"] = contracts[version][:2]
+    result["migration_id"], result["checksum"] = definitions[version][:2]
     return result
 
 
@@ -281,71 +295,47 @@ def migrate(
                 if not upgrading:
                     conn.execute(LEDGER_SQL)
                 checkpoint("after-schema", conn)
-                source_hash = initial.get("application_schema_sha256")
-                old_baseline = source_hash == BASELINE_SCHEMA and not fresh
-                old_v2 = source_hash == V2_SCHEMA and not fresh
-                if not upgrading and old_baseline:
+                definitions = contracts()
+                source_hash = expected["application_schema_sha256"] if fresh else initial["application_schema_sha256"]
+                source_version = next(v for v, definition in definitions.items() if definition[2] == source_hash)
+                if not upgrading:
+                    identity, checksum, fingerprint = definitions[source_version]
                     conn.execute(
                         "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?,?,?)",
                         (
-                            1,
-                            MIGRATION_ID,
+                            source_version,
+                            identity,
                             0,
-                            CHECKSUM,
-                            BASELINE_SCHEMA,
-                            BASELINE_SCHEMA,
-                            "adopt",
+                            checksum,
+                            "" if fresh else fingerprint,
+                            fingerprint,
+                            "initialize" if fresh else "adopt",
                             datetime.now(timezone.utc).isoformat(),
                         ),
                     )
-                if old_baseline:
-                    initialize_transaction_schema(conn)
+                extensions = {
+                    2: (initialize_transaction_schema, "after-transaction-schema"),
+                    3: (initialize_contact_schema, "after-contact-schema"),
+                    4: (initialize_credit_schema, "after-credit-schema"),
+                }
+                for target in range(source_version + 1, VERSION + 1):
+                    extension, stage = extensions[target]
+                    extension(conn)
+                    checkpoint(stage, conn)
+                    identity, checksum, fingerprint = definitions[target]
                     conn.execute(
                         "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?,?,?)",
                         (
-                            2,
-                            TRANSITION_ID,
-                            1,
-                            TRANSITION_CHECKSUM,
-                            BASELINE_SCHEMA,
-                            V2_SCHEMA,
+                            target,
+                            identity,
+                            target - 1,
+                            checksum,
+                            definitions[target - 1][2],
+                            fingerprint,
                             "initialize",
                             datetime.now(timezone.utc).isoformat(),
                         ),
                     )
-                elif old_v2 and not upgrading:
-                    conn.execute(
-                        "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?,?,?)",
-                        (
-                            2,
-                            TRANSITION_ID,
-                            0,
-                            TRANSITION_CHECKSUM,
-                            V2_SCHEMA,
-                            V2_SCHEMA,
-                            "adopt",
-                            datetime.now(timezone.utc).isoformat(),
-                        ),
-                    )
-                # Compatibility seam for callers supplying the frozen v1 initializer.
-                initialize_transaction_schema(conn)
-                checkpoint("after-transaction-schema", conn)
-                initialize_contact_schema(conn)
-                checkpoint("after-contact-schema", conn)
-                transitioning = upgrading or old_baseline or old_v2
-                conn.execute(
-                    "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?,?,?)",
-                    (
-                        3,
-                        CONTACT_ID,
-                        2 if transitioning else 0,
-                        CONTACT_CHECKSUM,
-                        V2_SCHEMA if transitioning else ("" if fresh else CURRENT_SCHEMA),
-                        CURRENT_SCHEMA,
-                        "initialize" if transitioning or fresh else "adopt",
-                        datetime.now(timezone.utc).isoformat(),
-                    ),
-                )
                 conn.execute(f"PRAGMA application_id={APPLICATION_ID}")
                 conn.execute(f"PRAGMA user_version={VERSION}")
                 checkpoint("after-ledger", conn)

@@ -6,14 +6,14 @@ delivery log or standing authorization. Refresh Git/GitHub state at session star
 ## Verified integration baseline
 
 - Repository: https://github.com/tostman1/drink-pos.
-- Current verified `origin/main`: `3f95b7d322952c393ce758ad10ec0ca482335ab7`.
-  [PR #24](https://github.com/tostman1/drink-pos/pull/24) merged after independent
-  approval of exact HEAD `e7e51c92fb2a2ed40709927783e9095063ff8abf` and required
-  [PR CI 49168858625](https://github.com/tostman1/drink-pos/actions/runs/49168858625).
-  Exact post-merge [CI 49169370883](https://github.com/tostman1/drink-pos/actions/runs/49169370883)
+- Current verified `origin/main`: `1dbe4a08b7e9cf40aac00399bfa2c10d91baa3af`.
+  [PR #25](https://github.com/tostman1/drink-pos/pull/25) merged after independent
+  approval of exact HEAD `f9c4974348b923dd8f3671f148775b2127a94de0` and required
+  [PR CI 49173171794](https://github.com/tostman1/drink-pos/actions/runs/49173171794).
+  Exact post-merge [CI 49173598119](https://github.com/tostman1/drink-pos/actions/runs/49173598119)
   passed all three mandatory jobs; publication intentionally skipped.
 - Earlier integrated foundations: PR #20 private contacts, #21 event cent rounding,
-  #22 acceptance policy, #23 bounded reminder rules. Exact review/PR/main-CI evidence
+  #22 acceptance policy, #23 bounded reminder rules, #24 safe provider transport. Exact review/PR/main-CI evidence
   remains in their PR receipts. They are not completion or operational acceptance.
 - PR #18 preserves schema-v1 baseline traceability and validates planned requirement
   lifecycle/source/test/acceptance/package mappings. Production fake/test SumUp
@@ -55,11 +55,22 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
 
 ## Active functional increment
 
-- Active branch `feature/rl12-fixed-event-discount`, isolated
-  `.workspaces/functional-next`, based on verified PR #24 main above. This STATUS
+- Active branch `feature/rl13-credit-ledger`, isolated
+  `.workspaces/functional-next`, based on verified PR #25 main above. This STATUS
   refresh is part of the next increment; delivery evidence is durable in both PR receipts.
   Shared runtime/schema/UI work stays serialized.
-- Current DP-046 slice adds an optional fixed EUR final discount to existing named
+- Current DP-043 slice: durable append-only personal credit, empty/zero opening
+  balances, PIN-authorized reason-bearing adjustments and compensating corrections.
+  Sol owns implementation/migration/tests; coordinator owns catalog/status/integration.
+  Strict additive v4 preserves frozen earlier receipts and full-state recovery.
+  Independent review reproduced explicit negative SQL IDs corrupting balance order
+  and same-day audit filtering; regression-first fixes now reject actual nonpositive
+  IDs and use the existing local audit timestamp convention. Fourteen focused ledger/
+  migration tests pass independently. Standard Checks: 540 run / 534 passed / six
+  POSIX skips, strict audit and served Chromium passed. Exact committed-SHA review
+  and required PR/main CI remain delivery gates. No
+  historical inference, automatic debt netting, provider top-up, refund or cash-out.
+- Integrated DP-046 slice adds an optional fixed EUR final discount to existing named
   event previews/invoices, mutually exclusive with a nonzero percentage discount.
   Qwen owns event service/request/handler regressions; coordinator owns traceability
   and integration. No schema, UI, tax, adjustment provenance or durable-close repair
@@ -68,7 +79,7 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
    then corrected; preview/end rejection preserves ACTIVE state and artifacts.
    Independent delta review passed, including extreme tiny percentages. Standard Checks:
    526 run / 520 passed / six POSIX skips; strict audit and served Chromium passed.
-   Exact-commit review and required PR/main CI remain pending.
+   Exact-commit independent review and required PR/main CI passed for PR #25.
 - Integrated DP-042: PIN-only individual contact reads, normalized optional email,
   duplicate addresses, clearing without financial deletion, secret-free shared-admin
   audit and browser/privacy regressions. Shared PIN is not named operator identity.
@@ -103,6 +114,12 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
   in `DECISIONS.md` now govern opening credit, request validity/reconciliation and
   initial acceptance age. Remaining accounting/privacy/provider/recovery choices
   are not silently selected; queue only the affected implementation slices.
+- Decision queue by affected operation: RL-08 secret protection/recovery, scoped
+  authorization, endpoint trust and real acceptance funds/fees; RL-13 settlement
+  allocation/fees/tax/reporting (not zero-opening administrative ledger foundations);
+  RL-14 verified provider link/receipt/cancellation limits; RL-15 consent/retention
+  and protected SMTP; RL-12 any new tax or post-close refund/credit-note treatment.
+  Continue approved independent foundations without claiming these choices resolved.
 - **EF-08a:** Windows `WinError 5` remains unresolved despite successful reruns.
 - **SYN-001:** initialization diagnostics insufficient; unresolved.
 - **FH-05 / OQ-06:** authentic historical adoption evidence and attribution unresolved.

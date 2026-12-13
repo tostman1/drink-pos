@@ -545,6 +545,12 @@ credit or double debt settlement across retries, concurrency, recovery or late e
 Test reconciliation/conservation and safe migration on disposable
 state; broader historical adoption FH-05/OQ-06 remains open.
 
+The bounded first ledger increment covers zero-opening balances, authorized
+reason-bearing administrative adjustments and source-linked compensating entries.
+It does not implement credit settlement, provider-funded top-up, cash-out or refunds,
+and it must not alter member debt, consumption or historical payment snapshots.
+Automated migration/recovery and concurrency evidence does not close PO-V18.
+
 ## DP-044 — manual and automatic reminders and bounded rules
 
 ### PO-V19 — planned acceptance: reminder rules and delivery

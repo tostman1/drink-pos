@@ -167,6 +167,11 @@ def initialize_current(conn):
     except ImportError:
         from db.contact_schema import initialize as initialize_contacts
     initialize_contacts(conn)
+    try:
+        from app.db.credit_schema import initialize as initialize_credit
+    except ImportError:
+        from db.credit_schema import initialize as initialize_credit
+    initialize_credit(conn)
 
 
 def _init_legacy(*, connection=None):
@@ -509,6 +514,11 @@ def _init_legacy(*, connection=None):
             except ImportError:
                 from db.contact_schema import initialize as initialize_contacts
             initialize_contacts(conn)
+            try:
+                from app.db.credit_schema import initialize as initialize_credit
+            except ImportError:
+                from db.credit_schema import initialize as initialize_credit
+            initialize_credit(conn)
             conn.commit()
 
 

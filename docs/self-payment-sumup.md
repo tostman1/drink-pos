@@ -50,6 +50,21 @@ Local timeout/expiry or cancellation dispatch must retain reconciliation and UNK
 holds until exact provider evidence resolves the operation. These capabilities do
 not establish support for hosted payment links or authorize live acceptance tests.
 
+## Verified public hosted-checkout capabilities
+
+Separate public documentation checked on 2026-12-13, without credentials or live
+provider requests: [create](https://developer.sumup.com/api/checkouts/create/index.md),
+[retrieve](https://developer.sumup.com/api/checkouts/get/index.md) and
+[deactivate](https://developer.sumup.com/api/checkouts/deactivate/index.md).
+Creation supports merchant reference, major-unit amount/currency, `valid_until` and
+`hosted_checkout.enabled`; the response can contain a hosted checkout URL. Retrieve
+uses the provider checkout ID. Exact receipt verification still requires authoritative
+transaction evidence, not a callback, redirect or high-level PAID status alone.
+Deactivation uses DELETE and cannot deactivate an already processed checkout; retain
+late reconciliation after local invalidation or a cancellation attempt. Documentation
+does not establish rate limits, guaranteed URL lifetime or atomic cancellation, and
+does not authorize a live call or implement RL-14.
+
 ## Transport safety boundary
 
 The transport increment rejects redirects rather than forwarding credentials or

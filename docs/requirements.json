@@ -286,10 +286,10 @@
       "verification_id": "PO-V17", "verification_status": "pending", "work_packages": ["RL-07b"]
     },
     {
-      "id": "DP-043", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "id": "DP-043", "scope": "owner-approved-product-target", "status": "partially-implemented",
       "statement": "Personal credit uses an append-only auditable ledger distinct from debt, consumption, settlement, refunds and adjustments. Existing members open at zero unless separately authorized independently verified migration supplies balances; no historical inference or automatic debt netting. Balances stay nonnegative, use requires explicit authorized settlement, adjustments require authorization/reason/audit and corrections compensate immutable entries. Preserve transactional conservation, concurrency and idempotency; no automatic refunds or cash-out. Resolve affected fee/tax/reporting semantics before implementing those behaviors.",
       "sources": ["docs/product-operability.md", "docs/REQUIREMENTS.md", "docs/DECISIONS.md", "docs/ROADMAP.md"],
-      "tests": [], "acceptance": ["docs/product-operability.md#po-v18--planned-acceptance-credit-accounting"],
+      "tests": ["tests/test_credit_ledger.py::CreditLedgerTests.test_zero_opening_and_exact_replay_after_intervening_entries", "tests/test_credit_ledger.py::CreditLedgerTests.test_compensation_exact_source_once_and_replay", "tests/test_credit_ledger.py::CreditLedgerTests.test_sql_immutability_source_constraints_and_fault_rollback", "tests/test_credit_ledger.py::CreditLedgerTests.test_competing_double_debit_serializes", "tests/test_credit_ledger.py::CreditLedgerTests.test_served_both_imports_auth_fresh_pin_and_no_contacts", "tests/test_credit_migration.py::CreditMigrationTests.test_all_v3_suffixes_frozen_receipts_and_readonly_replay", "tests/test_credit_migration.py::CreditMigrationTests.test_populated_v4_recovery_replays_receipt_without_duplicate"], "acceptance": ["docs/product-operability.md#po-v18--planned-acceptance-credit-accounting"],
       "verification_id": "PO-V18", "verification_status": "pending", "work_packages": ["RL-13"]
     },
     {

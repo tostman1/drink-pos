@@ -1,8 +1,38 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
-## DP-042 additive v3 candidate (not deployment acceptance)
+## DP-043 additive v4 candidate (not deployment acceptance)
 
-Current application schema is version 3, `0003-private-member-contacts`, hash
+Current schema is v4, `0004-personal-credit-ledger`, exact fingerprint
+`18ee9efd5405fe904cc2a1c858b4fe7bd0bbcb05bf1bb1757646c005c84d9808`.
+Frozen v1/v2/v3 fingerprints, literal DDL and receipt checksums remain unchanged.
+Every valid historical direct/sequential ledger suffix migrates additively in one
+`BEGIN IMMEDIATE`; existing financial/contact/history rows are retained. Fresh
+current state receives a direct v4 receipt, never fictional historical transitions.
+Existing members start with an empty credit ledger (zero credit): no historical
+inference, debt netting, provider top-up, settlement, refund or cash-out.
+
+`credit_entries` holds exact signed integer EUR cents and durable payload-bound
+operation IDs, balance snapshots, original-source and audit FKs. SQL guards reject
+UPDATE/DELETE, replacement of originals, invalid source compensation, negative or
+overflowing balances; linked audit rows are immutable. PIN-protected
+`POST /api/admin/people/credit` offers `read`, `adjust`, `correct` only, with no-store
+responses. Mutations require a freshly submitted PIN, explicit `confirmed=true`,
+bounded reason and operation ID; corrections exactly compensate one original
+adjustment once. Check, append and secret-free shared-admin audit are transactional;
+exact replay returns its original result, changed payload conflicts. An optional
+`expected_balance_cents` rejects stale new operations, not successful replay.
+No contact fields are returned and credit never changes debt, events or payments.
+
+Current migration/restart/recovery rehearsals target the same exact v4 candidate,
+including populated original/compensating entries. These do not approve historical
+deployment upgrades, and the original RL-06 schema-v2 NAS artifact is unchanged.
+Legacy partial CSV is not full credit recovery; use the existing protected all-table
+EF-08 snapshots/whole-state recovery into isolated new state. Post-backup activity
+still requires reconciliation; no automatic replay or reversal is authorized.
+
+## DP-042 frozen additive v3 contract (not deployment acceptance)
+
+Frozen schema version 3 is `0003-private-member-contacts`, hash
 `3c0e3fa8dadd069b1d09bc5338ed51ae3247187a2040b60e9499217d58d0ba00`.
 It adds only `member_contacts`; no financial rows, base DDL or v1/v2 receipts
 are rewritten. The checksum binds the frozen v2 source, v3 target and contact DDL.
@@ -11,10 +41,10 @@ recognized unversioned v1/v2 require explicit adoption then additive transitions
 Fresh/current-unversioned v3 establishes a direct v3 receipt, not fictional history.
 All strict schema/ledger/timestamp/sidecar/future gates remain; replay is read-only.
 The original RL-06 NAS artifact remains commit `3f9e9d36f572072600390dbdfff3dc611a1e24e6`,
-schema 2. Current synthetic tooling targets new v3 candidates only: it does not
+schema 2. Current synthetic tooling targets the current v4 candidate only: it does not
 retag that image, grant deployment/upgrade permission or prove device acceptance.
-The current-image migration rehearsal verifies v1→v2→v3 and reports actual version.
-The Synology Compose rehearsal now uses exact candidate v3 for same-schema restart
+The current-image migration rehearsal verifies v1→v2→v3→v4 and reports actual version.
+The Synology Compose rehearsal uses exact candidate v4 for same-schema restart
 and independent recovery, and separately rejects frozen v2/v1 image downgrades
 without state changes. It deliberately does **not** fabricate a v2→v3 deployment
 preflight: that requires a separately reviewed migration compatibility decision.
@@ -23,7 +53,7 @@ from exports/audit. Whole-state backups necessarily retain the contact table and
 must stay protected under the existing recovery contracts. Clearing a contact does
 not erase historical backups; broader retention/consent acceptance remains pending.
 
-The following RL-02–05 sections retain historical contract descriptions; the v3
+The following RL-02–05 sections retain historical contract descriptions; the v4
 contract above supersedes their then-current version numbers, not their safety gates.
 
 ## RL-05 real additive transition (under verification)
