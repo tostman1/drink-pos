@@ -6,9 +6,11 @@ delivery log or standing authorization. Refresh Git/GitHub state at session star
 ## Verified integration baseline
 
 - Repository: https://github.com/tostman1/drink-pos.
-- Functional starting `origin/main`: `79889b91e6b933e6b2f639dfa230f3a097c907e1`.
-  [PR #19](https://github.com/tostman1/drink-pos/pull/19) merged; exact post-merge
-  [CI 49116344123](https://github.com/tostman1/drink-pos/actions/runs/49116344123)
+- Current verified `origin/main`: `8daf026d563520143718ebdc194c1421869e3a9f`.
+  [PR #20](https://github.com/tostman1/drink-pos/pull/20) merged after independent
+  approval of exact HEAD `c97d30e761fc49b752ae439cf417dba374094cdd` and required
+  [PR CI 49134212861](https://github.com/tostman1/drink-pos/actions/runs/49134212861).
+  Exact post-merge [CI 49134718519](https://github.com/tostman1/drink-pos/actions/runs/49134718519)
   passed both Python 3.12/3.13 + Node 24 jobs and non-publishing container verification.
   Explicit publication was intentionally skipped; no deployment/live tests performed.
 - PR #18 preserves schema-v1 baseline traceability and validates planned requirement
@@ -29,7 +31,7 @@ delivery log or standing authorization. Refresh Git/GitHub state at session star
 | EF-08a–c | Quiescent recovery, independent loss recovery and authenticated isolation contracts | Windows permission defect and human/offsite/key/image drills remain open |
 | RL-01–05 | Release identity, strict migrations, initialization, history and additive transaction integrity | No inferred historical accounting/backfill or authentic legacy adoption acceptance |
 | RL-06 | Test-deployment artifact and automated evidence | Only bounded owner-reported NAS steps accepted; preserve original artifacts |
-| Product completion | SumUp and named events partial; production fake-provider guard implemented; private-contact v3 candidate under verification | Ledger, payment links and reminders absent; private-contact/browser and broader setup/payment GUI acceptance pending |
+| Product completion | SumUp and named events partial; production fake-provider guard and private-contact v3 slice integrated | Ledger, payment links and reminders absent; private-contact/browser and broader setup/payment GUI acceptance pending |
 
 `requirements.json` retains DP-001–025 baseline and DP-026–046 planned partition.
 PO-V01–21 are pending; partial implementation is not acceptance. Detailed contracts
@@ -54,39 +56,35 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
 
 ## Active functional increment
 
-- Branch `feature/rl07b-functional-next`, isolated `.workspaces/functional-next`,
-  based on verified PR #19 main above; no functional PR or merge yet.
-- Track A: implement the owner-approved DP-042 private email-maintenance slice
-  with served regression tests and minimal admin controls. Decisions are recorded
-  in `DECISIONS.md`; broader privacy/consent/reminder and security ADRs remain open.
-   The implemented separate `member_contacts` table requires an additive v3
-   migration, not a v2 rewrite.
-   Current synthetic verification tools must accurately identify v3 candidates;
-  original RL-06 v2 artifact/NAS evidence remains unchanged and does not approve an
-  upgrade. Existing shared-PIN authorization is not named-operator identity.
-- Track B: DP-046 bounded accounting rules approved. Served named-event service
-  preserves price snapshots but currently mutates aggregate quantities, uses float
-  rounding and writes CSV/PDF/sends SMTP before closing the database record.
-  Separate adjustment provenance, revision checks and durable finalization need
-  review; no new VAT/net/gross treatment is authorized. Serialize after Track A:
-  shared migrations, legacy handlers, admin UI/worker and catalog are not independent.
-- Local Standard Checks passed on the final candidate: 392 tests / six POSIX-only
-  skips, Ruff/format/syntax/catalog, strict dependency audit and served Chromium.
-  Both import modes, populated financial history, rollback/redacted failures and
-  served Chromium contact save/read/clear/logout are covered. Browser cache checks
-   exercise the live v110 service worker and its populated shell cache. Independent
-   review found a stale-read editor lifecycle race; generation invalidation and
-   deterministic out-of-order/pagehide regressions now pass (clean red→green).
-   Logout is verified against a populated contact. A new regression exposed stale v2 assertions in the
-   actual-image migration rehearsal; corrected to verify/report current v3.
-   Synology rehearsal now selects exact candidate v3 for same-schema restart and
-   independent recovery, separately rejecting historical v2/v1 downgrade images
-   without state changes; no historical upgrade approval is invented. Its local
-   selection regression passed, but actual Compose evidence still needs CI.
-   Local Docker is unavailable; required
-  non-publishing container CI remains pending, not a local pass.
-- Pending: independent exact-candidate delta review, focused PR exact-HEAD
-  CI and post-merge verification. No merge or product acceptance claimed.
+- Branch `feature/rl12-event-adjustments`, isolated `.workspaces/functional-next`,
+  based on verified PR #20 main above. Shared runtime/schema/UI work stays serialized.
+- Track A DP-042 private-contact maintenance is merged: PIN-only individual reads,
+  normalized optional email, duplicates allowed, clearing without financial deletion,
+  secret-free shared-admin audit, no public/export/persistent browser exposure.
+  Separate `member_contacts` table and strict additive v3 preserve frozen v2 receipts.
+  Original RL-06 v2 artifact remains unchanged; current exact-candidate recovery
+  does not approve historical deployment upgrades. Shared PIN is not named identity.
+- PR #20 local Standard Checks: 392 run / 386 passed / six POSIX skips;
+  Ruff/format/syntax/catalog, strict audit and served Chromium passed. Live v110
+  shell cache, populated history, both imports, rollback and delayed-read/pagehide/
+  populated-logout privacy regressions passed. Independent reviewer reran 14 focused
+  tests and approved exact HEAD. Required Linux/container CI and resulting main CI
+  passed; local Docker was unavailable. PO-V17 remains pending.
+- Track A RL-08 is gated by affected PO-ADR-06–08 security/provider/acceptance choices;
+  no provider policy is inferred from authorization to implement.
+- Track B bounded DP-046 slice: decimal commercial cent rounding for existing
+  named-event lines, discounts, server preview and invoice totals. No schema/UI,
+  manual positions, quantity adjustment or finalization changes in this increment.
+  Separate adjustment provenance, revisions and durable finalization remain future
+  work; existing non-atomic CSV/PDF/SMTP close behavior is not claimed repaired.
+- Ten rounding regressions passed after the observed half-cent/nonfinite failures;
+  line/summary/CSV/PDF cents agree, snapshots remain unchanged and German legacy
+  discount behavior is preserved. Standard Checks: 402 run / 396 passed / six POSIX
+  skips; Ruff/format/syntax/catalog, strict audit and served Chromium passed.
+  Independent working-tree review found no P2-or-higher blocker (26 focused tests).
+- Pending: independent exact-HEAD confirmation, focused PR CI and conditional
+  merge/post-merge verification for the rounding slice. No local Docker available.
+  No product acceptance or production/live operation is claimed.
 
 ## Open blockers and evidence gaps
 

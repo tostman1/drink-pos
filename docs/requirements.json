@@ -307,10 +307,10 @@
       "verification_id": "PO-V20", "verification_status": "pending", "work_packages": ["RL-14"]
     },
     {
-      "id": "DP-046", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "id": "DP-046", "scope": "owner-approved-product-target", "status": "partially-implemented",
       "statement": "Extend existing named event finalization with plus/minus quantity controls, source-linked adjustments, additive manual quantity/description/unit-price/discount positions and revision-bound server invoice preview. Preserve original bookings/artifacts and discount/CSV/PDF/report contracts; approve correction, units, tax, rounding and post-close accounting semantics first.",
       "sources": ["docs/product-operability.md", "docs/REQUIREMENTS.md", "docs/DECISIONS.md", "docs/ROADMAP.md"],
-      "tests": [], "acceptance": ["docs/product-operability.md#po-v21--planned-acceptance-event-invoice-adjustments"],
+      "tests": ["tests/test_event_rounding.py::EventRoundingAppImportModeTests.test_preview_end_rounds_line_discount_half_up", "tests/test_event_rounding.py::EventRoundingAppImportModeTests.test_preview_end_rejects_nonfinite_percents", "tests/test_event_rounding.py::EventRoundingServedEndpointTests.test_total_discount_half_cent_rounds_commercial", "tests/test_event_rounding.py::EventRoundingServedEndpointTests.test_close_event_csv_pdf_match_summary_totals", "tests/test_event_rounding.py::EventRoundingServedEndpointTests.test_summary_subtotal_sums_displayed_line_subtotals"], "acceptance": ["docs/product-operability.md#po-v21--planned-acceptance-event-invoice-adjustments"],
       "verification_id": "PO-V21", "verification_status": "pending", "work_packages": ["RL-12"]
     }
   ]

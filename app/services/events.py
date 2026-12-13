@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 import os
 import re
 import socket
@@ -12,6 +13,7 @@ import sqlite3
 import ssl
 from dataclasses import asdict, dataclass
 from datetime import date
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
@@ -109,6 +111,17 @@ def event_file_base(event: dict[str, Any]) -> str:
 
 def money(value: float) -> float:
     return round(float(value or 0), 2)
+
+
+def event_cents(value: Any) -> Decimal:
+    """Commercial invoice rounding; booking/master-price normalization stays unchanged."""
+    try:
+        amount = Decimal(str(value))
+        if not amount.is_finite():
+            raise ValueError("Betrag ist keine gültige Zahl")
+        return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except InvalidOperation as exc:
+        raise ValueError("Betrag ist keine gültige Zahl") from exc
 
 
 def get_invoice_settings(conn: sqlite3.Connection) -> dict[str, str]:
@@ -330,9 +343,9 @@ def start_event(conn: sqlite3.Connection, name: str) -> sqlite3.Row:
 def serialize_event_line(row: sqlite3.Row | dict[str, Any], line_discount_percent: float = 0.0) -> dict[str, Any]:
     quantity = int(row["quantity"] or 0)
     unit_price = money(float(row["unit_price_eur"] or 0))
-    subtotal = money(quantity * unit_price)
+    subtotal = event_cents(Decimal(quantity) * Decimal(str(unit_price)))
     percent = max(0.0, min(float(line_discount_percent or 0), 100.0))
-    discount = money(subtotal * percent / 100.0)
+    discount = event_cents(subtotal * Decimal(str(percent)) / Decimal(100))
     return {
         "id": int(row["id"]),
         "line_id": int(row["id"]),
@@ -343,10 +356,10 @@ def serialize_event_line(row: sqlite3.Row | dict[str, Any], line_discount_percen
         "quantity": quantity,
         "unit_price_eur": unit_price,
         "price": unit_price,
-        "subtotal_eur": subtotal,
+        "subtotal_eur": float(subtotal),
         "line_discount_percent": percent,
-        "line_discount_eur": discount,
-        "line_total_eur": money(subtotal - discount),
+        "line_discount_eur": float(discount),
+        "line_total_eur": float(subtotal - discount),
     }
 
 
@@ -501,6 +514,8 @@ def normalize_percent(value: Any, field_name: str) -> float:
             percent = float(text)
         except ValueError as exc:
             raise ValueError(f"{field_name} ist keine gültige Zahl") from exc
+    if not math.isfinite(percent):
+        raise ValueError(f"{field_name} ist keine gültige Zahl")
     if percent < 0:
         raise ValueError(f"{field_name} darf nicht negativ sein")
     if percent > 100:
@@ -525,21 +540,20 @@ def build_event_summary(
 ) -> dict[str, Any]:
     discounts = line_discounts or {}
     serialized = []
-    subtotal = 0.0
-    line_discount_total = 0.0
+    subtotal = Decimal(0)
+    line_discount_total = Decimal(0)
     for row in lines:
-        raw_subtotal = money(int(row["quantity"] or 0) * float(row["unit_price_eur"] or 0))
         discount_percent = max(0.0, min(float(discounts.get(int(row["id"]), 0.0) or 0), 100.0))
         line = serialize_event_line(row, discount_percent)
         serialized.append(line)
-        subtotal += raw_subtotal
-        line_discount_total += line["line_discount_eur"]
-    subtotal = money(subtotal)
-    line_discount_total = money(line_discount_total)
-    after_line_discounts = money(subtotal - line_discount_total)
+        subtotal += Decimal(str(line["subtotal_eur"]))
+        line_discount_total += Decimal(str(line["line_discount_eur"]))
+    after_line_discounts = subtotal - line_discount_total
     clean_total_discount_percent = normalize_percent(total_discount_percent, "Gesamtrabatt")
-    clean_total_discount_eur = money(after_line_discounts * clean_total_discount_percent / 100.0)
-    final_total = money(after_line_discounts - clean_total_discount_eur)
+    clean_total_discount_eur = event_cents(
+        after_line_discounts * Decimal(str(clean_total_discount_percent)) / Decimal(100)
+    )
+    final_total = after_line_discounts - clean_total_discount_eur
     return {
         "id": int(event["id"]),
         "name": event["name"],
@@ -547,13 +561,13 @@ def build_event_summary(
         "start_time": event["start_time"],
         "end_time": end_time or event.get("end_time"),
         "lines": serialized,
-        "subtotal_eur": subtotal,
-        "line_discount_total_eur": line_discount_total,
+        "subtotal_eur": float(subtotal),
+        "line_discount_total_eur": float(line_discount_total),
         "total_discount_percent": clean_total_discount_percent,
-        "total_discount_eur": clean_total_discount_eur,
-        "discount_total_eur": money(line_discount_total + clean_total_discount_eur),
-        "final_total_eur": final_total,
-        "total_eur": final_total,
+        "total_discount_eur": float(clean_total_discount_eur),
+        "discount_total_eur": float(line_discount_total + clean_total_discount_eur),
+        "final_total_eur": float(final_total),
+        "total_eur": float(final_total),
         "quantity": sum(int(line["quantity"] or 0) for line in serialized),
         "csv_path": event.get("csv_path"),
         "pdf_path": event.get("pdf_path"),
