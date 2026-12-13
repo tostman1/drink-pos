@@ -6,7 +6,13 @@ delivery log or standing authorization. Refresh Git/GitHub state at session star
 ## Verified integration baseline
 
 - Repository: https://github.com/tostman1/drink-pos.
-- Current verified `origin/main`: `9075d66a4642c4affab841b59a28c898c0190341`.
+- Current verified `origin/main`: `16c16811b035169b3b93616bdda477db3ae0263b`.
+  [PR #22](https://github.com/tostman1/drink-pos/pull/22) merged after independent
+  approval of exact HEAD `f80a6e38b37fe6e32fe7ddefefb694ea3a9d80b5` and required
+  [PR CI 49155878229](https://github.com/tostman1/drink-pos/actions/runs/49155878229).
+  Exact post-merge [CI 49156291826](https://github.com/tostman1/drink-pos/actions/runs/49156291826)
+  passed all three mandatory jobs; publication intentionally skipped.
+  Previous verified main: `9075d66a4642c4affab841b59a28c898c0190341`.
   [PR #21](https://github.com/tostman1/drink-pos/pull/21) merged after independent
   approval of exact HEAD `3963f51bc9cf16918707acae82f038b948310a68` and required
   [PR CI 49139766096](https://github.com/tostman1/drink-pos/actions/runs/49139766096).
@@ -63,8 +69,8 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
 
 ## Active functional increment
 
-- Active branch `feature/rl08-acceptance-policy`, isolated
-  `.workspaces/functional-next`, based on verified PR #21 main above. This STATUS
+- Active branch `feature/rl15-bounded-reminder-rules`, isolated
+  `.workspaces/functional-next`, based on verified PR #22 main above. This STATUS
   refresh is part of the next increment; delivery evidence is durable in both PR receipts.
   Shared runtime/schema/UI work stays serialized.
 - Track A DP-042 private-contact maintenance is merged: PIN-only individual reads,
@@ -98,20 +104,31 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
 - Owner extended autonomous implementation/conditional delivery across A/B. Approved
   bounded credit/link/reminder/event and 90-day initial acceptance policies are in
   DECISIONS. Continue unaffected work when a slice is blocked; no live operations.
-- RL-08 current slice: typed acceptance identity/evidence and fail-closed initial
+- RL-08 integrated policy slice: typed acceptance identity/evidence and fail-closed initial
   activation policy, synthetic EUR 1.00 regressions, age versus active-operation
   distinction. Qwen owns the new service/tests; coordinator owns catalog/docs.
    No persistence/routes/provider activation claimed in this first policy slice.
    Policy regressions: 58 passed; independent review's five safety findings were
    reproduced then corrected (global holds, fixed bounds, integrity and receipt reuse).
    Standard Checks: 460 run / 454 passed / six POSIX skips; strict audit and served
-   Chromium passed. Independent delta review approved; exact committed review and
-   required PR/container/main CI remain delivery gates. DP-036/037 are partial;
+    Chromium passed. Independent exact-commit review and required PR/container/main
+    CI passed for PR #22. DP-036/037 are partial;
    durable DP-035 operations and real provider/operator acceptance remain pending.
   Unresolved portions of authorization/endpoint/secret/recovery/provider policy stay
   queued; recommendations are not approvals.
-  RL-12 source-linked quantities/manual positions/revision-bound durable close remain
-  separately unimplemented; rounding alone does not complete extended event billing.
+   RL-12 source-linked quantities/manual positions/revision-bound durable close remain
+   separately unimplemented; rounding alone does not complete extended event billing.
+- Next independent RL-15 DP-044 slice: pure versioned bounded AND/OR reminder rules,
+  typed allowlisted financial predicates and German readable explanations. Qwen owns
+  the new service/tests; coordinator owns integration/catalog/docs. No SMTP, consent
+  inference, persistence, scheduling, runtime activation or sending is introduced.
+  Automatic sending remains disabled; manual delivery and full DP-044 remain future work.
+  Rule regressions: 37 passed. Independent review's three safety findings were
+  reproduced and corrected: bounded pre-encoding traversal, constructed-object
+  validation and explicit no-consent/no-send-authority match wording.
+  Standard Checks: 497 run / 491 passed / six POSIX skips; Ruff/format/syntax/catalog,
+  strict audit and served Chromium passed. Working-tree delta independently approved;
+  exact-commit review and required PR/container/main CI remain delivery gates.
 
 ## Open blockers and evidence gaps
 

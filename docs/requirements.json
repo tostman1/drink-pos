@@ -293,10 +293,10 @@
       "verification_id": "PO-V18", "verification_status": "pending", "work_packages": ["RL-13"]
     },
     {
-      "id": "DP-044", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "id": "DP-044", "scope": "owner-approved-product-target", "status": "partially-implemented",
       "statement": "Manual individual/bulk reminders remain available with automation off from member/debt views: recipient, exact debt/request amount, link/expiry/history and independent delivery/payment previews; missing/invalid email, recent duplicate and active-request warnings, explicit bulk confirmation, per-recipient privacy/failure isolation. Server permissions, cooldown/deduplication and bounded automatic/advanced typed rules apply; configured VERIFIED ENABLED SumUp attaches safe requests, otherwise fail closed or explicitly configured no-link mode, never fake links or blind SMTP retry. Frozen intent, restart recovery and finite follow-up retain audit without settling debt.",
       "sources": ["docs/product-operability.md", "docs/REQUIREMENTS.md", "docs/DECISIONS.md", "docs/ROADMAP.md"],
-      "tests": [], "acceptance": ["docs/product-operability.md#po-v19--planned-acceptance-reminder-rules-and-delivery"],
+      "tests": ["tests/test_reminder_rules.py::ParseAcceptanceTests.test_roundtrip", "tests/test_reminder_rules.py::ParseRejectionTests.test_depth_limit", "tests/test_reminder_rules.py::ParseRejectionTests.test_node_limit", "tests/test_reminder_rules.py::EvaluationTests.test_missing_evidence_fails_closed", "tests/test_reminder_rules.py::EvaluationTests.test_default_record_is_disabled", "tests/test_reminder_rules.py::DescriptionTests.test_german_group_text"], "acceptance": ["docs/product-operability.md#po-v19--planned-acceptance-reminder-rules-and-delivery"],
       "verification_id": "PO-V19", "verification_status": "pending", "work_packages": ["RL-15"]
     },
     {

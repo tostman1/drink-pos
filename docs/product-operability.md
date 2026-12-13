@@ -583,6 +583,14 @@ attempts, audit preview/approval/suppression/error, handle retries without
 duplicate mail, and report failures to administrators. Define SMTP
 ambiguous-delivery handling, cooldown clock and consent/access with owner.
 
+The initial rule-engine implementation is deliberately narrower than delivery:
+versioned AND/OR groups over nonnegative outstanding cents, days since payment
+and overdue days, with bounded integer comparisons and a German explanation.
+It accepts no contact predicates, regular expressions, executable expressions or
+SQL. Whole-tree validation and unavailable-evidence rejection apply even where
+an OR branch would otherwise match. These technical limits do not establish
+consent, financial eligibility, a delivery schedule or permission to send.
+
 **Bounded follow-up.** Automatic follow-up is bounded in count and spacing, then
 stops and escalates to the owner/administrators for intervention; reminders are
 never run on the full debt history at per-hour frequency. Expired requests or unknown
