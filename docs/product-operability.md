@@ -1,11 +1,17 @@
 # Product operability specification — owner-approved target
 
-2026-11-25 status clarification: verified main `613ff719...` and reconciled handoff
-state are in HANDOFF. Owner-reported listed DS224+ baseline steps succeeded at
-`3f9e9d3...`; this does not establish GUI-only operability or close any PO-V gate.
-Product Experience & Functional Completion / interactive HTML mockup and design
-approval gates are in IMPLEMENTATION_PLAN. Targets/architecture choices below
-remain respectively approved-planned / OPEN, not implementation authorization.
+2026-12-13 status clarification: verified main `d749d21...`; PR #15 merged the
+documentation reconciliation including PR #12; PR #16 was OPEN at inspection.
+On 2026-12-13 the owner rejected the RL-07a mockup; the old prototype is
+discarded, and a replacement design will be separately commissioned later.
+Current authority is documentation-only requirements reconciliation
+(reminders and payment lifecycle), delegation, commit/push/replacement PR and
+non-publishing CI; production integration, merge and deployment are not
+authorized. Current evidence is in HANDOFF. Owner-reported listed DS224+
+baseline steps succeeded at `3f9e9d3...`; this does not establish GUI-only
+operability or close any PO-V gate. Product Experience & Functional Completion
+gates are in IMPLEMENTATION_PLAN. Targets/architecture choices below remain
+respectively approved-planned / OPEN, not implementation authorization.
 
 Approved product requirements, 2026-11-24; **planned, not implemented**. Inspected
 baseline: `7a6aa5dff411c8fb5601b87758a0fc64810aa0c3` (RL-06 integrated through
@@ -21,7 +27,7 @@ or developer assistance. Technical runbooks remain useful for maintainers, not a
 prerequisite for routine use. Prefer concise, guided German workflows with explicit
 states and actionable messages; preserve EUR and decimal-comma presentation.
 
-This is the focused acceptance specification for DP-026–DP-040. The authoritative
+This is the focused acceptance specification for DP-026–DP-046. The authoritative
 catalog is [requirements.json](requirements.json); context is
 [REQUIREMENTS.md](../REQUIREMENTS.md), architecture boundaries are
 [ARCHITECTURE.md](../ARCHITECTURE.md), binding decisions and **unapproved options**
@@ -475,10 +481,315 @@ Report actual RPO/RTO with retrieval and human reconciliation, not synthetic CI 
 as an SLA. Keep [MV-01–MV-06](standard-checks.md) open/partial until their specific
 evidence is actually obtained; RL-11 adds product journeys, not retroactive passes.
 
+## Additional owner product targets — 2026-12-11
+
+These extend the existing application, not another application's business model.
+All six IDs are new after a bounded collision check; existing DP/PO-V/PO-ADR IDs
+are unchanged. 2026-12-13: the owner rejected the RL-07a mockup; DP-044/DP-045
+below are reconciled in this documentation-only replacement. RL-07a retains its
+future local design identity, not current software delivery. Nothing here is
+implemented or an approved financial semantic;
+a replacement design will be separately commissioned later, and this package
+contains no prototype files or paths.
+
+## DP-041 — product experience and navigation
+
+### PO-V16 — planned acceptance: task-focused experience
+
+Member booking/selection/debt/credit, cashier settlement/holds and administrator
+master data/system journeys have coherent German navigation, EUR decimal-comma
+formatting, searchable representative long lists and fewer routine settings levels.
+Remove duplication only after inventorying required behavior, preserving reports,
+rounds, corrections and distinct ordinary debt/current tally/named events. Test
+desktop, tablet landscape, mobile portrait and installed PWA, keyboard/touch and
+actionable offline/error/unavailable states. Existing authorization boundaries remain;
+perspective selection in any future design is not a new role or public
+authentication system. This December 13 package is documentation-only reconciliation;
+RL-07a's rejected mockup supplies no design evidence, and a replacement design is
+separately commissioned later. PO approval and production/device verification
+remain separate, pending gates.
+
+## DP-042 — member master data and private contacts
+
+### PO-V17 — planned acceptance: member contacts
+
+Consolidate person/member master data rather than duplicate name management.
+Authorized administrators maintain optional email with bounded syntax/length,
+normalization policy, readable validation and duplicate handling chosen explicitly.
+Public booking/member views never expose private contacts, including APIs, exports,
+search results, logs and shared-device browser state. Define purpose/access,
+retention/deletion, correction audit without unnecessary contact copies, and whether
+reminders require additional consent/legal basis with the owner. Preserve financial
+history on member rename/deactivation; contact deletion must not erase ledger history.
+
+## DP-043 — personal credit and auditable ledger
+
+### PO-V18 — planned acceptance: credit accounting
+
+Show credit separately from outstanding debt, consumption and payment settlement.
+Before implementation, review append-only source-linked ledger entries, allocation,
+opening balances/migration, fees/tax, refunds, corrections and report semantics with
+accounting/security and the owner. Derive balances from auditable entries; never
+overwrite historical snapshots or infer credit from old paid consumption. Each
+verified top-up/settlement/allocation/reversal is idempotent and serialized; no double
+credit or double debt settlement across retries, concurrency, recovery or late events.
+Choose whether/when credit pays debt explicitly; no document or design here implies
+automatic netting is approved. Test reconciliation/conservation and safe migration on disposable
+state; broader historical adoption FH-05/OQ-06 remains open.
+
+## DP-044 — manual and automatic reminders and bounded rules
+
+### PO-V19 — planned acceptance: reminder rules and delivery
+
+Planned, not implemented (RL-15). Reminders cover ordinary member debt only; they
+are online-only, sent by authorized administrators, and change nothing about the
+ordinary member booking offline rule.
+
+**Manual reminders (available even while automatic scheduling is disabled).**
+Single-recipient and bulk sending from the member detail and debt views, German
+wording with EUR decimal-comma amounts. Before sending, each recipient shows a
+preview with recipient, exact current debt and immutable request amount (explicitly
+distinguished if newer bookings exist), a link only for a valid request (DP-045),
+request/link expiry, reminder history and independent delivery/payment statuses.
+Revalidate authorization, debt/revisions, contacts, cooldown and request eligibility
+at dispatch; material preview drift requires reconfirmation, never silent mutation.
+Messages are individualized and private: a recipient never sees another member's
+data. Warnings are shown for missing or invalid email, a recently sent duplicate
+reminder and an already active payment request; bulk sending requires explicit
+confirmation and isolates per-recipient failures, so one bad address never blocks
+the others, and per-recipient delivery status is recorded. Apply server-side
+permissions/cooldown/deduplication to manual and automatic sends; any deliberate
+resend override needs separately approved authority, warning and audit. SMTP ambiguous
+delivery is UNKNOWN/intervention, never a blind resend or false delivered status.
+
+**Automatic reminders.** Simple mode supports explicit outstanding threshold, time
+since payment and supported overdue fields with schedule/timezone, preview,
+cooldown and recipient eligibility. Advanced mode alone exposes a structured
+bounded AND/OR tree, typed allowlisted fields/operators and readable
+natural-language explanation. Set limits on tree depth/count, input length and
+execution cost. Regex, if justified, needs a reviewed safe subset/engine and
+bounded input; never arbitrary evaluation or SQL. Unknown fields, invalid rules
+or unavailable financial evidence fail closed. Version rules, freeze intended
+debt/contact/template/request identities, deduplicate scheduled runs and delivery
+attempts, audit preview/approval/suppression/error, handle retries without
+duplicate mail, and report failures to administrators. Define SMTP
+ambiguous-delivery handling, cooldown clock and consent/access with owner.
+
+**Bounded follow-up.** Automatic follow-up is bounded in count and spacing, then
+stops and escalates to the owner/administrators for intervention; reminders are
+never run on the full debt history at per-hour frequency. Expired requests or unknown
+financial state stop link-bearing automatic follow-up (fail closed); debt itself does
+not expire with a request. A late payment arriving after a
+reminder is preserved for reconciliation (DP-045) and never auto-credits or
+auto-refunds.
+
+**Link attachment.** When SumUp is configured, VERIFIED and ENABLED under RL-08
+gating, a reminder automatically attaches the durable payment request (DP-045
+record) for that member. With SumUp absent/unready/inactive, the reminder carries
+no fake link. Show the unavailable reason; fail closed with no provider creation
+when a link is required. An explicitly configured and previewed no-link alternative
+may send a debt reminder without suggesting card readiness or payment. This mode is
+not an implicit fallback. Links reuse RL-14; absence of SumUp never pays debt.
+
+**PO-V19 measurable scenarios (pending):** with automation OFF, send one eligible
+manual reminder and an explicitly confirmed bulk batch; each retains its own preview,
+history and independent delivery/payment status. In a batch with valid, missing and
+invalid addresses, recent duplicates and active requests, show every suppression or
+warning and deliver eligible recipients independently with zero cross-recipient data.
+Deny unauthorized/cooldown-bypassing sends server-side; concurrent scheduled/manual
+sends produce at most one permitted intent/attempt. With SumUp unready make zero
+checkout calls: required-link sending fails closed, explicitly selected no-link mode
+is clearly previewed. Preview drift requires reconfirmation; ambiguous SMTP produces
+one UNKNOWN attempt with no automatic resend. Exercise bounded rules, follow-up limit,
+restart deduplication and late payment without duplicate delivery or financial mutation.
+
+## DP-045 — payment links, reconciliation and self-top-up
+
+### PO-V20 — planned acceptance: correlated remote payments
+
+Planned, not implemented (RL-14). Persist a unique local request before provider
+creation with purpose (debt or top-up), and keep it durable across restarts:
+
+| Request field (planned) | Rule |
+| --- | --- |
+| Local request ID, member | Unique local intent bound to one member |
+| Bookings | Exact booking IDs and revisions frozen at creation |
+| Amount, currency | Immutable exact intended amount in EUR |
+| Merchant, configuration | Exact merchant ID and setting version actually used |
+| Provider checkout IDs, verified transaction | Retain every hosted-session attempt and authoritative transaction ID/code from verified retrieval; never overwrite earlier identities |
+| Created, expires | Creation time and per-request expiry |
+| Status | Independent request, checkout, delivery and settlement lifecycles; audit transitions and reasons |
+| Last/next reconciliation | Server-side reconcile bookkeeping |
+| Delivery history | Which reminders attached/used this request |
+| Settlement audit | Verified success, allocation and late-event evidence |
+
+Creation/initiation/browser redirect/notification alone never settles debt or
+credits a balance. Verify exact provider success server-side; apply once under
+ledger/debt serialization. Cover partial payments, changed debt, concurrent
+cash/card/link, duplicated/out-of-order callbacks, creation response loss,
+expired/deactivated links, late success and restore reconciliation (scenario
+table below). Preserve original provider identities/access and immutable
+evidence after disable or replacement. Use bounded event-triggered verified
+retrieval if feasible, otherwise controlled backoff/deadlines; stop routine
+checks for definitive settled/expired/deactivated requests while preserving
+unresolved outcome intervention and exceptional late-event reconciliation. Never
+blindly recreate a payment after uncertain creation.
+
+Debt requests freeze exact booking claims/revisions; top-up requests have an explicit
+top-up purpose and amount, not invented beverage bookings. Suggested state vocabulary
+is a recommendation: request ACTIVE/EXPIRED/OBSOLETE/INTERVENTION; checkout
+CREATING/PENDING/PAID/FAILED/EXPIRED/UNKNOWN; delivery
+NOT_SENT/SUPPRESSED/SENT/FAILED/UNKNOWN (SENT is not proof of inbox receipt);
+settlement UNSETTLED/APPLIED/HELD_UNAPPLIED/REVERSED. Request expiration, successful
+SMTP submission and checkout initiation never imply financial settlement.
+
+**Expiry semantics — distinct states.** *Local expiry*: the local request is no
+longer usable and no new hosted session is created for it. *Provider expiry*:
+the provider checkout/`valid_until` lapsed; the local request stays recorded and
+reconcilable. *Verified deactivation*: unprocessed checkout deactivation returned
+EXPIRED and subsequent retrieval was checked; this is not record deletion or an
+atomic cancellation guarantee. *Settlement*: exact verified success applied exactly
+once. Only settlement moves funds; local expiry or deactivation never by itself
+proves non-payment, and UNKNOWN results stay held for intervention.
+
+**Request lifetime configuration.** Default lifetime 14 days is an owner-review
+recommendation, not an approved bound; the proposed configurable range 1–90 days
+is recommendation-only. Lifetime is persisted **per request** at creation; later
+global setting changes never alter existing requests. The documented hosted
+checkout session window (30 minutes) does not extend with the local lifetime, so
+the recommendation is a server landing request: the stored local link opens a
+server page that re-validates the exact booking/revision, amount and debt online
+and creates a short hosted session at click time. Repeated clicks first reuse/check
+any live session; serialize creation by request and exact booking claims so multiple
+live hosted checkouts cannot cover the same payable bookings. Persist creation intent
+and a unique max-64 reference before the network call; on response loss look up the
+existing checkout by reference and retrieve by ID. Reference uniqueness/duplicate 409
+is not generic idempotency or permission to recreate. A replacement session is unsafe
+until previous creation/outcome and claims are resolved. No indefinite hosted URL is
+assumed and no provider duration promise is made. Landing links need protected,
+unguessable scoped tokens, minimum member data and no secrets; token/ingress/abuse
+policy remains a security decision before implementation.
+
+**Reconciliation scheduler.** Reconciliation is server-scheduled, not
+browser-polled: no continuous client polling from member or admin browsers.
+Default cadence 60 minutes; the advanced proposed range 5–1440 minutes is
+recommendation-only pending owner review. One central FastAPI/SQLite scheduler
+persists jobs durably across restarts, runs each job under a single-worker lease
+with atomic uniqueness (a request/reminders state is scheduled once), executes
+idempotent handlers, applies bounded backoff and rate limits to provider calls,
+and verifies callback-triggered work with authenticated GET retrieval (callbacks
+are untrusted, not success evidence). Bounded follow-up windows end in explicit
+expired/unknown intervention states; late funds are preserved for
+reconciliation; there is no hourly all-history scanning forever. Persist lease expiry,
+attempt/last/next check and escalation reason; recover expired leases after crashes
+and fence stale workers from committing newer state. No SQLite write transaction spans
+provider/SMTP calls. Verify amount, currency, original merchant/configuration, checkout
+and authoritative transaction ID/code on authenticated GET before financial allocation.
+Unique provider-receipt keys and transactional unique booking-claim allocations protect
+once-only local effects even though external calls cannot be exactly once. Invalid,
+duplicated/out-of-order callbacks only enqueue bounded work, get a quick 2xx when safely
+accepted and never settle directly. Terminal requests leave routine schedules, but
+retain bounded late checks/callback handling and explicit escalation/reconciliation
+access under an approved retention budget.
+
+**Exact booking allocation.** Payments allocate to the exact frozen
+booking/revision, never to "the debt" abstractly. Worked example (planned
+semantics to finalize in RL-13/RL-14): original booking 25 EUR plus a later
+booking 8 EUR (33 EUR total); a verified 25 EUR payment allocates to the original
+booking, leaving the later 8 EUR outstanding. No booking is ever deleted or
+rewritten; remainders stay booking-bound and every allocation is source-linked
+and auditable.
+
+**Link reuse.** A follow-up reminder may reuse the same request only for the same
+booking claims/revisions and exact amount/currency while sufficient local lifetime
+remains under an owner-approved minimum-validity rule;
+existing requests are never extended. A new request is created only through a
+safe claim that prevents two active payable links covering the same debt;
+overlapping payable amounts are never allowed.
+
+**Concurrency and races.** Concurrent cash/card settlement, link payment and
+cancellation preserve funds and settle at most once under serialization.
+Cancellation/deactivation races must not invalidate already-processed
+operations, and blocking is scoped to the affected member/booking/request — no
+unnecessary blanket block of the club. Cashier previews warn about active requests;
+serialize local settlement with the claims and block new request/session use before
+attempting provider deactivation/retrieval. Before, during and after local expiry,
+a cancellation acknowledgement/timeout cannot prove payment failure. UNKNOWN outcomes
+retain affected member/booking/request holds until verified resolution; unrelated
+eligible bookings remain usable. Changed/corrected revisions, overlapping allocations
+and amount/currency/merchant mismatches hold for review, never silently move verified
+funds to different/newer bookings.
+
+**Separation of steps.** Reminder email, checkout creation and payment
+verification are separate server operations; an unknown/uncertain outcome of any
+step never auto-resends mail or auto-recreates a payment.
+
+**Planned acceptance scenarios (measurable, pending execution):**
+
+| Scenario | Required result |
+| --- | --- |
+| 25 EUR request, then 8 EUR new booking | Verified 25 EUR settles only original frozen claims; exactly 8 EUR remains outstanding; all original records/revisions retained |
+| Duplicated/out-of-order callbacks and concurrent workers | One unique verified receipt and one allocation per claim; zero duplicate credit/settlement; ordering anomalies audited |
+| Local expiry before/during/after cancel or provider success | Zero new sessions after local expiry; expiry/ack/timeout never proves failure; verified money applied only to eligible exact claims or held unapplied |
+| Cash/card locally while request open; cancel races | Active-request warning, serialized claims, no second settlement; late remote receipt held unapplied, not credited/refunded; UNKNOWN holds only affected claims |
+| Added/corrected bookings after a link was issued | Old request stays bound to its frozen revision/amount; a new revision needs a new or revalidated request; no silent drift |
+| Overlapping links for the same debt | Prevented by the safe claim; payable amount never exceeds actual debt |
+| Amount/currency/original merchant mismatch vs local intent | Zero allocations; held for intervention with immutable evidence and original reconciliation access |
+| Unknown creation/payment result | UNKNOWN hold; no auto recreation/refund; manual intervention path |
+| Lost creation response and repeated landing clicks | Persisted intent/reference looked up then GET verified; zero blind recreation or simultaneous payable checkouts for same claims |
+| Crash/restart during creation, GET or allocation | Lease recovery/fencing resumes durable work; no network-held write transaction; one receipt/allocation after crash between verification and commit |
+| Email failure per recipient | Isolated per recipient; others delivered; failure audited; no ambiguous blind resend |
+| Late/excess/partial receipt or reversal/chargeback | Preserve actual verified funds and original receipts; approved policy controls partial allocations/reversal entries; zero automatic credit/refund or rewritten paid history |
+| Restored backup older than a provider payment | Local/provider state reconciled before activation; late funds preserved; no double settlement |
+| Reminder reuse/settings change/new revisions | Same exact claims/revisions/amount with sufficient validity reuses unchanged request; old expiry/config never extended/rewritten; overlaps prevented; drift requires review |
+| Provider outage/invalid callback/rate limit/terminal history | Bounded GET retries honor provider limits, callback never settles, last/next checks survive restart; finite follow-up then escalation, no hourly full-history scan |
+| Provider disabled/replaced or restore/update drain | Original merchant/configuration/checkouts and reconciliation access retained; all scheduler/reminder/ledger writers drained; no unsafe activation or automatic external replay |
+
+Across all scenarios, held/unapplied funds are never auto-credited or
+auto-refunded until the approved DP-043 accounting policy says otherwise.
+
+When local settlement makes a request obsolete, first prevent new local uses and
+request supported provider deactivation; processed/in-flight operations may not be
+invalidated. Do not claim atomic cancellation across provider and local DB. Late or
+excess funds go to a held unapplied-receipt/reconciliation workflow, not a second debt
+payment, silent credit or automatic refund until accounting policy is approved.
+
+Public documentation capability inspection (read-only; no authenticated/live API calls):
+
+| Capability | Official documentation evidence | Remaining gate |
+| --- | --- | --- |
+| Hosted online URL | [Hosted Checkout](https://developer.sumup.com/online-payments/checkouts/hosted-checkout/) uses `hosted_checkout.enabled`, returned ID/URL; page documents 30-minute hosted session | Not a 14-day URL guarantee. Merchant eligibility/real behavior unverified; recommend durable local landing request with short sessions only after claim safety checks. |
+| Correlation/expiry | [Create](https://developer.sumup.com/api/checkouts/create/) documents max-64 `checkout_reference`, returned ID, optional `valid_until`, duplicate 409 `DUPLICATED_CHECKOUT` | Reference uniqueness is not generic idempotency. Response-loss list lookup then authenticated GET must be verified before safe replacement. |
+| Retrieval/list | [Checkouts](https://developer.sumup.com/api/tags/checkouts/) documents authenticated GET by ID (PENDING/PAID/FAILED/EXPIRED), list filtered by checkout reference, authoritative transaction ID/code | Exact success/amount/currency/merchant verification, limits and retry budget remain gates. |
+| Deactivation | Same API documents DELETE by ID for unprocessed checkout, returning EXPIRED | Not record deletion, unconditional cancellation or atomic cancel-race guarantee; retrieval and late outcomes need verification. |
+| Callback | [Webhooks](https://developer.sumup.com/online-payments/webhooks/) documents `return_url`, `CHECKOUT_STATUS_CHANGED`/ID, quick 2xx and retries at 1m/5m/20m/2h; always GET verify | No signature guarantee inferred. Secure ingress/private DSM, eligibility, abuse/rates, actual retention and provider behavior remain open. Callback is untrusted acceleration only. |
+
+Recommendation: server-owned local request link plus Hosted Checkout, verified
+callback-triggered retrieval and bounded fallback; do not collect raw card details.
+Private-LAN installations may need an explicitly approved restricted ingress/relay or
+bounded polling. This is a recommendation, not a selected provider architecture.
+
+## DP-046 — extended named-event billing
+
+### PO-V21 — planned acceptance: event invoice adjustments
+
+Extend served `event_sessions`/`event_lines` and existing line/total discounts,
+CSV/PDF/optional invoice mail, not ordinary member debt or `event_open` tally.
+Finalization displays original booked quantities and editable plus/minus controls;
+source-linked signed adjustments record reason/operator/time, preserving originals.
+Manual positions are additive with description, quantity, unit price and discount,
+never automatic replacements for booked drinks. Server computes authoritative preview
+and final totals on a revision-bound request. Decide quantity units/negative limits,
+discount order/scope, gross/net/tax treatment, per-line versus invoice cent rounding,
+manual-line reporting and post-finalization correction/reissue before implementation.
+Preview drift requires reconfirmation; closing/retries/concurrent changes must not
+duplicate invoice, payment or mail. Preserve artifact originals and existing recovery
+contracts; CSV→PDF→SMTP→DB is not currently a distributed atomic transaction.
+
 ## Documentation-package verification and future gate ownership
 
-All PO-V01–PO-V15 above are **planned acceptance, pending execution**, not fabricated
-test methods. Every DP-026–DP-040 catalog entry maps to one PO-V ID and owning RL
+All PO-V01–PO-V21 above are **planned acceptance, pending execution**, not fabricated
+test methods. Every DP-026–DP-046 catalog entry maps to one PO-V ID and owning RL
 package. Automated regressions must be written before implementing each behavioral
 change; live-provider and target-device evidence cannot be supplied by mocks.
 
@@ -488,17 +799,19 @@ byte-for-byte. New `planned_requirements` entries explicitly use
 The unchanged legacy traceability checker/tests inspect **only** `requirements`.
 Their 25-ID pass is not validation of the new partition. For this docs-only package,
 perform a supplemental JSON/source-reference audit of both partitions: unique IDs,
-exact DP-026–040 set, pending status/no runtime evidence, spec PO-V headings, owning
+exact DP-026–046 set, pending status/no runtime evidence, spec PO-V headings, owning
 RL mappings/dependencies and unchanged old catalog. Record results in PROGRESS/PR.
-Do not weaken CI or alter Python tests to claim green. RL-07 must separately extend
+Do not weaken CI or alter Python tests to claim green. RL-07b must separately extend
 the schema/checker/tests for combined planned/implemented lifecycle coverage before
 any new requirement can be promoted; retain exact-ID/resolve/fail-closed assertions.
 
 Required review gates: consistent binding-vs-proposed language across authoritative
 docs; all unresolved PO-ADR choices have options/trade-offs/recommendation/owner;
-no collisions/history loss; RL-07→08→09→10→11 prerequisites; preserve DP-001–025
+no collisions/history loss; dependency-aware RL-07a/07b–15 roadmap with RL-11 last;
+preserve DP-001–025
 financial/security invariants and EF-08a/b/c/release/migration guarantees while
 explicitly distinguishing owner-approved future behavior from observed behavior.
 Full Standard Checks and
 unchanged branch/PR container CI remain separate software gates, not implementation
-or device acceptance of the planned GUIs. No worker bump: no UI bytes change here.
+or device acceptance of the planned GUIs. No worker bump: documentation only,
+no prototype, served UI or service-worker bytes change.

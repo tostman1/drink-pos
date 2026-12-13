@@ -1,18 +1,36 @@
 # Decisions and open questions
 
-## Handoff and product-phase authority — 2026-11-25
+## Product design authority and unresolved choices — 2026-12-13
 
-Current verified main `613ff7195428063e875b9b5d301273c1b4613407`; PR #14 merged,
-PR #12 open/conflicting. New `docs/codex-handoff` reconciles their documentation,
-not their integration approval. Preserve original branches/local owner draft.
-Owner authorizes handoff review/commit/push/new PR/exact-head CI, **not merge or
-product implementation**. The next phase priorities and interactive HTML mockup /
-Product Owner design review gate are recorded in IMPLEMENTATION_PLAN, without
-promoting unspecified missing features/TODOs into requirements. RL-07 is the next
-product candidate, not yet authorized; PO-ADR-01–14 remain OPEN. No standalone
+Current verified main `d749d21e7b4a2fa010fff2e43733641a139fc5d5`; PR #15 merged
+the PR #12 documentation reconciliation; PR #16 was OPEN at this inspection.
+Product Owner rejects the old mockup; new local design will be commissioned later.
+Current authority is documentation-only transfer/extension, delegation, checks,
+commit/push/replacement PR/non-publishing CI, then close #16 as superseded without
+deleting its branch. **No mockup preservation/server, merge or production integration.**
+DP-041–046/PO-V16–21 capture the additional explicit owner targets; all remain planned.
+PO-ADR-01–14 remain OPEN. No standalone
 commercial release/version/license/support/tenancy/public hosting decision is
 approved: portable self-hosted distribution is binding, commercialization remains
 a consideration subject to OQ-05/07/PO-ADR-11 and separate owner decisions.
+
+| Choice / owner | Recommendation and trade-off; status |
+| --- | --- |
+| Navigation / Product Owner | Task-focused booking, cashier and administration perspectives; no new auth model. Fewer nested settings, complex rules only Advanced. Mockup review decides labels/density; not approved production design. |
+| Private contacts / owner + security | Optional validated email in protected member master data only; explicit purpose/retention and authorized exports. Public member selection has no contacts. Decide visibility, consent and deletion policy before RL-07b. |
+| Credit / accounting + independent financial review | Append-only source-linked ledger, explicit allocations, signed adjustments and once-only provider receipts. Safer audit/migration than a mutable balance column; more reconciliation work. Opening balances, automatic allocation, refund/fee/tax/report policy remain undecided before RL-13. |
+| Event invoices / accounting + owner | Preserve booked originals and append quantity corrections/manual positions; server revision-bound preview. Decide units, negative quantities, discount ordering, tax/cent rounding and post-close corrections before RL-12. The rejected prototype approves no financial semantics. |
+| Links / provider + security + owner | Recommend durable server landing request with immutable exact claims/revisions and short hosted sessions after safety checks. Serialize/reuse sessions; response-loss lookup by persisted unique reference then GET, never blind recreation. Duplicate reference 409 is not generic idempotency; hosted 30 minutes is not 14 days. Verified callback GET plus bounded fallback; unprocessed deactivation is not atomic cancellation. Token/secure ingress/private DSM, eligibility, actual retention/rates and late/excess allocation remain open; no live requests authorized. |
+| Reminders / owner + security | Manual individual/bulk reminders work with automation off; exact recipient/debt/request/link/expiry/history and delivery/payment preview, warnings, explicit bulk confirmation and private failure-isolated delivery. Attach only with configured VERIFIED ENABLED SumUp, otherwise fail closed or explicitly configured no-link mode. Bounded schedules/rules/follow-up, frozen intent/deduplication/cooldown; ambiguous SMTP is intervention, not blind retry. Decide permissions/eligibility, timezone, consent/templates/privacy and resend override before RL-15. |
+| Request validity / owner + provider | Default 14 local days, proposed 1–90-day bounds; per-request immutable expiry unaffected by later settings/reminders. Hosted session lifetime differs; public server landing request/short session is a recommendation. Bounds and sufficient remaining validity for reuse require owner decision. |
+| Reconciliation / security + accounting | Default 60-minute central FastAPI/SQLite scheduler, proposed advanced 5–1440-minute bounds; durable lease, idempotent exact allocations, verified callbacks plus bounded fallback. Define retry/late-follow-up budget and operator escalation before RL-14; no extra distributed infrastructure by default. |
+| Local/remote races / accounting + owner | Exact active claims warn cashier; safe deactivation/reconciliation workflow, no atomic cancellation assumption or blanket club shutdown. UNKNOWN remains financially held; local paid bookings cannot be settled twice. Late/duplicate/excess money held/unapplied, not automatic credit/refund. Accounting correction, chargeback and restoration allocation policy remains open. |
+| Recovery/update / architecture + owner | Reuse EF-08 with independent browser control, all-writer drain, new-root restore and restricted host GUI handoff. Extend evidence for new writers. PO-ADR-01–14 are not silently selected by synthetic buttons. |
+
+Existing implementation evidence resolves the scope: extend served named events,
+retain vanilla PWA and ordinary-booking-only offline writes, separate debt/tally/
+credit/events, and never infer payment from initiation. Remaining choices do not
+block isolated design review; affected production packages need explicit approval.
 
 Later integration/RL-05 and the listed owner-reported Synology baseline supersede
 only matching dated status/defect statements below. Historical entries are not
