@@ -1,126 +1,130 @@
 # Drink-POS engineering contract
 
-## Read first
+## Start with bounded context
 
-Read the current checkpoint at the top of `docs/HANDOFF.md` and `docs/PROCESS.md`
-first. On first inspection of a work package, read the relevant sections of
-`REQUIREMENTS.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `docs/AUDIT.md`,
-`IMPLEMENTATION_PLAN.md`, and `docs/standard-checks.md`. Expand to full files only
-when scope/conflicts require it; do not reload historical receipts or reconstruct
-unchanged context. On resume refresh only state that could have changed. This is
-rehabilitation of an existing application, not permission to rewrite it. Use
-Drink-POS code, tests and requirements as the application baseline; do not import
-another application's architecture or business rules. Historical agent prompts are
-background, not approval to execute every proposed refactoring.
-Also read `docs/product-operability.md`: owner-approved target requirements,
-explicitly planned, with open architecture choices and acceptance gates.
+1. Startup: read this file and `docs/STATUS.md`; inspect Git status.
+2. Planning: relevant sections of `docs/ROADMAP.md`, `docs/REQUIREMENTS.md`,
+   `docs/DECISIONS.md` and `docs/PROCESS.md`.
+3. Implementation: affected specifications, source, tests and interface contracts.
+   Find mandatory financial/security/migration requirements via `docs/README.md`.
+4. History: Git/PR evidence or archives only for a specific question. Historical
+   instructions never renew authorization.
 
-Codex/fresh-environment setup is in `docs/standard-checks.md#fresh-codex-environment`.
-Use the branch/exact delivery SHA in the current handoff PR, not stale historical
-branch instructions. On 2026-12-13 the Product Owner rejected the existing RL-07a
-mockup; a new local design will be separately commissioned later. Current authority
-is functional RL-07b and RL-08/12–15 implementation, delegation, commits/pushes/PR
-preparation and non-publishing CI. PR #17 is merged; PR #16 is closed as superseded.
-RL-07a/comprehensive RL-07b GUI/UX and dedicated RL-09/10 GUIs are deferred; minimal
-functional existing-UI access requires no mockup/design approval. Preserve financial,
-migration, restart and recovery safety. Resolve affected PO-ADRs just in time.
-Do not preserve, extend, commit or launch the rejected prototype.
-No merge/deployment/live payment/mail is authorized. Agent execution
-instructions stay English; product GUI stays German.
+Expand reading only for scope/conflicts; on resume refresh only changed state.
+This is rehabilitation, not permission to rewrite or import another application's
+business rules. Agent instructions are English; product UI remains German.
 
-## Preserve behavior
+## Ownership and delegation
 
-- Follow the served runtime through `app/main.py`, `app/application.py`,
-  `app/routes/registry.py` and `app/legacy_main.py`. Extracted modules are not
-  automatically equivalent to the current handlers.
-- Keep REST paths, request compatibility, import modes (`main` and `app.main`),
-  SQLite migrations, snapshots, immutable audit history, and idempotency intact.
-- Open debt and the current `event_open` tally are different. Named events use
-  separate `event_sessions`/`event_lines`; do not conflate either with payment.
-- Payment totals are server-calculated. Uncertain SumUp results never justify
-  marking debt paid. Do not blindly retry payment-creating network calls.
-- Offline writes remain limited to ordinary member drink bookings. Payments,
-  rounds, corrections, event controls, and admin operations stay online-only.
-- Preserve German UI wording, EUR, decimal-comma display, and CSV encoding.
-- UI changes require a service-worker cache-version review and device checks.
+- Coordinator owns scope, product/architecture decisions, preservation,
+  integration, review and final verification.
+- Delegate only with explicit current user authorization. Prefer
+  `implementer-qwen` for bounded inventory, mechanical changes, routine code,
+  tests and docs; use Sol for difficult diagnosis and high-risk independent review.
+- Give bounded context, explicit ownership, exclusions and acceptance criteria,
+  not whole-repository reading lists. At most one active subagent and one writer
+  per shared file; branches do not remove schema/financial/integration dependencies.
 
-## Safe execution
+## Permissions and repository safety
 
-- Inspect Git status before editing; never discard somebody else's changes.
-- Original handoff branch preserves `250a4e6d3e4180b469d4f2a91623b60f2fd1ed72`;
-  owner merged PR #1 as `052c2bbc54f05f7c7d850feb8ad597a4e4868670`. Do not
-  rewrite that branch or undo the owner merge.
-- Work on separate feature branches from verified `main`; before delivery
-  reconcile current verified main into the active branch, preserving valid work.
-- No deployment, production image publication, production DB access, real
-  payment, or email delivery without separate explicit authorization.
-- Use disposable databases/message/artifact directories. Never run production
-  Compose/update/restore scripts as a verification shortcut.
-- Do not commit `.env`, secrets, runtime messages, databases, invoices, or backups.
-- Do not delegate agents unless the user explicitly requests delegation.
+- Do not request wildcard permissions outside the project unless strictly
+  necessary. Prefer narrow permissions, explicit paths and specific commands.
+- If outside access is unavoidable, explain why and request only the minimum.
+  Never request broad home-directory, drive or unrelated-repository access for
+  convenience. These rules apply to the coordinator and every subagent.
+- Preserve uncommitted/untracked user work, credentials, DBs, backups, unmerged
+  branches and uncertain worktrees. Inspect status before edits.
+- Use a separate branch from verified current `origin/main`; reconcile current
+  verified main before delivery without discarding valid work.
+- No destructive reset, indiscriminate cleanup, forced worktree removal,
+  unreviewed branch deletion, remote branch deletion or history rewriting.
+- Delete only confirmed disposable explicit paths; report uncertain artifacts
+  instead. Never modify global agent configuration.
+- Do not commit secrets, `.env`, runtime messages, DBs, invoices, backups,
+  temporary receipts or generated tools. Use disposable state/outside-Git results.
+- No production DB access, deployment, image publication, real payment or email
+  delivery without separate explicit authorization. Never use production
+  Compose/update/restore scripts as verification shortcuts.
 
-## CI waiting is deterministic
+## Preserve runtime and financial behavior
 
-Waiting is not reasoning: waiting for GitHub CI is mechanical work for the
-deterministic helper, and LLM polling is forbidden. Use one
-`python scripts/wait_for_ci.py` invocation per CI phase (branch/PR run, then
-exact post-merge main), bound to the exact expected commit SHA and the required
-jobs; the result is one final JSON stored outside Git. Defaults, flags, and the
-exit/status contract are in [Standard Checks](docs/standard-checks.md#deterministic-ci-waiting--ef-03).
-Missing, skipped, stale or failed checks are never success, and success is never
-merge permission: review, exact-head guard, protection, and approval gates stay
-unchanged.
+- Follow `app/main.py` → `app/application.py` → `app/routes/registry.py` →
+  `app/legacy_main.py`; extracted modules are not automatically equivalent.
+- Preserve REST/request compatibility, imports `main`/`app.main`, SQLite
+  migrations, snapshots, immutable audit history and idempotency.
+- Open debt, `event_open` tally and named `event_sessions`/`event_lines` are
+  distinct; none is interchangeable with payment or settlement.
+- Totals are server-calculated. Uncertain results never mark debt paid; never
+  blindly retry payment creation or assume cancellation/timeout means failure.
+- Offline writes: ordinary member drink bookings only. Payments, rounds,
+  corrections, event controls and administration remain online-only.
+- Preserve German wording, EUR, decimal comma and CSV encoding. UI changes need
+  service-worker cache-version review and actual device checks.
+- Financial changes require correction/audit, round cancellation, financial
+  history and payment contracts. Migration/recovery changes require migration,
+  release and EF-08 contracts. Never infer unresolved accounting policy.
 
-## Binding product operability (owner approved 2026-11-24)
+## Binding product and safety boundaries
 
-- Ordinary association administrators must install, configure, maintain and recover
-  without SSH/CLI, manual SQLite/YAML/.env operations or developer assistance.
-  Target: Paste Compose → Start → Browser → Guided Setup → Operate. DSM Container
-  Manager is principal; support other Docker-compatible systems. Runbooks supplement,
-  not replace, routine GUI journeys. These are future requirements, not a claim
-  existing deployment/recovery interfaces already meet them.
-- One simple Compose, minimal unavoidable image/port/persistent-volume inputs,
-  one app service by default; justify extra isolation only for safety. No shared
-  default admin PIN, activation on container start, default privileged container
-  or Docker socket. A web app cannot change all host/container settings.
-- GUI settings require typed/versioned persistence and explicit precedence/migration.
+Approved targets: `docs/product-operability.md`; lifecycle/evidence:
+`docs/requirements.json`. Planned is not implemented/accepted because docs or CI
+exist. Open decisions stay open; current scope and priorities live in STATUS/ROADMAP.
+
+- Routine administrators must eventually install/configure/maintain/recover in
+  the browser without developer help, SSH or manual SQLite/YAML/.env operations.
+  DSM Container Manager is principal; other Docker-compatible hosts stay supported.
+  Runbooks supplement, not replace, planned GUI journeys.
+- Prefer one simple Compose/app service. No shared default PIN, activation on
+  start, privileged container or Docker socket. A web app cannot change all host
+  settings; additional isolation needs a safety justification.
+- Settings need typed/versioned persistence, explicit precedence and migration.
   Secrets need approved server-only protection, masking, rotation and independent
-  key/new-hardware recovery; never plaintext API-key settings or stored-secret
-  responses/browser state/JS/logs/CSV/receipts. Existing SMTP/PIN TEXT storage is a
-  migration risk, not an approved secure-secret implementation.
-- Every sensitive payment setting change requires fresh action-bound server-side
-  admin PIN verification, warnings, confirmation and secret-free audit. Session or
-  reused browser PIN alone is insufficient. Serialize against active/unresolved
-  payments; retain original provider identities/reconciliation access on disable.
-- SumUp incomplete/unverified/inactive/unavailable means no normal card/Self-Pay/
-  fee/rounding controls or card-creation calls; backend fails closed/no provider
-  request/fake payment. Cash remains subject to financial holds. Production must
-  reject fake/test providers. Completeness/connectivity is not readiness/payment.
-- Live acceptance tests use separate durable records, not member debt/beverage
-  revenue; explicit live-test approval and fresh PIN required. Verify exact provider
-  success; cancel acknowledgement/local timeout never proves failure. UNKNOWN stays
-  held/intervention; no unsafe replay or automatic refund. Docs approval is not
-  permission to run SumUp/SMTP tests or use credentials.
-- Backup/restore/update GUIs reuse EF-08 and exact release/migration contracts.
-  Drain all writers; restore to isolated new state, preserve old/failed/post-backup
-  financial activity and reconcile before activation. Independent browser recovery
-  must work without the main DB. Readiness is not container replacement permission;
-  updates need a restricted execution boundary, not unrestricted host access.
-- RL-07–RL-11 are planned and separately authorized; resolve PO-ADR gates before
-  implementing recommendations. Preserve RL-01–06/EF-08 evidence and unchanged
-  RL-06 artifacts. CI does not close DSM/mobile/PWA/provider/operator acceptance.
+  key/new-hardware recovery; no plaintext provider settings or stored-secret
+  responses/browser state/JS/logs/CSV/receipts. Legacy SMTP/PIN TEXT is a risk.
+- Sensitive payment settings need fresh action-bound server PIN verification,
+  warnings, confirmation and secret-free audit; serialize against active/unresolved
+  payments. Session/reused browser PIN is insufficient. Retain original provider
+  identities and reconciliation access on disablement.
+- Incomplete/unverified/inactive/unavailable SumUp: no normal card/Self-Pay/
+  fee/rounding controls or card-creation calls; fail closed, no fake payment.
+  Cash remains subject to holds. Production rejects fake/test providers.
+  Completeness/connectivity is not readiness/payment.
+- Live acceptance requires separate approval, fresh PIN and durable isolated
+  records, not member debt/beverage revenue. Require exact provider success;
+  UNKNOWN stays held/intervention. No unsafe replay or automatic refund.
+- Backup/restore/update drain every writer, use isolated new state, preserve
+  old/failed/post-backup activity and reconcile before activation. Independent
+  browser recovery works without the main DB. Readiness is not replacement
+  permission; updates need a restricted execution boundary.
+- Preserve EF-08/RL-01–06 contracts and unchanged RL-06 artifacts. CI cannot close
+  DSM/mobile/PWA/provider/mail/operator acceptance gaps.
 
-## Reviewable increments
+## Verification and integration
 
-Workflow: implement → test → commit → PR → CI → review → conditional merge →
-exact main CI. Details, the failure path, and the durable checkpoint format are
-in `docs/PROCESS.md`.
+- Identify requirement ID and write a failing regression before behavior changes.
+  Keep coherent increments; no speculative layers or repo-wide formatting.
+- Run `python scripts/standard_checks.py` and applicable checks from
+  `docs/standard-checks.md`. Missing tools, skips and warnings are evidence gaps.
+- Update traceability and `docs/STATUS.md`; review relevant full diffs and
+  `git diff --check`. Use `git commit -F`; commit/push only when authorized.
+- Waiting is not reasoning: one `scripts/wait_for_ci.py` operation per phase,
+  exact SHA/mandatory checks and final JSON outside Git. No model-driven polling.
+- Where supported use a 600-second execution timeout and compatible shorter
+  internal budget; otherwise checkpoint. Tool timeout is an evidence gap, not
+  CI failure or reason to duplicate waits/rerun successful workflows.
+- Missing/skipped/stale/failed checks are not success; only deliberately skipped
+  publication is exempt. Honor provider retry instructions and bounded backoff.
+- Merge needs current authorization, required independent review, exact-HEAD CI,
+  normal protection/thread/mergeability gates and no bypass. Reverify exact
+  resulting main CI and stop at the authorized boundary.
 
-- Before a behavior change, identify a requirement ID and write a failing
-  regression test.
-- Keep one work package/small concern per commit; avoid repo-wide formatting or
-  speculative layers.
-- Missing tools, skipped checks, and warnings are evidence gaps, not passes.
-- Update traceability, `docs/PROGRESS.md`, and `docs/HANDOFF.md`; use
-  `git commit -F`, commit/push only when authorized and never merge a PR
-  without approval.
+## Documentation hygiene
+
+- One authority per category; link rather than duplicate. Keep agent rules
+  timeless, concise and context task-oriented.
+- Update current status, not chronological appendices. Temporary prompts, logs
+  and generated artifacts stay out of tracked documentation.
+- Create docs only when existing authorities cannot reasonably hold the content.
+  Archive only independent historical value; otherwise rely on Git/PR history.
+- Keep root to essential entry points, application/configuration and tooling.
+  Check consistency and remove confirmed disposable task artifacts before delivery.

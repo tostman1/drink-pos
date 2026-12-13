@@ -1,25 +1,18 @@
 # Drink-POS requirements — observed baseline and approved product target
 
-## Current interpretation — 2026-12-13
+## Authority and interpretation
 
-Verified main `ee87a97f60f1ffd7aa273661b9e017e064b9bce4` includes merged PR #17.
-PR #16 is closed as superseded, not merged. The latest owner override authorizes
-functional RL-07b and RL-08/12–15 implementation, commits/pushes/PR preparation.
-RL-07a and comprehensive RL-07b GUI/UX are deferred to a dedicated Codex session;
-minimal functional existing-UI access requires no mockup/design approval.
-Dedicated RL-09/10 GUIs are deferred, not their financial/migration/restart/backup
-safety. RL-11 remains future functional operational acceptance without deferred GUI
-prerequisites. No merge, live payment/mail, deployment or publication is authorized.
-DP-026–046 retain their identities and explicit catalog lifecycle status.
-No additional unnamed functionality or commercialization
-policy is inferred. Owner-reported isolated DS224+ initialization/install/startup/
-health/reverse-proxy/access success at `3f9e9d3...` is recorded in HANDOFF; it does
-not close full DP-025 device/recovery acceptance or any planned PO-V gate.
+This document explains observed behavior, approved targets and limitations.
+`requirements.json` is authoritative for stable IDs, lifecycle, source/test
+traceability and acceptance mappings; `product-operability.md` defines detailed
+planned acceptance. `STATUS.md` owns verified integration and evidence gaps;
+`ROADMAP.md` owns priorities/dependencies. None grants standing session authority.
+No unnamed functionality, commercialization or unresolved accounting policy is inferred.
+Human/context changes must remain consistent with the catalog and specification.
 
 ## Owner-approved product operability — planned (2026-11-24)
 
-Inspected main: `7a6aa5dff411c8fb5601b87758a0fc64810aa0c3`, RL-06 integrated
-via PR #11. **Binding:** ordinary association administrators must install, configure,
+**Binding:** ordinary association administrators must install, configure,
 maintain and recover without SSH/CLI, manual SQLite/YAML/.env work or developer
 assistance. Target: one simple Compose in Synology Container Manager, start, browser,
 guided setup and GUI operation; support other Docker-compatible self-hosting.
@@ -30,10 +23,10 @@ demonstrates a need. Existing RL-06 CLI test delivery is valid and unchanged, no
 the final user experience.
 
 Measurable acceptance is specified in
-[`docs/product-operability.md`](docs/product-operability.md). These functional and
+[`product-operability.md`](product-operability.md). These functional and
 nonfunctional requirements are **approved targets with explicit catalog lifecycle**; no
-real-device/provider acceptance is claimed. Functional implementation is authorized
-within the override above; live operations and final acceptance remain separate.
+real-device/provider acceptance is claimed. Implementation requires current scope
+authorization; live operations and final acceptance remain separate.
 
 | ID | Target requirement | Acceptance / package |
 | --- | --- | --- |
@@ -61,10 +54,12 @@ within the override above; live operations and final acceptance remain separate.
 
 All PO-V checks are pending, not existing test methods. Catalog schema v1 preserves
 DP-001–025 in `requirements`; DP-026–046 use an explicit `planned_requirements`
-partition with pending verification, no fictitious tests. The existing 25-ID CI gate
-does not inspect that partition; supplemental documentation audit is required now,
-combined lifecycle validator/test evolution is an explicit RL-07b prerequisite
-before promotion. Future design evidence does not complete any product PO-V gate;
+partition with pending acceptance, no fictitious tests. The schema-v1 CI checker
+validates both partitions, planned lifecycle, source/test/acceptance/package mappings
+and promotion consistency while preserving the 25-ID baseline. Supplemental review
+still checks specification/dependency consistency. DP-033 has partial regression
+evidence for production fake-provider rejection; full PO-V08 remains pending.
+Future design evidence does not complete any product PO-V gate;
 the rejected mockup supplies no current acceptance evidence.
 
 Preserve server-calculated totals, immutable snapshots/audit/idempotency, exact round
@@ -86,7 +81,7 @@ acceptance. Hardware/HTTPS/PWA/offsite acceptance remains pending.
 This catalog reconstructs the application at verified main `fb08128`, plus the
 PR #1 at `250a4e6`, now owner-merged into main `052c2bb`. It is not an imported product spec or a
 claim that stakeholders approved every legacy behavior. Stable IDs and test/manual
-references live in [`docs/requirements.json`](docs/requirements.json). `observed-main`
+references live in [`requirements.json`](requirements.json). `observed-main`
 means implemented behavior with cited evidence, not complete end-to-end coverage.
 `handoff-integrated` means preserved handoff behavior now included in main.
 `engineering` means owner-requested
@@ -153,7 +148,7 @@ DP-014 now includes persistent all-table SQLite snapshots, integrity/FK checks,
 checksummed atomic bundles, explicitly opted-in conservative retention and verified
 new-target-only restore. DP-013 CSV contents/encoding are preserved; CSV now lives
 inside the bundle as `export.csv`. Legacy CSV is partial recovery, not an all-table
-backup. See [recovery contract/runbook](docs/recovery.md). This approval excludes
+backup. See [recovery contract/runbook](recovery.md). This approval excludes
 invoice/SMTP redesign, production operations, publication and deployment.
 PR #3 security correction: POSIX restored DBs are 0600 from creation through
 publication; new restore-directory components are 0700, existing directories are
@@ -167,7 +162,7 @@ DP-014/010/011 now include explicitly writer-quiesced application-state bundles
 compatibility, no-clobber isolated restore with bounded event-path relocation,
 one-shot JSON CLI/age status and generic offline container examples. Full SQLite
 settings can include secrets; environment secrets and external/provider/client
-state remain excluded. See [application recovery](docs/application-recovery.md).
+state remain excluded. See [application recovery](application-recovery.md).
 No runtime handler/migration/payment/mail behavior, existing schedule, deployed
 configuration or production digest changed. MV-06 operational/offsite acceptance
 remains partially pending, not implied by automated rehearsal.
@@ -180,7 +175,7 @@ monitoring, and complete disposable installation-loss/rebuild with measured synt
 RPO/RTO. No crypto implementation, provider dependency, retention, handler/payment/
 mail redesign or production adoption. Real encrypted storage/escrow/ACL/offsite/
 immutable/operational acceptance remains MV-06; synthetic evidence is not a SLA.
-See [disaster recovery](docs/disaster-recovery.md).
+See [disaster recovery](disaster-recovery.md).
 
 ## Approved RL-01 release-safety foundation (2026-11-23)
 
@@ -189,8 +184,8 @@ read-only preflight, non-success unknown/intervention/unsafe JSON results and
 synthetic migration/full-state/API/recovery characterization. No app startup for
 inspection, no fictitious schema ledger/published digest, no default deployment/UI/
 REST/financial/payment/invoice/migration changes. Only rehearsal readiness is
-reported. See [release safety](docs/release-safety.md) and
-[ready gate/baseline inventory](docs/rl-01-contract.md). Versioned migrations and
+reported. See [release safety](release-safety.md) and
+[ready gate/baseline inventory](rl-01-contract.md). Versioned migrations and
 pre-write startup gating require separately approved RL-02; MV-06 remains partial.
 
 ## Approved RL-02 bounded migration safety (2026-11-23)
@@ -200,7 +195,7 @@ legacy behavior remains unchanged. Strict mode supports explicitly permitted fre
 transactional initialization and metadata-only exact-current adoption, verified v1
 repeat, future/unknown/inconsistent rejection and isolated recovery evidence. It
 does not import arbitrary historical/prototype state or rewrite historical costs.
-OQ-06 financial policy remains unresolved. See [migration safety](docs/migration-safety.md).
+OQ-06 financial policy remains unresolved. See [migration safety](migration-safety.md).
 
 ## RL-03 decision evidence (2026-11-23; no financial-policy approval)
 
@@ -208,8 +203,8 @@ Existing DP-002 snapshot and DP-004 signed audit statements have characterized
 exceptions: startup/admin product edits rewrite zero costs/profit; round normalization
 also rewrites nonzero history; member/admin negative corrections lack signed item
 details. DP-024 preserves metadata-adoption/startup state, not all later API writes.
-See [decision/write-impact matrix](docs/financial-history-policy.md) and
-[source-only adoption inventory](docs/legacy-adoption-inventory.md). No new accounting
+See [decision/write-impact matrix](financial-history-policy.md) and
+[source-only adoption inventory](legacy-adoption-inventory.md). No new accounting
 requirement or supported migration is inferred; OQ-06 remains open.
 
 ## Approved RL-04 scoped financial integrity (2026-11-24)
@@ -225,7 +220,7 @@ Paid reporting reads stored profit including zero rather than a truthiness or
 unconditional derived replacement; consumption/OPEN/round operational formulas
 and population filters remain distinct. DP-004 has a retained FH-04 exception:
 negative debt corrections create T-only audit, not signed item details; lifecycle
-and follow-up gates in `docs/correction-audit-contract.md`. FH-05/OQ-06 historical
+and follow-up gates in `correction-audit-contract.md`. FH-05/OQ-06 historical
 correction/inference/adoption/accounting decisions remain open. Prior RL-03 text
 records the former baseline, superseded only by this scoped authorization.
 
@@ -254,6 +249,6 @@ pending measurable acceptance, not runtime completion or implementation authorit
 **Confirmed behavior** has served-code/test evidence; it may still be a risk, not
 the ideal rule. Historical **inferred requirements** were not fresh stakeholder
 sign-off; operator usability is now explicitly approved above. **Other proposed
-improvements** stay in IMPLEMENTATION_PLAN.md, not runtime authorization.
+improvements** stay in ROADMAP.md, not runtime authorization.
 **Unresolved decisions** live in DECISIONS.md.
 Stable DP IDs and exact evidence stay in the catalog, not parallel duplicated lists.

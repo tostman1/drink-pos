@@ -1,25 +1,11 @@
 # Product operability specification — owner-approved target
 
-2026-12-13 current baseline: verified main `ee87a97f60f1ffd7aa273661b9e017e064b9bce4`;
-PR #17 merged, PR #16 closed as superseded.
-On 2026-12-13 the owner rejected the RL-07a mockup; the old prototype is
-discarded, and a replacement design will be separately commissioned later.
-Current authority is functional RL-07b and RL-08/12–15 implementation, delegation,
-commits/pushes/PR preparation and non-publishing CI. RL-07a/comprehensive RL-07b GUI/UX
-are deferred; minimal existing-UI access requires no mockup/design prerequisite.
-Dedicated RL-09/10 GUIs are deferred, not financial/migration/restart/recovery safety.
-RL-11 remains future functional acceptance without deferred GUI prerequisites.
-No merge, deployment, publication, live payment or email is authorized.
-Resolve only affected architectural decisions just in time. Current evidence is in HANDOFF. Owner-reported listed DS224+
-baseline steps succeeded at `3f9e9d3...`; this does not establish GUI-only
-operability or close any PO-V gate. Product Experience & Functional Completion
-gates are in IMPLEMENTATION_PLAN. Targets/architecture choices below remain
-respectively explicitly lifecycle-tracked / OPEN unless resolved for an increment.
-
-Approved product requirements, 2026-11-24; **planned, not implemented**. Inspected
-baseline: `7a6aa5dff411c8fb5601b87758a0fc64810aa0c3` (RL-06 integrated through
-PR #11). This dated inspection is historical; the current functional override above
-supersedes documentation-only authorization without authorizing live operations.
+Owner-approved targets with explicit catalog lifecycle; acceptance remains pending.
+Current implementation/evidence and session boundaries are in [STATUS](STATUS.md);
+priorities, deferred comprehensive design/operational GUIs and package gates are in
+[ROADMAP](ROADMAP.md). Deferral does not waive technical financial/recovery safety.
+The rejected mockup supplies no acceptance evidence. Resolve affected choices just
+in time; open recommendations are not selected architecture or authorization.
 
 ## Authority and reading map
 
@@ -32,10 +18,10 @@ states and actionable messages; preserve EUR and decimal-comma presentation.
 
 This is the focused acceptance specification for DP-026–DP-046. The authoritative
 catalog is [requirements.json](requirements.json); context is
-[REQUIREMENTS.md](../REQUIREMENTS.md), architecture boundaries are
-[ARCHITECTURE.md](../ARCHITECTURE.md), binding decisions and **unapproved options**
-are in [DECISIONS.md](../DECISIONS.md), sequencing/gates in
-[IMPLEMENTATION_PLAN.md](../IMPLEMENTATION_PLAN.md). A requirement approval is not
+[REQUIREMENTS.md](REQUIREMENTS.md), architecture boundaries are
+[ARCHITECTURE.md](ARCHITECTURE.md), binding decisions and **unapproved options**
+are in [DECISIONS.md](DECISIONS.md), sequencing/gates in
+[ROADMAP.md](ROADMAP.md). A requirement approval is not
 approval of a recommended technical solution or permission to implement/deploy it.
 
 ## Inspected implementation versus target
@@ -53,7 +39,7 @@ app/legacy_main.py`; independent prototype routers/services are not substitutes.
 | SumUp configuration | `sumup_payment_settings` / `sumup_config_from_settings` read all nine payment values from ENV. Admin page states ENV configuration and offers status, not editable provider settings. | Dedicated secure GUI with draft/verification/activation and configuration identities. |
 | Reader APIs | PIN-protected `/api/admin/sumup/readers`, `/api/admin/sumup/pair-reader`, `/api/admin/sumup/status`; service supports list/pair/status/checkout/terminate/transaction polling. Pair response does not persist selected reader. | GUI discovery/pairing, independent diagnostics and safe reader replacement. Existing status route returns provider data, not a complete readiness assessment. |
 | Gating | `require_self_payment_available` rejects disabled/incomplete creation; public config separates enabled/configured/available. Normal-list member panel uses enabled, cashier buttons can remain visible disabled; kassa rounding controls depend on amount/selection. Admin labels completeness as “SumUp bereit”. | Complete UI/backend activation gating; completeness must never mean terminal readiness. |
-| Fake provider | `test_card_payment_mode` supports test/dev modes and an explicit allow-test flag; the flag can select a test provider even with production APP_ENV. | Production must reject test/mock/demo regardless of that flag. This is a source-observed gap, not an authorized fix here. |
+| Fake provider | `test_card_payment_mode` rejects fake/test providers in production even with the allow-test flag; served regression evidence is recorded for partial DP-033. | Preserve this fail-closed guard. Full activation/UI/backend gating and PO-V08 acceptance remain pending. |
 | Payment records | `self_payment_sessions` stores durable client ID, amount/currency/revision/provider reference, status and raw results. Once-only creation by client ID and settlement transaction exist; known mismatches leave debt open. | Immutable configuration/merchant/reader binding, stricter exact success evidence and isolated acceptance records; no claim the current session model meets these new requirements. |
 | Uncertainty | Existing statuses include CREATED/SENT_TO_READER/PENDING/PAID/FAILED/CANCELLED/TIMEOUT/UNKNOWN/EXPIRED. Local cancel is recorded before terminate acknowledgement; late success can still settle. Poll deadline returns TIMEOUT; old active states expire locally. | Cancellation/expiry/deadline cannot establish a definitive provider failure; unresolved identities and holds survive until reconciliation. Missing amount/currency fallback in current success handling is not the future exact-evidence contract. |
 | Backup/recovery | EF-08a SQLite/CSV bundles and EF-08b whole DB/events/messages/config bundles; EF-08c external-age encrypted replicas and independent verification; all standalone tools. Admin CSV exports are not a whole-application restore GUI. | Orchestrated GUI over these contracts, independent DB-unavailable recovery and protected secret/key recovery. Age is currently external, not embedded in image. |

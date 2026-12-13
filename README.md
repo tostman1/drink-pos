@@ -30,12 +30,10 @@ Pull-/Recreate-/Prune-Updater erfüllen die geplanten Sicherheitsgates nicht:
 ## Engineering foundation / Entwicklung
 
 **Codex / agent entry:** [`AGENTS.md`](AGENTS.md), then the current checkpoint in
-[`docs/HANDOFF.md`](docs/HANDOFF.md). Candidate: `docs/codex-handoff`; exact SHA/PR/
-final CI in its delivery receipt. Main verified 2026-11-25:
-`613ff7195428063e875b9b5d301273c1b4613407`; PR #14 merged, PR #12 open/conflicting,
-reconciliation not yet merged. [Fresh environment](docs/standard-checks.md#fresh-codex-environment).
+[`docs/STATUS.md`](docs/STATUS.md); exact delivery SHA/PR and final CI live in the
+PR receipt. [Fresh environment](docs/standard-checks.md#fresh-codex-environment).
 Product Experience & Functional Completion / RL-07 and interactive mockup/design
-gates in IMPLEMENTATION_PLAN are not implementation authority.
+gates in `docs/ROADMAP.md` are not implementation authority.
 
 **Produktziel, noch nicht umgesetzt:** GUI-first Installation/Administration ohne
 SSH/CLI/manuelle DB-/ENV-Arbeit: [`docs/product-operability.md`](docs/product-operability.md),
@@ -43,20 +41,19 @@ DP-026–040. Betriebsanleitungen unten beschreiben den Bestand, nicht eine bere
 erfüllte Abnahme oder Genehmigung für produktive Eingriffe. Gemeldeter isolierter
 DS224+-Test bei `3f9e9d3...`: Initialisierung/Installation/Start/Health/Reverse-Proxy/
 Zugriff erfolgreich; SYN-001 und weitere Geräte/PWA/Betriebsabnahmen offen. Exakte
-Identitäten im aktuellen HANDOFF, NAS bleibt unverändert.
+Identitäten in `docs/STATUS.md`, NAS bleibt unverändert.
 
 Isolierte **Testinstallation** auf Synology DS224+ (kein `stable`/Produktionsupdate):
 [`docs/synology-test-deployment.md`](docs/synology-test-deployment.md),
 `compose.synology.test.yaml`, `.env.test.example`. Exaktes AMD64-Testimage als
 nicht veröffentlichtes Actions-Artefakt; reale NAS-/Geräteabnahme bleibt separat.
 
-Start with [`AGENTS.md`](AGENTS.md), [`docs/PROCESS.md`](docs/PROCESS.md),
-[`docs/PROGRESS.md`](docs/PROGRESS.md), and [`docs/HANDOFF.md`](docs/HANDOFF.md).
-Reconstructed Drink-POS requirements and actual runtime seams are documented in
-[`REQUIREMENTS.md`](REQUIREMENTS.md) and
-[`ARCHITECTURE.md`](ARCHITECTURE.md); reviewable increments are in
-[`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), decisions in
-[`DECISIONS.md`](DECISIONS.md), findings in [`docs/AUDIT.md`](docs/AUDIT.md).
+Start with [`AGENTS.md`](AGENTS.md), [`docs/STATUS.md`](docs/STATUS.md) and
+[`docs/PROCESS.md`](docs/PROCESS.md). Reconstructed Drink-POS requirements and actual
+runtime seams are documented in [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) and
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); work packages are in
+[`docs/ROADMAP.md`](docs/ROADMAP.md), decisions in
+[`docs/DECISIONS.md`](docs/DECISIONS.md), findings in [`docs/AUDIT.md`](docs/AUDIT.md).
 
 Install `requirements-dev.txt` in an isolated Python 3.12/3.13 environment and
 make Node 24 available, then run from repository root:
@@ -397,7 +394,7 @@ genutzt werden kann. Kurzmanuals:
 
 - [`docs/mcp.md`](docs/mcp.md): menschliche Kurzfassung fuer MCP/Agent-Zugriff
 - [`docs/ai-agent-manual.md`](docs/ai-agent-manual.md): Bedienregeln fuer KI-Agenten
-- [`docs/todos.md`](docs/todos.md): offene Roadmap-Punkte wie iPad-Landscape
+- [`docs/BACKLOG.md`](docs/BACKLOG.md): offene Roadmap-Punkte wie iPad-Landscape
 
 ## Konfiguration
 

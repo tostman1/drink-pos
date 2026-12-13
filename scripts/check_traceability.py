@@ -89,7 +89,7 @@ def validate_planned_requirements(
     """
     ids: set[str] = set()
     verifications: set[str] = set()
-    plan = local_path(root, "IMPLEMENTATION_PLAN.md").read_text(encoding="utf-8")
+    plan = local_path(root, "docs/ROADMAP.md").read_text(encoding="utf-8")
     packages = set(re.findall(r"\bRL-\d{2}[ab]?\b", plan))
     for requirement in planned:
         identity = requirement.get("id", "?")

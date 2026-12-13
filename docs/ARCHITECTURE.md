@@ -1,23 +1,14 @@
 # Drink POS Architecture — observed baseline
 
-Current inspection (2026-12-13): verified main
-`ee87a97f60f1ffd7aa273661b9e017e064b9bce4`, merged documentation PR #17.
-Functional RL-07b and RL-08/12–15 are authorized. Retain the served stack and existing
-operational mechanisms. Dated descriptions below retain source history; RL-04/05 supersede their
-old rewrite/T-only/no-v2 descriptions only within approved scope. Product GUI
-rehabilitation keeps the vanilla PWA/runtime baseline. Minimal functional UI access
-requires no mockup/design review; comprehensive GUI/UX and RL-07a are deferred.
-Dedicated RL-09/10 GUIs are deferred, not migration, backup, restart, financial or
-restored-state safety. Resolve only affected PO-ADRs just in time; no new framework,
-ORM, auth/key layout or maintenance executor is implicitly selected.
-
-The Product Owner rejected the previous prototype on 2026-12-13. It is not part of
-this functional candidate and will not be preserved or launched; the original
-PR #16 branch remains historical evidence without rewriting/deleting it. RL-07a is
-a future local design/review phase, not production software delivery. Approved design
-decisions belong in durable documentation; disposable design iterations do not require
-production CI solely for mockup changes. Production service-worker assets are unchanged.
-DP-041–046 retain explicit catalog status; actual device/PWA acceptance remains RL-11.
+Actual runtime and explicitly planned recommendations are distinguished below.
+Current integration/evidence is in `STATUS.md`; package dependencies and owner
+priorities are in `ROADMAP.md`; approved/open decisions are in `DECISIONS.md`.
+Retain the served vanilla PWA stack and operational mechanisms. No framework, ORM,
+auth/key layout, accounting policy or maintenance executor is implicitly selected.
+Comprehensive design and dedicated operational GUIs may be deferred without deferring
+migration, backup, restart, financial or restored-state safety. Resolve affected
+PO-ADRs just in time. Historical source observations are superseded only within
+the explicitly implemented RL-04/05 scope, not by speculative recommendations.
 
 ### Functional ownership and shared contracts
 
@@ -28,7 +19,7 @@ Track A owns member contacts/settings/payments/ledger/requests/reminders; Track 
 named-event adjustments and event-specific routes after accounting decisions.
 Shared legacy handlers, migrations, admin UI, worker and requirements have one writer
 at a time. Branches/worktrees and disposable databases are isolated before concurrency.
-Initial lifecycle validation is a serial shared prerequisite. External network calls
+Planned lifecycle validation is implemented; preserve its promotion gates. External network calls
 never span SQLite write transactions. Existing EF-08 exact recovery contracts remain.
 
 ### Payment requests and reminders — planned architecture recommendation
@@ -69,9 +60,8 @@ RL-14/RL-13; docs approval does not authorize migrations or production implement
 
 ## Approved target boundaries — planned, not implemented (2026-11-24)
 
-Inspected main `7a6aa5dff411c8fb5601b87758a0fc64810aa0c3`; RL-06 integrated.
 The GUI-only administrator journey is binding in
-[`docs/product-operability.md`](docs/product-operability.md) (DP-026–040). This
+[`product-operability.md`](product-operability.md) (DP-026–040). This
 section defines required boundaries, **not a selected implementation**. Existing
 runtime/Compose/migrations/recovery tools are unchanged; dated RL descriptions
 below retain history, with RL-04/05 scoped supersessions, not present defect claims.
@@ -204,7 +194,7 @@ cents. No storage-format migration is authorized here. Backups use SQLite online
 snapshot plus unchanged legacy CSV sections in a checksummed atomic bundle.
 Full snapshots retain all tables/schema/sequence state. Restore verifies SQLite
 integrity/FKs and publishes only to a new target using an atomic no-clobber link;
-it never runs migrations or connects to payments/mail. See `docs/recovery.md`.
+it never runs migrations or connects to payments/mail. See `recovery.md`.
 
 Named-event close writes required CSV, then optional PDF, then optional SMTP and
 finally closes DB state. Files/mail and SQLite are not one distributed transaction:
@@ -218,7 +208,7 @@ It preserves full SQLite plus exact events/messages and explicit non-secret conf
 with versioned manifest/completion marker and no-replace publication. Isolated
 restore adjusts only mutable event file locations and verifies all remaining
 logical state unchanged. Provider/mail/client queues and independent secrets/code
-escrow stay outside local recovery; see `docs/application-recovery.md`.
+escrow stay outside local recovery; see `application-recovery.md`.
 
 EF-08c optional `independent_recovery.py` encrypts standard tar copies using trusted
 external age and only the public recipient, atomically publishing a v2 envelope
@@ -230,7 +220,7 @@ its format or runtime. Explicit journals complement status without financial dat
 independent encrypted-copy recovery and gated network-disabled startup. No crypto
 implementation, storage-provider API, mandatory scheduler or retention. External
 key/image escrow, geography/immutability/storage/ACL/operator acceptance remain
-separate; see `docs/disaster-recovery.md`.
+separate; see `disaster-recovery.md`.
 
 RL-01 standalone `release_identity.py` / `upgrade_preflight.py` inspect explicit
 identities plus attested isolated EF-08b snapshots, without importing runtime or
@@ -241,7 +231,7 @@ startup/ASGI only on owned synthetic copies and restores pre-upgrade state elsew
 No startup gate/versioned ledger/default updater change is introduced. Current
 startup can persist early DDL/WAL/files before late DML rollback and repeatedly
 alter zero purchase snapshots/profits; arbitrary upgrades/downgrades are unproven.
-See `docs/release-safety.md`, `docs/rl-01-contract.md` and proposed RL-02.
+See `release-safety.md`, `rl-01-contract.md` and proposed RL-02.
 
 ## Migration Strategy
 
@@ -272,11 +262,11 @@ only absent/None; operational consumption/OPEN/round formulas stay distinct. Act
 negative correction audit remains T-only, characterized in correction-audit-contract.
 No ORM/replacement service/UI/REST/storage/deployment redesign; OQ-06 stays open.
 
-RL-03 evidence (no runtime change): `docs/financial-history-policy.md` inventories
+RL-03 evidence (no runtime change): `financial-history-policy.md` inventories
 the historical-write exceptions. Legacy startup and the served admin item-update
 API mutate cost/profit snapshots; RL-02 metadata-only adoption/repeat protects
 startup state, not later API writes. RE/named-event costs are not backfilled; report
-formulas can differ from recorded profit. `docs/legacy-adoption-inventory.md`
+formulas can differ from recorded profit. `legacy-adoption-inventory.md`
 distinguishes source-derived fresh/ALTER schema fingerprints from authenticated
 installation/release evidence. No new financial policy or adoption path approved.
 
@@ -288,7 +278,7 @@ atomically under BEGIN IMMEDIATE and exclusive migration lock; existing v1 repea
 does not run financial/default normalizations. Strict mode keeps DELETE journal,
 rejects WAL/recovery/unknown/future/inconsistent state and requires explicit fresh/
 adoption permissions. No historical-release migration framework or approved zero-cost
-interpretation. See `docs/migration-safety.md`; prior RL-01 historical descriptions
+interpretation. See `migration-safety.md`; prior RL-01 historical descriptions
 above describe its baseline, not this optional implementation. Preflight now verifies
 ledger evidence when present, retaining all isolated-bundle/security boundaries.
 
@@ -298,7 +288,7 @@ makes them testable without an ASGI app.
 
 This avoids changing all production handler bodies at once while still ensuring
 the served ASGI app is assembled through modular routers. Retiring individual
-legacy handler bodies remains a lower-risk follow-up in `docs/todos.md`.
+legacy handler bodies remains a lower-risk follow-up in `BACKLOG.md`.
 
 ## Compatibility Rules
 
@@ -336,13 +326,13 @@ and changing financial behavior without parity tests is high risk. Tradeoff:
 duplication/globals/large handlers remain temporarily. Revisit one seam at a time
 through EF-04 after characterization and owner review, not a blanket rewrite.
 This decision is also indexed in DECISIONS.md; future candidates and dependencies
-are in IMPLEMENTATION_PLAN.md, not an instruction to replace current handlers.
+are in ROADMAP.md, not an instruction to replace current handlers.
 
 ## Verification and risks
 
 Existing unittests primarily invoke handlers directly. Foundation HTTP tests also
 exercise the actual assembled ASGI app/startup/auth/serialization. Neither is real
-tablet, PWA-upgrade, SMTP or terminal proof. See `docs/standard-checks.md` and
+tablet, PWA-upgrade, SMTP or terminal proof. See `standard-checks.md` and
 requirements DP-001..DP-020. Remaining risks include module/global state, lifecycle
 deprecation, prototype divergence, frontend inline coupling, REAL-money storage,
 non-atomic file/mail side effects and private-network auth limitations.

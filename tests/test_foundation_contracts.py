@@ -75,22 +75,37 @@ class FoundationContractTests(unittest.TestCase):
     def test_authoritative_documents_exist_without_duplicate_old_paths(self):
         for filename in (
             "AGENTS.md",
-            "REQUIREMENTS.md",
-            "ARCHITECTURE.md",
-            "IMPLEMENTATION_PLAN.md",
-            "DECISIONS.md",
+            "docs/REQUIREMENTS.md",
+            "docs/ARCHITECTURE.md",
+            "docs/DECISIONS.md",
+            "docs/ROADMAP.md",
+            "docs/STATUS.md",
             "docs/PROCESS.md",
-            "docs/PROGRESS.md",
-            "docs/HANDOFF.md",
             "docs/AUDIT.md",
+            "docs/README.md",
+            "docs/BACKLOG.md",
         ):
             self.assertTrue((ROOT / filename).is_file(), filename)
-        for filename in (
+        # Exact directory-entry names (case-sensitive, portable across filesystems).
+        root_names = {path.name for path in ROOT.iterdir()}
+        docs_names = {path.name for path in (ROOT / "docs").iterdir()}
+        for name in (
+            "REQUIREMENTS.md",
+            "ARCHITECTURE.md",
+            "DECISIONS.md",
+            "IMPLEMENTATION_PLAN.md",
             "PROCESS.md",
             "PROGRESS.md",
             "HANDOFF.md",
-            "docs/architecture.md",
-            "docs/requirements.md",
-            "docs/work-packages.md",
         ):
-            self.assertFalse((ROOT / filename).exists(), filename)
+            self.assertNotIn(name, root_names, name)
+        for name in (
+            "requirements.md",
+            "architecture.md",
+            "work-packages.md",
+            "HANDOFF.md",
+            "PROGRESS.md",
+            "todos.md",
+            "future-todos.md",
+        ):
+            self.assertNotIn(name, docs_names, name)
