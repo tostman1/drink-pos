@@ -7,7 +7,8 @@ work packages and dependencies are in `ROADMAP.md`. The old mockup is rejected;
 new comprehensive design will be separately commissioned. Functional RL-07b need
 not await that design. Dedicated RL-09/10 GUIs are deferred, not their safety
 guarantees. DP-041–046/PO-V16–21 capture explicit owner targets, not acceptance.
-PO-ADR-01–14 remain OPEN. No standalone
+PO-ADRs retain unresolved portions; bounded approvals below govern their affected
+functional slices. No standalone
 commercial release/version/license/support/tenancy/public hosting decision is
 approved: portable self-hosted distribution is binding, commercialization remains
 a consideration subject to OQ-05/07/PO-ADR-11 and separate owner decisions.
@@ -16,12 +17,12 @@ a consideration subject to OQ-05/07/PO-ADR-11 and separate owner decisions.
 | --- | --- |
 | Navigation / Product Owner | Task-focused booking, cashier and administration perspectives; no new auth model. Fewer nested settings, complex rules only Advanced. Mockup review decides labels/density; not approved production design. |
 | Private contacts / owner + security | Bounded DP-042 policy approved 2026-12-13 below. Wider retention, consent and reminder use remain open; no contact export approved. |
-| Credit / accounting + independent financial review | Append-only source-linked ledger, explicit allocations, signed adjustments and once-only provider receipts. Safer audit/migration than a mutable balance column; more reconciliation work. Opening balances, automatic allocation, refund/fee/tax/report policy remain undecided before RL-13. |
+| Credit / accounting + independent financial review | Approved zero-opening append-only ledger and explicit allocations below. No automatic debt netting/refund/cash-out. Independently verified opening migration, fee/tax/report and detailed allocation eligibility remain separately gated. |
 | Event invoices / accounting + owner | Bounded DP-046 rules approved 2026-12-13 below; validate against financial contracts. Post-close cancellation/refund/credit-note policy remains unapproved. The rejected prototype approves no financial semantics. |
 | Links / provider + security + owner | Recommend durable server landing request with immutable exact claims/revisions and short hosted sessions after safety checks. Serialize/reuse sessions; response-loss lookup by persisted unique reference then GET, never blind recreation. Duplicate reference 409 is not generic idempotency; hosted 30 minutes is not 14 days. Verified callback GET plus bounded fallback; unprocessed deactivation is not atomic cancellation. Token/secure ingress/private DSM, eligibility, actual retention/rates and late/excess allocation remain open; no live requests authorized. |
 | Reminders / owner + security | Manual individual/bulk reminders work with automation off; exact recipient/debt/request/link/expiry/history and delivery/payment preview, warnings, explicit bulk confirmation and private failure-isolated delivery. Attach only with configured VERIFIED ENABLED SumUp, otherwise fail closed or explicitly configured no-link mode. Bounded schedules/rules/follow-up, frozen intent/deduplication/cooldown; ambiguous SMTP is intervention, not blind retry. Decide permissions/eligibility, timezone, consent/templates/privacy and resend override before RL-15. |
-| Request validity / owner + provider | Default 14 local days, proposed 1–90-day bounds; per-request immutable expiry unaffected by later settings/reminders. Hosted session lifetime differs; public server landing request/short session is a recommendation. Bounds and sufficient remaining validity for reuse require owner decision. |
-| Reconciliation / security + accounting | Default 60-minute central FastAPI/SQLite scheduler, proposed advanced 5–1440-minute bounds; durable lease, idempotent exact allocations, verified callbacks plus bounded fallback. Define retry/late-follow-up budget and operator escalation before RL-14; no extra distributed infrastructure by default. |
+| Request validity / owner + provider | Approved default 14 local days and 1–90-day bounds; per-request immutable expiry unaffected by later settings/reminders. Hosted session lifetime differs; public server landing request/short session remains a recommendation. Provider capabilities and safe reuse eligibility require verification. |
+| Reconciliation / security + accounting | Approved default 60-minute central durable scheduler and advanced 5–1440-minute bounds, subject to verified provider limits. Durable lease, idempotent exact allocations and bounded backoff; detailed retry/late-follow-up budget and operator escalation remain gated. No extra distributed infrastructure by default. |
 | Local/remote races / accounting + owner | Exact active claims warn cashier; safe deactivation/reconciliation workflow, no atomic cancellation assumption or blanket club shutdown. UNKNOWN remains financially held; local paid bookings cannot be settled twice. Late/duplicate/excess money held/unapplied, not automatic credit/refund. Accounting correction, chargeback and restoration allocation policy remains open. |
 | Recovery/update / architecture + owner | Reuse EF-08 with independent browser control, all-writer drain, new-root restore and restricted host GUI handoff. Extend evidence for new writers. PO-ADR-01–14 are not silently selected by synthetic buttons. |
 
@@ -34,6 +35,40 @@ Completed package state belongs in STATUS, not decision authority. Historical
 decision rationale does not instruct agents to reproduce defects or repeat work.
 
 ## Bounded functional decisions — owner approved 2026-12-13
+
+### Extended autonomous functional scope
+
+- Continue coherent RL-07b/08/13/14/15 and RL-12 increments through independent
+  exact-HEAD review, required CI, conditional merge and resulting main CI. A blocked
+  slice does not block unaffected authorized work. No production/provider-credential
+  access, live charge, real email, publication or dedicated recovery/update GUI.
+- RL-08: acceptance tests use EUR 1.00 synthetically only. Evidence binds exact
+  configuration, merchant, reader and provider identity; material changes invalidate
+  affected evidence. Initial activation evidence is at most 90 days old. Age alone
+  does not interrupt existing active operations; availability, UNKNOWN holds and
+  configuration integrity independently apply. Connectivity never proves readiness.
+- RL-13: append-only ledger, zero opening credit without independently verified
+  authorized migration; no historical inference or automatic debt netting. Nonnegative
+  credit, explicit authorized settlement, reason/audit for adjustments, compensating
+  corrections, transactional conservation/concurrency/idempotency; no automatic refund
+  or cash-out. Consumption/debt/payment/credit/refund/adjustment remain distinct.
+- RL-14: local request validity defaults 14 days (1–90); central durable reconciliation
+  defaults 60 minutes (5–1440, subject to verified provider limits). Preserve exact
+  claims/identities; prevent overlap/duplicate settlement and safely reuse equivalent
+  requests. Local expiry/invalidation/cancellation never proves provider failure.
+  Preserve late reconciliation; unallocatable funds require durable intervention,
+  not automatic credit/refund. Self-top-up only once after exact verified success and
+  approved allocation. Verify official capabilities; unsupported ones remain explicit.
+- RL-15: automation off by default; manual individual/bulk available with explicit
+  bulk preview/confirmation, private failure-isolated recipients, durable history,
+  deduplication/cooldowns. Links only when verified/enabled; explicit no-link mode.
+  Advanced bounded AND/OR rules and resource-limited matching, no code/SQL/eval or
+  unbounded regex; readable descriptions. Synthetic delivery only, no consent inference;
+  unresolved legal/consent/retention remains open.
+- RL-12: continue the approved rules below beyond rounding, including immutable
+  originals/artifacts, revision-bound server preview, transactional idempotent close
+  and separate auditable post-close correction foundations without refund/credit-note
+  policy. Ambiguous tax blocks only affected accounting, not independent work.
 
 ### DP-042 private member contact maintenance
 

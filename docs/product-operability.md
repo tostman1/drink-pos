@@ -366,6 +366,14 @@ readiness and require revalidation. RL-08 must resolve policy freshness, which t
 are mandatory and evidence for definitive cancellation/timeouts; no generic skip/
 force-green bypass. Owner approval for real tests is independent from PR review.
 
+Owner-approved functional bounds (2026-12-13): initial activation evidence may be
+at most 90 days old and must match the exact effective configuration, merchant,
+reader and relevant provider identities. Material changes invalidate affected
+evidence. Age alone must not interrupt already active operations; availability,
+unresolved operations and configuration integrity remain independent safeguards.
+Synthetic EUR 1.00 tests are authorized, not live charges. See the bounded functional
+decisions in `DECISIONS.md`; persistence and operational acceptance remain separate.
+
 ## DP-038 — application backup, controlled restore and DB-unavailable recovery
 
 ### PO-V13 — planned acceptance: Backup & Recovery
@@ -523,14 +531,18 @@ history on member rename/deactivation; contact deletion must not erase ledger hi
 ### PO-V18 — planned acceptance: credit accounting
 
 Show credit separately from outstanding debt, consumption and payment settlement.
-Before implementation, review append-only source-linked ledger entries, allocation,
-opening balances/migration, fees/tax, refunds, corrections and report semantics with
-accounting/security and the owner. Derive balances from auditable entries; never
+The owner-approved initial policy is an append-only auditable ledger with zero
+opening credit for existing members unless a separately authorized migration supplies
+independently verified opening balances. Balances must remain non-negative; credit
+use requires an explicitly authorized settlement, never automatic historical-debt
+netting. Authorized administrative adjustments require a reason and immutable audit;
+corrections use compensating entries. Automatic refunds and cash-out are not approved.
+Review affected allocation, fees/tax and report semantics before implementing those
+operations. Derive balances from auditable entries; never
 overwrite historical snapshots or infer credit from old paid consumption. Each
 verified top-up/settlement/allocation/reversal is idempotent and serialized; no double
 credit or double debt settlement across retries, concurrency, recovery or late events.
-Choose whether/when credit pays debt explicitly; no document or design here implies
-automatic netting is approved. Test reconciliation/conservation and safe migration on disposable
+Test reconciliation/conservation and safe migration on disposable
 state; broader historical adoption FH-05/OQ-06 remains open.
 
 ## DP-044 — manual and automatic reminders and bounded rules

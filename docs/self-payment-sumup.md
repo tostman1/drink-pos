@@ -37,3 +37,15 @@ startet die SumUp-Zahlung mit Gebühr und optionalem Aufrunden.
 Eine Zahlung legt lokal eine `self_payment_sessions`-Zeile an. Doppelklicks oder wiederholte Requests mit derselben `client_payment_id` verwenden diese bestehende Session und starten keine zweite SumUp-Zahlung.
 
 Nur ein eindeutig erfolgreicher SumUp-Status führt zu `PAID_SUMUP` und setzt die offenen Posten in einer SQLite-Transaktion auf bezahlt. Ein manueller Abbruch fordert auch den Abbruch am SumUp Solo an. Falls SumUp trotzdem noch Erfolg meldet, wird die Zahlung nachträglich als bezahlt verbucht. Bei Fehler, Abbruch ohne erfolgreichen SumUp-Status, Timeout oder unklarem Status bleiben die Posten offen.
+# Verified public reader capabilities
+
+Public SumUp documentation checked on 2026-12-13, without credentials or live
+provider access: [reader checkout lookup](https://developer.sumup.com/api/readers/get-checkout/index.md),
+[termination](https://developer.sumup.com/api/readers/terminate-checkout/index.md)
+and [reader status](https://developer.sumup.com/api/readers/).
+Checkout lookup exposes checkout/client transaction references, status and integer
+minor-unit amount/currency. Reader connectivity alone is not verified payment success.
+Termination is asynchronous: HTTP 202 acknowledges dispatch, not cancellation.
+Local timeout/expiry or cancellation dispatch must retain reconciliation and UNKNOWN
+holds until exact provider evidence resolves the operation. These capabilities do
+not establish support for hosted payment links or authorize live acceptance tests.
