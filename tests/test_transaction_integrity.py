@@ -596,7 +596,7 @@ class TransactionMigrationTests(unittest.TestCase):
                 for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
             }
         migration.migrate(database)
-        self.assertEqual(migration.inspect(database)["version"], 2)
+        self.assertEqual(migration.inspect(database)["version"], 3)
         with closing(sqlite3.connect(database)) as conn:
             for table, rows in original.items():
                 if table != "schema_migrations":

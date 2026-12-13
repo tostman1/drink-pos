@@ -1420,7 +1420,14 @@
       } catch (err) { alert(err.message); }
     }
 
-    function logout() { sessionStorage.removeItem('drinkPosAdminPin'); adminPin = ''; location.reload(); }
+    let privateContactGeneration = 0;
+    function clearPrivateContacts() {
+      privateContactGeneration += 1;
+      document.querySelectorAll('[data-contact-editor]').forEach(editor => editor.remove());
+      document.querySelectorAll('[data-private-email]').forEach(input => { input.value = ''; });
+    }
+    window.addEventListener('pagehide', clearPrivateContacts);
+    function logout() { clearPrivateContacts(); overview = {people: [], items: [], settings: {}}; document.getElementById('peopleList').replaceChildren(); sessionStorage.removeItem('drinkPosAdminPin'); adminPin = ''; location.reload(); }
 
     function mountAppearanceSettings() {
       const block = document.getElementById('appearanceSettingsBlock');
@@ -1837,8 +1844,46 @@
         const active = inputs[2];
         row.querySelector('.save').onclick = () => updatePerson(p.id, inputs[0].value, inputs[1].value, active.checked);
         row.querySelector('.danger').onclick = () => deletePerson(p);
+        const contactButton = document.createElement('button');
+        contactButton.textContent = 'Private E-Mail';
+        contactButton.onclick = () => editPrivateContact(p.id, row);
+        row.appendChild(contactButton);
         box.appendChild(row);
       }
+    }
+
+    async function editPrivateContact(personId, row) {
+      clearPrivateContacts();
+      // Capture the token after clearing: a newer request, logout or pagehide
+      // bumps it, so a late response must not mount a stale editor.
+      const contactGeneration = privateContactGeneration;
+      try {
+        const contact = await apiFetch('/api/admin/people/contact', {pin: adminPin, person_id: personId});
+        if (contactGeneration !== privateContactGeneration || !adminPin || !row.isConnected) return;
+        const editor = document.createElement('div');
+        editor.dataset.contactEditor = '';
+        const label = document.createElement('label');
+        label.textContent = 'Private E-Mail (optional, nur Admin; keine Versandfreigabe)';
+        const input = document.createElement('input');
+        input.type = 'email'; input.maxLength = 254; input.autocomplete = 'off';
+        input.setAttribute('data-private-email', ''); input.value = contact.email || '';
+        label.appendChild(input); editor.appendChild(label);
+        const save = document.createElement('button'); save.textContent = 'E-Mail speichern';
+        const clear = document.createElement('button'); clear.textContent = 'E-Mail entfernen';
+        const close = document.createElement('button'); close.textContent = 'Schließen';
+        const persist = async value => {
+          save.disabled = true; clear.disabled = true;
+          try {
+            await apiFetch('/api/admin/people/contact', {pin: adminPin, person_id: personId, email: value});
+            input.value = ''; editor.remove(); showStatus('Private E-Mail gespeichert');
+          } catch (err) { input.value = ''; alert(err.message); }
+          finally { save.disabled = false; clear.disabled = false; }
+        };
+        save.onclick = () => persist(input.value);
+        clear.onclick = () => { if (confirm('Private E-Mail entfernen? Finanzhistorie bleibt erhalten.')) persist(null); };
+        close.onclick = () => { input.value = ''; editor.remove(); };
+        editor.append(save, clear, close); row.appendChild(editor);
+      } catch (err) { alert(err.message); }
     }
 
     function renderItems() {

@@ -279,10 +279,10 @@
       "verification_id": "PO-V16", "verification_status": "pending", "work_packages": ["RL-07a", "RL-07b", "RL-11"]
     },
     {
-      "id": "DP-042", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "id": "DP-042", "scope": "owner-approved-product-target", "status": "partially-implemented",
       "statement": "Consolidated member master data supports validated private email for authorized workflows, purpose/retention/access/audit rules, protected APIs and exports. Public member views must not expose contacts; deletion preserves financial history.",
       "sources": ["docs/product-operability.md", "docs/REQUIREMENTS.md", "docs/ROADMAP.md"],
-      "tests": [], "acceptance": ["docs/product-operability.md#po-v17--planned-acceptance-member-contacts"],
+      "tests": ["tests/test_private_member_email.py::PrivateMemberEmailTests.test_normalize_noop_clear_and_private_audit", "tests/test_private_member_email.py::PrivateMemberEmailTests.test_auth_and_validation_never_echo_private_input", "tests/test_private_member_email.py::PrivateMemberEmailTests.test_duplicates_and_financial_rows_survive_clear", "tests/test_contact_migration.py::ContactMigrationTests.test_every_exact_v2_ledger_shape_preserved_and_replay_readonly", "tests/test_contact_migration.py::ContactMigrationTests.test_v2_faults_rollback_and_tamper_future_missing_ledger_fail_closed", "tests/test_contact_migration.py::ContactMigrationTests.test_v3_full_state_recovery_retains_contacts_without_export"], "acceptance": ["docs/product-operability.md#po-v17--planned-acceptance-member-contacts"],
       "verification_id": "PO-V17", "verification_status": "pending", "work_packages": ["RL-07b"]
     },
     {

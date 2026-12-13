@@ -15,6 +15,7 @@ MIGRATION_INPUTS = (
     "db/schema.py",
     "db/migrations.py",
     "db/transaction_schema.py",
+    "db/contact_schema.py",
     "db/connection.py",
     "config.py",
     "utils/helpers.py",

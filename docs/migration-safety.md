@@ -1,10 +1,36 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
+## DP-042 additive v3 candidate (not deployment acceptance)
+
+Current application schema is version 3, `0003-private-member-contacts`, hash
+`3c0e3fa8dadd069b1d09bc5338ed51ae3247187a2040b60e9499217d58d0ba00`.
+It adds only `member_contacts`; no financial rows, base DDL or v1/v2 receipts
+are rewritten. The checksum binds the frozen v2 source, v3 target and contact DDL.
+Exact v1/v2 historical direct/sequential ledgers upgrade in one transaction;
+recognized unversioned v1/v2 require explicit adoption then additive transitions.
+Fresh/current-unversioned v3 establishes a direct v3 receipt, not fictional history.
+All strict schema/ledger/timestamp/sidecar/future gates remain; replay is read-only.
+The original RL-06 NAS artifact remains commit `3f9e9d36f572072600390dbdfff3dc611a1e24e6`,
+schema 2. Current synthetic tooling targets new v3 candidates only: it does not
+retag that image, grant deployment/upgrade permission or prove device acceptance.
+The current-image migration rehearsal verifies v1→v2→v3 and reports actual version.
+The Synology Compose rehearsal now uses exact candidate v3 for same-schema restart
+and independent recovery, and separately rejects frozen v2/v1 image downgrades
+without state changes. It deliberately does **not** fabricate a v2→v3 deployment
+preflight: that requires a separately reviewed migration compatibility decision.
+Private contact responses are PIN protected and no-store; contacts are excluded
+from exports/audit. Whole-state backups necessarily retain the contact table and
+must stay protected under the existing recovery contracts. Clearing a contact does
+not erase historical backups; broader retention/consent acceptance remains pending.
+
+The following RL-02–05 sections retain historical contract descriptions; the v3
+contract above supersedes their then-current version numbers, not their safety gates.
+
 ## RL-05 real additive transition (under verification)
 
 v1 exact `090ea55a…`/original ledger/checksum retained. v2 adds nine empty provenance/
 receipt/round tables, indexes and immutable/snapshot guards; no original rows/table
-rebuild/source reconstruction. Exact current hash is frozen in migrations.CURRENT_SCHEMA;
+rebuild/source reconstruction. Exact v2 hash is frozen in migrations.V2_SCHEMA;
 transition ID `0002-transaction-integrity` checksum binds source/target and literal DDL.
 Current v2 exact schema:
 `39dbd90c2aaefdc7437aef27e5ad16bb21db8b1583d2c51d855e50bec32209c5`.

@@ -15,9 +15,9 @@ a consideration subject to OQ-05/07/PO-ADR-11 and separate owner decisions.
 | Choice / owner | Recommendation and trade-off; status |
 | --- | --- |
 | Navigation / Product Owner | Task-focused booking, cashier and administration perspectives; no new auth model. Fewer nested settings, complex rules only Advanced. Mockup review decides labels/density; not approved production design. |
-| Private contacts / owner + security | Optional validated email in protected member master data only; explicit purpose/retention and authorized exports. Public member selection has no contacts. Decide visibility, consent and deletion policy before RL-07b. |
+| Private contacts / owner + security | Bounded DP-042 policy approved 2026-12-13 below. Wider retention, consent and reminder use remain open; no contact export approved. |
 | Credit / accounting + independent financial review | Append-only source-linked ledger, explicit allocations, signed adjustments and once-only provider receipts. Safer audit/migration than a mutable balance column; more reconciliation work. Opening balances, automatic allocation, refund/fee/tax/report policy remain undecided before RL-13. |
-| Event invoices / accounting + owner | Preserve booked originals and append quantity corrections/manual positions; server revision-bound preview. Decide units, negative quantities, discount ordering, tax/cent rounding and post-close corrections before RL-12. The rejected prototype approves no financial semantics. |
+| Event invoices / accounting + owner | Bounded DP-046 rules approved 2026-12-13 below; validate against financial contracts. Post-close cancellation/refund/credit-note policy remains unapproved. The rejected prototype approves no financial semantics. |
 | Links / provider + security + owner | Recommend durable server landing request with immutable exact claims/revisions and short hosted sessions after safety checks. Serialize/reuse sessions; response-loss lookup by persisted unique reference then GET, never blind recreation. Duplicate reference 409 is not generic idempotency; hosted 30 minutes is not 14 days. Verified callback GET plus bounded fallback; unprocessed deactivation is not atomic cancellation. Token/secure ingress/private DSM, eligibility, actual retention/rates and late/excess allocation remain open; no live requests authorized. |
 | Reminders / owner + security | Manual individual/bulk reminders work with automation off; exact recipient/debt/request/link/expiry/history and delivery/payment preview, warnings, explicit bulk confirmation and private failure-isolated delivery. Attach only with configured VERIFIED ENABLED SumUp, otherwise fail closed or explicitly configured no-link mode. Bounded schedules/rules/follow-up, frozen intent/deduplication/cooldown; ambiguous SMTP is intervention, not blind retry. Decide permissions/eligibility, timezone, consent/templates/privacy and resend override before RL-15. |
 | Request validity / owner + provider | Default 14 local days, proposed 1–90-day bounds; per-request immutable expiry unaffected by later settings/reminders. Hosted session lifetime differs; public server landing request/short session is a recommendation. Bounds and sufficient remaining validity for reuse require owner decision. |
@@ -32,6 +32,43 @@ block isolated design review; affected production packages need explicit approva
 
 Completed package state belongs in STATUS, not decision authority. Historical
 decision rationale does not instruct agents to reproduce defects or repeat work.
+
+## Bounded functional decisions — owner approved 2026-12-13
+
+### DP-042 private member contact maintenance
+
+- Optional email on existing member master data, accessible only through
+  PIN-authorized administration. No public API, export, search, log or persistent
+  browser-storage exposure.
+- Trim surrounding whitespace; preserve local-part case; lowercase the domain.
+  Maximum 254 characters; reject malformed addresses with a readable German error.
+  Duplicate addresses are allowed because members may share an address.
+- Administrators may clear the contact without deleting financial history.
+  Audit member ID/action/operator/time only, never the contact value.
+- This increment approves maintenance only, not reminders, consent inference,
+  wider retention rules or an alternative administrator identity/security model.
+
+### DP-046 extended named-event billing
+
+- Preserve original booked drinks and historical price snapshots. Before
+  finalization, plus/minus controls adjust non-negative integer drink quantities;
+  adjustments are separate, source-referenced and audited.
+- Manual invoice positions are additive, never automatic replacements for drinks:
+  description, positive decimal quantity, unit and non-negative unit price.
+- Support either percentage or fixed EUR discount after the eligible subtotal;
+  never a negative invoice total. Authoritative server calculations use decimal
+  arithmetic and commercial cent rounding: round lines before summing and round
+  the final discount to cents.
+- Preserve existing tax treatment; no invented VAT rates, net/gross conversion or
+  tax accounting. Escalate if the served implementation is ambiguous.
+- Reporting distinguishes originals, quantity adjustments, manual positions,
+  discounts and final totals without double-counting revenue or consumption.
+- Finalized invoices/artifacts remain immutable. Post-close corrections require
+  a separate auditable process; no cancellation, refund or credit-note policy is
+  approved here. Server revision checks and transactional integrity prevent stale
+  concurrent modifications and duplicate finalization.
+- Use minimal existing-UI controls, not comprehensive redesign. Validate against
+  financial/recovery contracts; shared migrations/runtime/UI serialize with Track A.
 
 ## Product operability — explicit owner approval (2026-11-24)
 
