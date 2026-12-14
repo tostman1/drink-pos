@@ -6,16 +6,17 @@ delivery log or standing authorization. Refresh Git/GitHub state at session star
 ## Verified integration baseline
 
 - Repository: https://github.com/tostman1/drink-pos.
-- Current verified `origin/main`: `49cfdaed87e28d9dea587ff581a4ee0efd6e08c6`.
-  [PR #30](https://github.com/tostman1/drink-pos/pull/30) merged after independent
-  approval of exact HEAD `0dad3a570db1465f7266071694088082f7b0fc4f` and required
-  [PR CI 49194493114](https://github.com/tostman1/drink-pos/actions/runs/49194493114).
-  Exact post-merge [CI 49195061732](https://github.com/tostman1/drink-pos/actions/runs/49195061732)
+- Current verified `origin/main`: `1543b927ff9858da81e607f8eb55abfcc7750684`.
+  [PR #31](https://github.com/tostman1/drink-pos/pull/31) merged after independent
+  approval of exact HEAD `8276ed09c4a2af92957f74ed895016f41ff04c76` and required
+  [PR CI 49199104852](https://github.com/tostman1/drink-pos/actions/runs/49199104852).
+  Exact post-merge [CI 49199683191](https://github.com/tostman1/drink-pos/actions/runs/49199683191)
   passed all three mandatory jobs; publication intentionally skipped.
 - Earlier integrated foundations: PR #20 private contacts, #21 event cent rounding,
   #22 acceptance policy, #23 bounded reminder rules, #24 safe provider transport,
   #25 fixed event discounts, #26 append-only credit ledger, #27 quantity provenance,
-  #28 manual event positions, #29 durable acceptance evidence. Exact review/PR/main-CI evidence
+  #28 manual event positions, #29 durable acceptance evidence, #30 local payment claims.
+  Exact review/PR/main-CI evidence
   remains in their PR receipts. They are not completion or operational acceptance.
 - PR #18 preserves schema-v1 baseline traceability and validates planned requirement
   lifecycle/source/test/acceptance/package mappings. Production fake/test SumUp
@@ -57,11 +58,25 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
 
 ## Active functional increment
 
-- Active branch `feature/rl15-durable-reminder-preview`, isolated
-  `.workspaces/functional-next`, based on verified PR #30 main above. This STATUS
+- Active branch `feature/rl12-functional-admin-controls`, isolated
+  `.workspaces/functional-next`, based on verified PR #31 main above. This STATUS
   refresh is part of the next increment; delivery evidence is durable in both PR receipts.
   Shared runtime/schema/UI work stays serialized.
-- Current DP-044 slice: durable manual no-link previews and explicitly confirmed
+- Current DP-046 slice: minimal existing event-dialog controls for source-linked
+  quantity adjustments, additive manual positions and percentage/fixed discounts.
+  Qwen wrote the served Chromium RED regression and initial CSS/state, then reached
+   its execution limit. Sol completed `index.html`, service-worker cache v111 and
+   that regression; coordinator owns traceability/integration. A different independent
+    reviewer approved the full candidate and correction: a lost response after setting
+    quantity to zero must not let preview remove the only exact-payload retry control.
+    The regression failed first and now passes. Four focused Chromium regressions,
+    browser smoke and final Standard Checks passed: 604 run / 598 passed / six POSIX
+    skips, strict audit without known vulnerabilities. The earlier isolated run's
+    missing-age failures were tooling gaps, corrected with the existing tool path.
+    Exact-commit review and required PR/main CI remain pending. Use existing PIN endpoints and server
+  previews; no redesign, schema change, offline writes or durable-close/mail repair.
+  Device/PWA acceptance and finalization-wide revision binding remain separate gates.
+- Integrated DP-044 slice: durable manual no-link previews and explicitly confirmed
   synthetic attempts, recipient-isolated outcomes and private drift/dedup evidence.
   Sol owns source/migration/tests; coordinator owns catalog/status/integration.
   No SMTP, live delivery, automatic activation, consent inference or payment links.
@@ -71,7 +86,7 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
   synthetic contact, preview and confirmed UNKNOWN attempt; both full-state recovery
   tests pass without weakened assertions. Final Standard Checks: 603 run / 597 passed /
   six POSIX skips, strict dependency audit and served Chromium passed. Exact committed
-  review, required PR CI and resulting-main CI remain delivery gates; PO-V19 is pending.
+   review, required PR CI and resulting-main CI passed for PR #31; PO-V19 is pending.
 - Integrated DP-045 slice: durable local-only payment-request intents and exact debt
   claims, server-calculated cents, replay/overlap protection and invalidation history.
   Sol owns source/migration/tests; coordinator owns catalog/status/integration.
@@ -155,17 +170,18 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
   policies proceed independently; no provider policy is inferred.
 - Integrated DP-046: decimal commercial cent rounding for existing event lines,
   discounts, preview and CSV/PDF totals; snapshots and German legacy behavior remain.
-  Source-linked adjustments/manual positions/revisions/durable finalization remain
-  future work. Existing non-atomic CSV/PDF/SMTP close is not claimed repaired.
+  Source-linked adjustments and manual positions are now integrated; finalization-wide
+  revisions/durable finalization remain future work. Non-atomic SMTP close is not repaired.
 - Owner extended autonomous implementation/conditional delivery across A/B. Approved
   bounded credit/link/reminder/event and 90-day initial acceptance policies are in
   DECISIONS. Continue unaffected work when a slice is blocked; no live operations.
 - Integrated RL-08 DP-036/037: typed exact-identity acceptance evidence, fixed EUR 1.00,
   90-day initial gate, age-only continuation exception and global unresolved holds;
-  58 focused regressions. Durable DP-035, routes and actual activation remain absent.
+  58 focused regressions. Durable DP-035 is integrated; live routes/activation remain absent.
 - Integrated RL-15 DP-044: versioned bounded AND/OR financial rules, whole-tree
   validation and readable German explanations; 37 regressions. A match is not consent
-  or sending permission. No durable delivery, SMTP or scheduler; automatic sending OFF.
+  or sending permission. Synthetic preview/history is integrated; no SMTP or scheduler;
+  automatic sending remains OFF.
 - Integrated RL-08 DP-033: all-five-code redirect refusal, dedicated opener, bounded
   responses and fixed UNKNOWN protocol/body-read/cleanup failures without retry;
   16 regressions. Configurable-endpoint policy and settlement semantics are unchanged.
