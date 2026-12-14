@@ -5047,6 +5047,43 @@ def admin_event_end(req: EventEndRequest):
     with get_conn() as conn:
         require_pin(conn, req.pin)
         conn.execute("BEGIN IMMEDIATE")
+        receipt_payload = None
+        if req.operation_id is not None:
+            if req.operation_id != req.operation_id.strip() or "\x00" in req.operation_id:
+                raise HTTPException(status_code=400, detail="Ungültige Abschlusskennung")
+            if req.expected_event_id is None or req.expected_revision is None:
+                raise HTTPException(status_code=400, detail="Abschlusskennung benötigt eine gebundene Vorschau")
+            if req.email_invoice or req.copy_invoice_to_sender:
+                raise HTTPException(status_code=400, detail="Abschlusskennung ist nur ohne E-Mail-Versand erlaubt")
+            try:
+                receipt_payload = json.dumps(
+                    req.model_dump(exclude={"pin", "operation_id"}),
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                    allow_nan=False,
+                )
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=400, detail="Ungültige Abschlussoptionen")
+            previous = conn.execute(
+                "SELECT event_id,payload,result FROM event_end_receipts WHERE operation_id=?", (req.operation_id,)
+            ).fetchone()
+            if previous:
+                if previous["payload"] != receipt_payload or previous["event_id"] != req.expected_event_id:
+                    raise HTTPException(status_code=409, detail="Abschlusskennung bereits anders verwendet")
+                try:
+                    retained = json.loads(previous["result"])
+                    if (
+                        retained["status"] != "ok"
+                        or retained["event"]["id"] != previous["event_id"]
+                        or retained["event"]["status"] != "CLOSED"
+                        or retained["event"]["invoice_mail_sent"] is not False
+                        or retained["artifacts"]["mail_sent"] is not False
+                    ):
+                        raise ValueError("Invalid receipt")
+                except (TypeError, ValueError, KeyError):
+                    raise HTTPException(status_code=409, detail="Abschlussbeleg beschädigt – Prüfung erforderlich")
+                return retained
         event = event_service.active_event(conn)
         if not event:
             if req.expected_event_id is not None or req.expected_revision is not None:
@@ -5057,7 +5094,9 @@ def admin_event_end(req: EventEndRequest):
             if req.expected_event_id != int(event["id"]) or req.expected_revision is None:
                 raise HTTPException(status_code=409, detail="Veranstaltung geändert – Abschlussdialog neu öffnen.")
             try:
-                values = req.model_dump(exclude={"pin", "line_discounts", "expected_event_id", "expected_revision"})
+                values = req.model_dump(
+                    exclude={"pin", "line_discounts", "expected_event_id", "expected_revision", "operation_id"}
+                )
                 _, revision = event_service.event_invoice_preview(
                     conn, event, event_service.normalize_line_discounts(req.line_discounts), **values
                 )
@@ -5069,9 +5108,19 @@ def admin_event_end(req: EventEndRequest):
                 )
         try:
             line_discounts = event_service.normalize_line_discounts(req.line_discounts)
+            artifact_db_path = DB_PATH
+            if receipt_payload is not None:
+                # Each attempt owns a new subtree. An interrupted/rolled-back attempt
+                # may leave orphan files, but can never overwrite an earlier attempt.
+                import tempfile
+
+                artifact_db_path = (
+                    Path(tempfile.mkdtemp(prefix="close-", dir=event_service.event_output_dir(DB_PATH)))
+                    / "artifacts.db"
+                )
             result = event_service.close_event(
                 conn,
-                DB_PATH,
+                artifact_db_path,
                 event,
                 line_discounts=line_discounts,
                 total_discount_percent=req.total_discount_percent,
@@ -5099,8 +5148,19 @@ def admin_event_end(req: EventEndRequest):
             float(closed.get("final_total_eur", 0) or 0),
             f"Veranstaltung beendet: {closed.get('name', '')}; CSV {result.get('artifacts', {}).get('csv_path', '')}",
         )
+        response = {**result, **get_sync_state(conn)}
+        if receipt_payload is not None:
+            conn.execute(
+                "INSERT INTO event_end_receipts(operation_id,event_id,payload,result) VALUES(?,?,?,?)",
+                (
+                    req.operation_id,
+                    int(event["id"]),
+                    receipt_payload,
+                    json.dumps(response, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False),
+                ),
+            )
         conn.commit()
-        return {**result, **get_sync_state(conn)}
+        return response if receipt_payload is not None else {**result, **get_sync_state(conn)}
 
 
 @app.post("/api/admin/invoice-settings/update")

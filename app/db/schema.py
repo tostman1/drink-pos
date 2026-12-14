@@ -197,6 +197,11 @@ def initialize_current(conn):
     except ImportError:
         from db.reminder_schema import initialize as initialize_reminders
     initialize_reminders(conn)
+    try:
+        from app.db.event_end_schema import initialize as initialize_event_end
+    except ImportError:
+        from db.event_end_schema import initialize as initialize_event_end
+    initialize_event_end(conn)
 
 
 def _init_legacy(*, connection=None):
@@ -569,6 +574,11 @@ def _init_legacy(*, connection=None):
             except ImportError:
                 from db.reminder_schema import initialize as initialize_reminders
             initialize_reminders(conn)
+            try:
+                from app.db.event_end_schema import initialize as initialize_event_end
+            except ImportError:
+                from db.event_end_schema import initialize as initialize_event_end
+            initialize_event_end(conn)
             conn.commit()
 
 

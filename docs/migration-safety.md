@@ -1,8 +1,43 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
+## DP-046 additive v10 successful NO-EMAIL finalization
+
+Current schema is v10, `0010-no-mail-event-end-receipts`, fingerprint
+`651414f35080ee9e26af2e3adff4cac5da334cc9ddd2aa3c1e9d86e05645cddd`.
+Frozen v1–9 literal DDL, fingerprints, checksums and receipt tuples remain unchanged.
+Fresh state establishes direct v10; exact historical suffixes append v10 under the
+unchanged strict migration transaction. Release identity includes the new DDL;
+current-candidate rehearsals/recovery are not historical upgrade acceptance.
+Original RL-06 v2 artifacts are unchanged.
+
+Optional `operation_id` on `POST /api/admin/event/end` requires both preview bindings
+and explicitly false `email_invoice` and `copy_invoice_to_sender`. Any effective
+send flag rejects before artifacts/SMTP. Every call, including replay, verifies PIN.
+Exact validated request JSON excluding PIN/key binds the immutable receipt (defaults
+are included; monetary strings versus numbers remain distinct retry payloads).
+Same key with changed event/revision/options conflicts. BEGIN IMMEDIATE serializes
+lookup, revision validation, close, audit and receipt; unique event ownership prevents
+two successful keyed closes. Unkeyed/SMTP behavior remains legacy compatible.
+
+Successful close, audit and original complete response commit together. Replay
+returns that response before ACTIVE lookup, with no artifact/audit/data rewrite,
+even after restart or when another event is active. Each keyed attempt writes below
+a newly exclusively-created `events/close-*/events/` subtree, never over an earlier
+attempt's artifacts. A failure rolls DB state back and leaves owned orphan artifacts
+for preservation/reconciliation; a retry uses a new subtree, not those files.
+
+**Not full DB/filesystem power-loss atomicity:** no fsync/durable publication protocol,
+pending-operation recovery or automatic orphan cleanup is claimed. Interrupted
+uncommitted files never prove finalization. Preserve complete state and quiesce all
+writers under EF-08 before inspection/recovery; do not regenerate finalized artifacts.
+Whole-state recovery preserves receipt JSON unchanged and relocates only existing
+`event_sessions` references per EF-08b. A replay therefore retains original response
+paths, not relocated download paths; use restored event references for file access.
+No durable mail claim, UI retry workflow, tax/refund policy or device acceptance.
+
 ## RL-15 DP-044 additive v9 MANUAL NO-LINK synthetic foundation
 
-Current schema is v9, `0009-manual-synthetic-reminders`, fingerprint
+Frozen schema is v9, `0009-manual-synthetic-reminders`, fingerprint
 `dd87282477e5fbabbb7398ff06fe01ac075bf8e3ba3e84fdd89929f837c86abd`.
 Frozen v1–8 fingerprints, checksums, literal DDL and original receipts remain
 unchanged. Fresh state establishes direct v9; exact historical suffixes append

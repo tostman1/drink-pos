@@ -6,17 +6,17 @@ delivery log or standing authorization. Refresh Git/GitHub state at session star
 ## Verified integration baseline
 
 - Repository: https://github.com/tostman1/drink-pos.
-- Current verified `origin/main`: `74b955f955bfb81071557d5b1d35b4fb765ab6a4`.
-  [PR #32](https://github.com/tostman1/drink-pos/pull/32) merged after independent
-  approval of exact HEAD `775348ca7e117fba2dbc27eadf074c3f86107b28` and required
-  [PR CI 49207177358](https://github.com/tostman1/drink-pos/actions/runs/49207177358).
-  Exact post-merge [CI 49207771234](https://github.com/tostman1/drink-pos/actions/runs/49207771234)
+- Current verified `origin/main`: `2506fec7bc013ed6130b60449f14ec1df60ff825`.
+  [PR #33](https://github.com/tostman1/drink-pos/pull/33) merged after independent
+  approval of exact HEAD `26140567926b8c353beb9d433f3037fad4e13fd4` and required
+  [PR CI 49211379879](https://github.com/tostman1/drink-pos/actions/runs/49211379879).
+  Exact post-merge [CI 49211993340](https://github.com/tostman1/drink-pos/actions/runs/49211993340)
   passed all three mandatory jobs; publication intentionally skipped.
 - Earlier integrated foundations: PR #20 private contacts, #21 event cent rounding,
   #22 acceptance policy, #23 bounded reminder rules, #24 safe provider transport,
   #25 fixed event discounts, #26 append-only credit ledger, #27 quantity provenance,
   #28 manual event positions, #29 durable acceptance evidence, #30 local payment claims,
-  #31 durable synthetic reminder previews.
+  #31 durable synthetic reminder previews, #32 functional event controls.
   Exact review/PR/main-CI evidence
   remains in their PR receipts. They are not completion or operational acceptance.
 - PR #18 preserves schema-v1 baseline traceability and validates planned requirement
@@ -59,11 +59,21 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
 
 ## Active functional increment
 
-- Active branch `feature/rl12-revision-bound-preview`, isolated
-  `.workspaces/functional-next`, based on verified PR #32 main above. This STATUS
+- Active branch `feature/rl12-idempotent-no-mail-finalization`, isolated
+  `.workspaces/functional-next`, based on verified PR #33 main above. This STATUS
   refresh is part of the next increment; delivery evidence is durable in both PR receipts.
   Shared runtime/schema/UI work stays serialized.
-- Current DP-046 slice: derive an exact event/invoice revision token from existing
+- Current DP-046 slice: durable payload-bound replay of explicitly no-email,
+  revision-bound event finalization. Fresh PIN, one-close ownership and immutable
+  finalized artifacts remain mandatory. Sol owns source/tests/essential migration
+  contracts; coordinator owns traceability/integration; a different reviewer is
+   required. Email orchestration and crash recovery must not be claimed from a
+   successful database receipt alone. No live sending or new accounting policy.
+   Independent review passed 40 receipt/migration tests, two populated recovery
+   tests and four authorization/ownership/receipt-integrity probes, with no P2+
+   findings. Final Standard Checks: 662 run / 656 passed / six POSIX skips; strict
+   audit and served Chromium passed. Exact-commit review and PR/main CI remain pending.
+- Integrated DP-046 slice: derive an exact event/invoice revision token from existing
   immutable sources, effective adjustments, manual positions and monetary options.
   Bound UI finalization must reject stale or foreign previews inside the existing
   writer transaction before artifacts. Sol owns source/tests; coordinator owns
@@ -73,7 +83,7 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
   review found and resolved replacement-event mutation targeting: every dialog
   write now retains its bound event ID. Final Standard Checks: 622 run / 616 passed /
   six POSIX skips; strict audit reports no known vulnerabilities and Chromium
-  smoke/privacy passed. Exact-commit review and required PR/main CI remain pending.
+  smoke/privacy passed. Exact-commit review and required PR/main CI passed for PR #33.
 - Integrated DP-046 slice: minimal existing event-dialog controls for source-linked
   quantity adjustments, additive manual positions and percentage/fixed discounts.
   Qwen wrote the served Chromium RED regression and initial CSS/state, then reached
@@ -87,7 +97,7 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
     missing-age failures were tooling gaps, corrected with the existing tool path.
      Exact-commit review and required PR/main CI passed for PR #32. Use existing PIN endpoints and server
   previews; no redesign, schema change, offline writes or durable-close/mail repair.
-  Device/PWA acceptance and finalization-wide revision binding remain separate gates.
+   Device/PWA acceptance remains separate; PR #33 subsequently added revision binding.
 - Integrated DP-044 slice: durable manual no-link previews and explicitly confirmed
   synthetic attempts, recipient-isolated outcomes and private drift/dedup evidence.
   Sol owns source/migration/tests; coordinator owns catalog/status/integration.

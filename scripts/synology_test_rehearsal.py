@@ -21,7 +21,7 @@ BASELINE = "25a78ba6606e74760969cce7c993d60d3a139f2e"
 
 
 def same_schema_recovery_source(commit: str) -> tuple[str, str]:
-    """Recovery is exact-image only; historical v2 is not a v9 upgrade approval."""
+    """Recovery is exact-image only; historical v2 is not a v10 upgrade approval."""
     return "drink-pos-test:" + commit, commit
 
 
@@ -222,7 +222,7 @@ def rehearsal(image: str, commit: str, target: Path, baseline_image: str, unsupp
         health()
         assert api(f"/api/kassa/person/{consumer}")["revision"] == balance["revision"]
         compose("stop")
-        # Current v9 exact-image recovery/restart, not historical v2→v9 upgrade.
+        # Current v10 exact-image recovery/restart, not historical v2→v10 upgrade.
         # The frozen historical image is separately rejected below on this state.
         env["DRINK_POS_TEST_IMAGE"] = baseline_tag
         prefix.extend(["-f", str(baseline_override)])
@@ -325,7 +325,7 @@ def rehearsal(image: str, commit: str, target: Path, baseline_image: str, unsupp
             p.relative_to(target / "data"): p.read_bytes() for p in (target / "data").rglob("*") if p.is_file()
         }
         # Preserve the immutable historical v2 image and prove its strict startup
-        # rejects v9 without modifying financial state; never run it as recovery.
+        # rejects v10 without modifying financial state; never run it as recovery.
         env["DRINK_POS_TEST_IMAGE"] = "drink-pos-test:" + BASELINE
         rejected_v2 = compose(
             "run", "--rm", "--no-deps", "drink-pos-test", "python", "-B", "-c", "import main; main.startup()", ok=False
@@ -430,14 +430,14 @@ def rehearsal(image: str, commit: str, target: Path, baseline_image: str, unsupp
         result = {
             "status": "actual-test-compose-verified",
             "source_sha": commit,
-            "fresh_v9": True,
+            "fresh_v10": True,
             "no_reseed": True,
             "persistent_restart": True,
             "outbound_blocked": True,
             "independent_full_recovery": True,
             "round_replay_preserved": True,
             "post_backup_activity_preserved": True,
-            "update_scope": "exact-candidate-same-v9-schema-restart-and-recovery-no-historical-upgrade",
+            "update_scope": "exact-candidate-same-v10-schema-restart-and-recovery-no-historical-upgrade",
             "baseline_sha": BASELINE,
             "historical_v2_downgrade_blocked": True,
             "exact_recovery_sha": recovery_commit,
