@@ -409,11 +409,49 @@ class ServedEventControlsBrowserTests(unittest.TestCase):
             self.assertFalse(page.locator("#eventCreateInvoice").is_checked())
             expect(page.locator("#eventEmailInvoice")).to_be_attached()
             expect(page.locator("#eventInvoiceQr")).to_be_attached()
+            # A changed/rejected preview cannot silently be refreshed by Confirm.
+            page.locator("#actionConfirmButton").click()
+            expect(page.locator("#actionDialog")).to_be_visible()
+            self.assertIsNotNone(self._get_json(base, ACTIVE_PATH)["event"])
+            with page.expect_response(
+                lambda response: response.url.endswith(PREVIEW_PATH) and response.status == 200
+            ) as confirmed_preview:
+                page.locator("#eventEndPreviewButton").click()
+            # Another operator appends even a zero-priced manual position after
+            # this preview. Confirm must send the old token, not silently preview.
+            concurrent = context.request.post(
+                base + MANUAL_PATH,
+                data={
+                    "pin": PIN,
+                    "event_id": 1,
+                    "description": "Parallel",
+                    "unit": "Stk",
+                    "quantity": "1",
+                    "unit_price_eur": "0",
+                    "operation_id": "concurrent-manual",
+                },
+            )
+            self.assertEqual(concurrent.status, 200)
+            with page.expect_response(
+                lambda response: response.url.endswith(END_PATH) and response.status == 409
+            ) as stale_end:
+                page.locator("#actionConfirmButton").click()
+            self.assertEqual(
+                stale_end.value.request.post_data_json["expected_revision"], confirmed_preview.value.json()["revision"]
+            )
+            expect(page.locator("#actionDialog")).to_be_visible()
+            self.assertEqual(self._get_json(base, ACTIVE_PATH)["event"]["status"], "ACTIVE")
+            with page.expect_response(
+                lambda response: response.url.endswith(PREVIEW_PATH) and response.status == 200
+            ) as confirmed_preview:
+                page.locator("#eventEndPreviewButton").click()
             with page.expect_response(
                 lambda response: response.url.endswith(END_PATH) and response.status == 200
             ) as end:
                 page.locator("#actionConfirmButton").click()
             end_payload = end.value.request.post_data_json
+            self.assertEqual(end_payload["expected_event_id"], confirmed_preview.value.json()["event"]["id"])
+            self.assertEqual(end_payload["expected_revision"], confirmed_preview.value.json()["revision"])
             self.assertEqual(end_payload["total_discount_percent"], 0)
             self.assertEqual(end_payload["total_discount_eur"], "1,00")
             self.assertEqual(end_payload["line_discounts"], {"1": 10.0})
@@ -430,6 +468,35 @@ class ServedEventControlsBrowserTests(unittest.TestCase):
             self.assertIsNone(self._get_json(base, ACTIVE_PATH)["event"])
             expect(page.locator("#actionDialog")).to_be_hidden()
             self.assertEqual(errors, [])
+            # A replacement event must not be adopted by the still-open dialog,
+            # including through its explicit Refresh action.
+            replacement_start = context.request.post(
+                base + "/api/admin/event/start", data={"pin": PIN, "name": "Erstes Folgeevent"}
+            )
+            self.assertEqual(replacement_start.status, 200)
+            original_dialog_event_id = replacement_start.json()["event"]["id"]
+            page.evaluate("async () => { adminMode = true; adminPin = '1234'; await openEndEventDialog(); }")
+            expect(page.locator("#actionDialog")).to_be_visible()
+            replacement_close = context.request.post(base + END_PATH, data={"pin": PIN})
+            self.assertEqual(replacement_close.status, 200)
+            replacement_start = context.request.post(
+                base + "/api/admin/event/start", data={"pin": PIN, "name": "Zweites Folgeevent"}
+            )
+            self.assertEqual(replacement_start.status, 200)
+            page.locator("#eventEndPreviewButton").click()
+            expect(page.locator("#eventEndNotice")).to_contain_text("Veranstaltung geändert")
+            page.locator("#eventManualDescription").fill("Nicht ins Folgeevent")
+            page.locator("#eventManualUnit").fill("Stk")
+            page.locator("#eventManualQuantity").fill("1")
+            page.locator("#eventManualPrice").fill("5")
+            with page.expect_response(lambda response: response.url.endswith(MANUAL_PATH)) as rejected_manual:
+                page.locator("#eventManualAdd").click()
+            self.assertEqual(rejected_manual.value.status, 400)
+            self.assertEqual(rejected_manual.value.request.post_data_json["event_id"], original_dialog_event_id)
+            self.assertEqual(self._get_json(base, ACTIVE_PATH)["event"]["lines"], [])
+            page.locator("#actionConfirmButton").click()
+            expect(page.locator("#actionDialog")).to_be_visible()
+            self.assertEqual(self._get_json(base, ACTIVE_PATH)["event"]["id"], replacement_start.json()["event"]["id"])
             # Chromium reports the three deliberately lost mutation responses
             # and rejected preview. No other console errors are expected.
             self.assertCountEqual(
@@ -439,10 +506,12 @@ class ServedEventControlsBrowserTests(unittest.TestCase):
                     "Failed to load resource: net::ERR_FAILED",
                     "Failed to load resource: net::ERR_FAILED",
                     "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+                    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+                    "Failed to load resource: the server responded with a status of 400 (Bad Request)",
                 ],
             )
             cache_names = page.evaluate("async () => (await caches.keys())")
-            self.assertIn("drink-pos-shell-v111", cache_names)
+            self.assertIn("drink-pos-shell-v112", cache_names)
         finally:
             context.close()
 
