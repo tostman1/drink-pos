@@ -331,6 +331,17 @@ class DatabaseRecoveryTests(unittest.TestCase):
                     operation_id="recovery-event-adjustment",
                 ),
             )
+            events.add_manual_position(
+                conn,
+                dict(
+                    event_id=event["id"],
+                    description="Synthetic recovery manual position",
+                    unit="Stunde",
+                    quantity="1.25",
+                    unit_price_eur="2.005",
+                    operation_id="recovery-event-manual-position",
+                ),
+            )
             conn.commit()
 
     def test_csv_backup_restore_includes_newer_operational_tables(self):
@@ -383,7 +394,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 29)  # Includes populated event quantity provenance.
+            self.assertEqual(len(tables), 30)  # Includes populated quantity provenance and manual positions.
             for table in tables:
                 with self.subTest(table=table):
                     self.assertGreater(source.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0], 0)

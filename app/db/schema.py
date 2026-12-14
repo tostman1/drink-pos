@@ -177,6 +177,11 @@ def initialize_current(conn):
     except ImportError:
         from db.event_quantity_schema import initialize as initialize_event_quantity
     initialize_event_quantity(conn)
+    try:
+        from app.db.event_manual_schema import initialize as initialize_event_manual
+    except ImportError:
+        from db.event_manual_schema import initialize as initialize_event_manual
+    initialize_event_manual(conn)
 
 
 def _init_legacy(*, connection=None):
@@ -529,6 +534,11 @@ def _init_legacy(*, connection=None):
             except ImportError:
                 from db.event_quantity_schema import initialize as initialize_event_quantity
             initialize_event_quantity(conn)
+            try:
+                from app.db.event_manual_schema import initialize as initialize_event_manual
+            except ImportError:
+                from db.event_manual_schema import initialize as initialize_event_manual
+            initialize_event_manual(conn)
             conn.commit()
 
 

@@ -106,7 +106,7 @@ class MigrationContractTests(unittest.TestCase):
         self.apply(database, adopt_legacy=True)
         baseline = database.read_bytes()
         for sql in (
-            "PRAGMA user_version=6",
+            f"PRAGMA user_version={m.VERSION + 1}",
             "DROP TABLE schema_migrations",
             "UPDATE schema_migrations SET checksum='wrong'",
             "DELETE FROM schema_migrations",

@@ -1,8 +1,43 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
-## DP-046 additive v5 candidate (not deployment acceptance)
+## DP-046 additive v6 candidate (not deployment acceptance)
 
-Current schema is v5, `0005-event-quantity-provenance`, exact fingerprint
+Current schema is v6, `0006-event-manual-positions`, exact fingerprint
+`212fb1a4c73cb824a72171195ab53d711dbf10eda10cf775462158c4091c6f67`.
+Frozen v1–5 fingerprints/checksums, exact historical ledger suffixes and literal
+base DDL remain unchanged. Fresh state establishes a direct v6 receipt; upgrades
+append v6 in the same strict migration transaction without rewriting old rows.
+
+PIN-only `POST /api/admin/event/manual-position` appends an independent immutable
+position to the specified ACTIVE event. Fields: `event_id`, `description` (1–180),
+`quantity`, `unit` (1–40), `unit_price_eur`, `operation_id` (1–128), and fresh `pin`.
+Decimal inputs accept German comma, up to six integer and six fractional digits,
+without grouping/exponents. Quantity is strictly positive, price nonnegative;
+boolean/nonfinite/negative (including negative subcent)/oversized inputs reject.
+Quantity and price persist as canonical decimal TEXT; their exact product rounds
+HALF_UP to integer line cents before summing. Units imply no VAT or conversion.
+
+Payload-bound operation IDs durably replay the original result (even after close);
+changed normalized payload conflicts, new stale/closed writes reject. Audit and
+receipt append under BEGIN IMMEDIATE; SQL guards forbid replacement/update/delete
+of positions and linked audit. No member consumption/debt/payment/credit rows change.
+Invoice-only projections include positions once; drink quantity totals exclude
+manual units. Manual response IDs/discount keys are `manual:<id>` to avoid collision
+with integer drink IDs; `manual_position_id` retains the actual SQL ID. Quantity
+and `unit_price_decimal` are exact strings, monetary JSON retains compatible float
+fields alongside integer `subtotal_cents`. Manual line percentage discounts and
+existing overall percentage OR fixed EUR discounts retain approved cent rules.
+CSV/PDF distinguish `Manuell` and preserve explicit units and exact unit-price text.
+
+Full-state EF-08 recovery and current rehearsals include populated positions,
+original drinks, immutable audit and durable receipts. Exact-candidate recovery
+is not historical deployment upgrade approval. Original RL-06 v2 artifacts remain
+unchanged. Close acquires BEGIN IMMEDIATE before ACTIVE lookup/projection to serialize
+against new appends. No UI, new tax/refund/credit-note policy or durable artifact/mail repair.
+
+## DP-046 frozen additive v5 contract (not deployment acceptance)
+
+Frozen schema is v5, `0005-event-quantity-provenance`, exact fingerprint
 `6050262b7372a553a50e817fd25a4bbb0ce49d01793283a26ecfc49d7978cd62`.
 Frozen v1–4 fingerprints, checksums, literal base DDL and historical receipts are
 unchanged. Every valid historical direct/sequential suffix upgrades additively in

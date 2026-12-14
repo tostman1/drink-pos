@@ -15,7 +15,7 @@ import ssl
 import uuid
 from dataclasses import asdict, dataclass
 from datetime import date
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
@@ -395,7 +395,7 @@ def event_payload(
     if not event:
         return None
     line_discounts = normalize_line_discounts(discounts or {})
-    lines = event_lines(conn, int(event["id"]))
+    lines = invoice_lines(conn, int(event["id"]))
     return build_event_summary(dict(event), lines, line_discounts, end_time=end_time)
 
 
@@ -481,6 +481,146 @@ class EventQuantityConflict(ValueError):
     """A durable operation conflicts or a source revision is stale."""
 
 
+def manual_decimal(value: Any, field: str, *, positive: bool = False) -> Decimal:
+    """Bound syntax before Decimal construction: 6 integer + 6 fractional digits.
+
+    No exponent, grouping, boolean or nonfinite input; never round a negative
+    subcent price into zero. Products fit exact default Decimal precision.
+    """
+    if isinstance(value, bool) or not isinstance(value, (str, int, float, Decimal)):
+        raise ValueError(f"{field} ist keine gültige Zahl")
+    text = str(value).strip()
+    if len(text) > 24 or not re.fullmatch(r"[+]?\d{1,6}(?:[.,]\d{1,6})?", text, flags=re.ASCII):
+        raise ValueError(f"{field}: maximal 6 Vor- und 6 Nachkommastellen, ohne Exponent")
+    amount = Decimal(text.replace(",", "."))
+    if not amount.is_finite() or amount < 0 or (positive and amount == 0):
+        raise ValueError(f"{field} muss {'positiv' if positive else 'nicht negativ'} sein")
+    return amount
+
+
+def decimal_text(amount: Decimal) -> str:
+    text = format(amount, "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def serialize_manual_position(row, line_discount_percent=0.0):
+    subtotal = Decimal(row["subtotal_cents"]) / 100
+    percent = max(0.0, min(float(line_discount_percent or 0), 100.0))
+    discount = event_cents(subtotal * Decimal(str(percent)) / 100)
+    return dict(
+        id=f"manual:{row['id']}",
+        line_id=f"manual:{row['id']}",
+        manual_position_id=int(row["id"]),
+        kind="manual",
+        item_id=None,
+        item=row["description"],
+        name=row["description"],
+        short_label=row["description"],
+        quantity=row["quantity"],
+        unit=row["unit"],
+        unit_price_decimal=row["unit_price_eur"],
+        unit_price_eur=float(Decimal(row["unit_price_eur"])),
+        price=float(Decimal(row["unit_price_eur"])),
+        subtotal_cents=row["subtotal_cents"],
+        subtotal_eur=float(subtotal),
+        line_discount_percent=percent,
+        line_discount_eur=float(discount),
+        line_discount_cents=int(discount * 100),
+        line_total_eur=float(subtotal - discount),
+    )
+
+
+def invoice_lines(conn, event_id):
+    """Invoice-only union; drink consumption callers continue using event_lines."""
+    return [
+        *event_lines(conn, event_id),
+        *[
+            {**dict(row), "kind": "manual"}
+            for row in conn.execute("SELECT * FROM event_manual_positions WHERE event_id=? ORDER BY id", (event_id,))
+        ],
+    ]
+
+
+def add_manual_position(conn, payload: dict, *, audit_writer=None):
+    """Append under caller-owned BEGIN IMMEDIATE; replay original durable receipt."""
+    if type(payload["event_id"]) is not int or payload["event_id"] <= 0:
+        raise ValueError("Ungültige Veranstaltung")
+    clean = {}
+    for key, maximum in (("description", 180), ("unit", 40), ("operation_id", 128)):
+        value = payload[key]
+        if not isinstance(value, str) or not 1 <= len(value.strip()) <= maximum:
+            raise ValueError("Beschreibung, Einheit und Vorgangskennung sind erforderlich und begrenzt")
+        value = value.strip()
+        if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+            raise ValueError("Beschreibung, Einheit und Vorgangskennung dürfen keine Steuerzeichen enthalten")
+        clean[key] = value
+    quantity = manual_decimal(payload["quantity"], "Menge", positive=True)
+    price = manual_decimal(payload["unit_price_eur"], "Einzelpreis")
+    clean.update(
+        event_id=payload["event_id"],
+        quantity=decimal_text(quantity),
+        unit_price_eur=decimal_text(price),
+        operator="sharedadmin",
+    )
+    canonical = json.dumps(clean, sort_keys=True, ensure_ascii=False)
+    prior = conn.execute(
+        "SELECT payload,result FROM event_manual_positions WHERE operation_id=?", (clean["operation_id"],)
+    ).fetchone()
+    if prior:
+        if prior["payload"] != canonical:
+            raise EventQuantityConflict("Vorgangskennung wurde mit anderen Angaben verwendet")
+        return json.loads(prior["result"])
+    event = require_active_event(conn, clean["event_id"])
+    with localcontext() as context:
+        context.prec = 40  # Bounded inputs have at most 12 significant digits each.
+        cents = int(event_cents(quantity * price) * 100)
+    now = now_text()
+    if audit_writer is None:
+        try:
+            from app.services.statistics import log_transaction as audit_writer
+        except ImportError:
+            from services.statistics import log_transaction as audit_writer
+    audit_id = audit_writer(
+        conn,
+        None,
+        "EVENT_MANUAL_POSITION_ADDED",
+        float(Decimal(cents) / 100),
+        f"Veranstaltung #{event['id']}; manuelle Position; sharedadmin; {clean['description']}",
+        now,
+    )
+    next_id = conn.execute(
+        "SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name='event_manual_positions'),0)+1"
+    ).fetchone()[0]
+    row = dict(clean, id=next_id, subtotal_cents=cents, kind="manual")
+    result = dict(
+        status="ok",
+        line=serialize_manual_position(row),
+        event=build_event_summary(dict(event), [*invoice_lines(conn, clean["event_id"]), row], {}),
+    )
+    conn.execute(
+        """INSERT INTO event_manual_positions(id,event_id,description,quantity,unit,unit_price_eur,
+        subtotal_cents,operator,operation_id,payload,result,transaction_id,created_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (
+            next_id,
+            clean["event_id"],
+            clean["description"],
+            clean["quantity"],
+            clean["unit"],
+            clean["unit_price_eur"],
+            cents,
+            clean["operator"],
+            clean["operation_id"],
+            canonical,
+            json.dumps(result, ensure_ascii=False),
+            audit_id,
+            now,
+        ),
+    )
+    conn.execute("UPDATE event_sessions SET updated_at=? WHERE id=?", (now, clean["event_id"]))
+    return result
+
+
 def adjust_event_quantity(
     conn: sqlite3.Connection, payload: dict, *, operator="sharedadmin", audit_writer=None
 ) -> dict:
@@ -530,7 +670,10 @@ def adjust_event_quantity(
     updated = dict(line)
     updated.update(quantity=payload["quantity"], revision=line["revision"] + 1)
     # The immutable result is computed using the same effective projection once.
-    projected = [updated if r["id"] == line["id"] else dict(r) for r in event_lines(conn, payload["event_id"])]
+    projected = [
+        updated if r["id"] == line["id"] and "kind" not in r.keys() else dict(r)
+        for r in invoice_lines(conn, payload["event_id"])
+    ]
     result = {
         "status": "ok",
         "line": serialize_event_line(updated),
@@ -628,10 +771,10 @@ def normalize_fixed_total_discount(value: Any) -> Decimal | None:
     return quantized
 
 
-def normalize_line_discounts(values: dict[str, Any]) -> dict[int, float]:
-    discounts: dict[int, float] = {}
+def normalize_line_discounts(values: dict[str, Any]) -> dict[int | str, float]:
+    discounts: dict[int | str, float] = {}
     for key, value in (values or {}).items():
-        line_id = int(key)
+        line_id = key if re.fullmatch(r"manual:[1-9][0-9]*", str(key)) else int(key)
         discounts[line_id] = normalize_percent(value, "Positionsrabatt")
     return discounts
 
@@ -639,7 +782,7 @@ def normalize_line_discounts(values: dict[str, Any]) -> dict[int, float]:
 def build_event_summary(
     event: dict[str, Any],
     lines: list[sqlite3.Row],
-    line_discounts: dict[int, float] | None = None,
+    line_discounts: dict[int | str, float] | None = None,
     total_discount_percent: Any = 0,
     end_time: str | None = None,
     total_discount_eur: Any = None,
@@ -649,6 +792,12 @@ def build_event_summary(
     subtotal = Decimal(0)
     line_discount_total = Decimal(0)
     for row in lines:
+        if "kind" in row.keys() and row["kind"] == "manual":
+            line = serialize_manual_position(row, discounts.get(f"manual:{row['id']}", 0.0))
+            serialized.append(line)
+            subtotal += Decimal(line["subtotal_cents"]) / 100
+            line_discount_total += Decimal(line["line_discount_cents"]) / 100
+            continue
         if int(row["quantity"]) == 0:
             continue
         discount_percent = max(0.0, min(float(discounts.get(int(row["id"]), 0.0) or 0), 100.0))
@@ -688,7 +837,7 @@ def build_event_summary(
         "discount_total_eur": float(line_discount_total + clean_total_discount_eur),
         "final_total_eur": float(final_total),
         "total_eur": float(final_total),
-        "quantity": sum(int(line["quantity"] or 0) for line in serialized),
+        "quantity": sum(int(line["quantity"] or 0) for line in serialized if line.get("kind") != "manual"),
         "csv_path": event.get("csv_path"),
         "pdf_path": event.get("pdf_path"),
         "invoice_created": bool(event.get("invoice_created", 0)),
@@ -710,9 +859,9 @@ def csv_rows_for_event(summary: dict[str, Any]) -> list[list[object]]:
                 event_name,
                 start_time,
                 end_time,
-                line["item"],
-                int(line["quantity"]),
-                f"{line['unit_price_eur']:.2f}",
+                f"Manuell: {line['item']} [{line['unit']}]" if line.get("kind") == "manual" else line["item"],
+                line["quantity"] if line.get("kind") == "manual" else int(line["quantity"]),
+                line["unit_price_decimal"] if line.get("kind") == "manual" else f"{line['unit_price_eur']:.2f}",
                 f"{line['subtotal_eur']:.2f}",
                 f"{line['line_discount_percent']:.2f}",
                 f"{line['line_discount_eur']:.2f}",
@@ -965,9 +1114,11 @@ def write_simple_invoice_pdf(
         if y < 180:
             break
         content.append(pdf_text_line(84, y, idx, 10))
-        content.append(pdf_text_line(118, y, line["item"], 10))
-        content.append(pdf_text_line(324, y, line["quantity"], 10))
-        content.append(pdf_text_line(376, y, f"EUR {line['unit_price_eur']:.2f}", 10))
+        manual = line.get("kind") == "manual"
+        content.append(pdf_text_line(118, y, f"Manuell: {line['item']}" if manual else line["item"], 10))
+        content.append(pdf_text_line(324, y, f"{line['quantity']} {line['unit']}" if manual else line["quantity"], 10))
+        price_text = line["unit_price_decimal"] if manual else f"{line['unit_price_eur']:.2f}"
+        content.append(pdf_text_line(376, y, f"EUR {price_text}", 10))
         content.append(pdf_text_line(468, y, f"EUR {line['subtotal_eur']:.2f}", 10))
         y -= 18
         if float(line.get("line_discount_eur", 0) or 0) > 0:
@@ -1207,7 +1358,7 @@ def close_event(
     end_time = now_text()
     summary = build_event_summary(
         dict(event),
-        event_lines(conn, int(event["id"])),
+        invoice_lines(conn, int(event["id"])),
         line_discounts or {},
         total_discount_percent,
         end_time,
