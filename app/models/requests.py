@@ -267,6 +267,15 @@ class EventQuantityAdjustmentRequest(PinRequest):
     operation_id: str = Field(min_length=1, max_length=128)
 
 
+class EventManualPositionRequest(PinRequest):
+    event_id: int = Field(strict=True, gt=0)
+    description: str = Field(min_length=1, max_length=180)
+    quantity: Any
+    unit: str = Field(min_length=1, max_length=40)
+    unit_price_eur: Any
+    operation_id: str = Field(min_length=1, max_length=128)
+
+
 class EventEndPreviewRequest(PinRequest):
     line_discounts: dict[str, Any] = Field(default_factory=dict)
     total_discount_percent: Any = 0

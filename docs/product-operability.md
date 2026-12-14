@@ -813,7 +813,13 @@ The quantity-provenance increment is limited to original drink bookings and
 source-linked signed integer adjustments with nonnegative effective quantities.
 Existing booking/removal paths must preserve that provenance; effective quantities
 feed invoice totals exactly once without changing member consumption, debt or payment.
-Manual positions and durable finalization remain separate increments. A migration
+Manual positions form a separate additive increment: immutable, operation-bound
+positions with bounded description/unit, positive decimal quantity and nonnegative
+price. They contribute to invoice totals once and remain distinct from drink counts
+and member financial history. Synthetic CSV/PDF/recovery coverage is not operator
+acceptance or permission for actual invoice delivery. Finalization's active check and
+projection must serialize against manual appends; durable artifact/mail orchestration
+remains a separate increment. A migration
 must not invent previously lost booking history or replace the original RL-06 artifact.
 Preview drift requires reconfirmation; closing/retries/concurrent changes must not
 duplicate invoice, payment or mail. Preserve artifact originals and existing recovery

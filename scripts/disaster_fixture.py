@@ -102,8 +102,19 @@ def seed():
     message = main.admin_create_member_message(
         main.AdminMemberMessageCreate(pin=pin, title="Synthetic", message="Disaster rehearsal", person_ids=[a["id"]])
     )
-    main.admin_event_start(main.EventStartRequest(pin=pin, name="Synthetic disaster invoice"))
+    event = main.admin_event_start(main.EventStartRequest(pin=pin, name="Synthetic disaster invoice"))["event"]
     main.event_add_drink(main.EventAddDrinkRequest(item_id=item_id))
+    main.admin_event_manual_position(
+        main.EventManualPositionRequest(
+            pin=pin,
+            event_id=event["id"],
+            description="Synthetic room rental",
+            quantity="1.25",
+            unit="Stunden",
+            unit_price_eur="2.004",
+            operation_id="dr-manual-position",
+        )
+    )
     main.admin_event_end(main.EventEndRequest(pin=pin, create_invoice=True))
     # Provider correlation is synthetic local data, never a real provider call.
     with main.get_conn() as conn:
@@ -143,6 +154,9 @@ def seed():
         assert conn.execute("SELECT COUNT(*) FROM round_reversals").fetchone()[0] > 0
         assert conn.execute("SELECT COUNT(*) FROM correction_details").fetchone()[0] > 0
         assert conn.execute("SELECT COUNT(*) FROM paid_round_units").fetchone()[0] > 0
+        assert conn.execute("SELECT quantity,unit_price_eur,subtotal_cents FROM event_manual_positions").fetchall() == [
+            ("1.25", "2.004", 251)
+        ]
     print(json.dumps({"status": "synthetic-seeded", "message_created": bool(message)}))
 
 

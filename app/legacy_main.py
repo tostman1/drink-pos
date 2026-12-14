@@ -48,6 +48,7 @@ try:
         EventAddDrinkRequest,
         EventRemoveDrinkRequest,
         EventQuantityAdjustmentRequest,
+        EventManualPositionRequest,
         EventEndPreviewRequest,
         EventEndRequest,
         EventStartRequest,
@@ -102,6 +103,7 @@ except ImportError:
         EventAddDrinkRequest,
         EventRemoveDrinkRequest,
         EventQuantityAdjustmentRequest,
+        EventManualPositionRequest,
         EventEndPreviewRequest,
         EventEndRequest,
         EventStartRequest,
@@ -2816,6 +2818,23 @@ def admin_event_adjust_quantity(req: EventQuantityAdjustmentRequest):
         return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
+@app.post("/api/admin/event/manual-position")
+def admin_event_manual_position(req: EventManualPositionRequest):
+    with get_conn() as conn:
+        require_pin(conn, req.pin)
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            result = event_service.add_manual_position(
+                conn, req.model_dump(exclude={"pin"}), audit_writer=log_transaction
+            )
+        except event_service.EventQuantityConflict as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        conn.commit()
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/kassa/people")
 def kassa_people():
     with get_conn() as conn:
@@ -5002,7 +5021,7 @@ def admin_event_preview_end(req: EventEndPreviewRequest):
             line_discounts = event_service.normalize_line_discounts(req.line_discounts)
             summary = event_service.build_event_summary(
                 dict(event),
-                event_service.event_lines(conn, int(event["id"])),
+                event_service.invoice_lines(conn, int(event["id"])),
                 line_discounts,
                 req.total_discount_percent,
                 now_text(),
@@ -5023,6 +5042,7 @@ def admin_event_preview_end(req: EventEndPreviewRequest):
 def admin_event_end(req: EventEndRequest):
     with get_conn() as conn:
         require_pin(conn, req.pin)
+        conn.execute("BEGIN IMMEDIATE")
         event = event_service.active_event(conn)
         if not event:
             raise HTTPException(status_code=400, detail="Keine laufende Veranstaltung")
