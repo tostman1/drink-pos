@@ -3,8 +3,7 @@
 Current implementation/evidence: [STATUS](STATUS.md). Requirements/acceptance:
 [REQUIREMENTS](REQUIREMENTS.md), [catalog](requirements.json),
 [product specification](product-operability.md). Decisions: [DECISIONS](DECISIONS.md).
-Plans are not standing authorization. No functional implementation belongs in the
-repository-hygiene increment. Completed evidence resides in Git/PR receipts.
+Plans are not standing authorization. Completed evidence resides in Git/PR receipts.
 
 ## Next functional direction
 
@@ -25,6 +24,27 @@ Coordinator serializes shared schema/migrations/settlement/admin/legacy runtime/
 service worker/config/catalog/CI integration; one writer per shared file. Separate
 branches, worktrees and disposable state precede concurrency. Do not force it.
 Existing-code safety fixes need not await unrelated foundation choices.
+
+## Prioritized functional continuation
+
+Controlled closure supersedes autonomous continuation. A fresh session first reads
+AGENTS/STATUS and refreshes main, preserved branches and outstanding gates; it does
+not reconstruct the conversation or repeat integrated PRs #20–34. The catalog and
+product specification retain detailed requirements; all product acceptance is pending.
+
+| Priority / package / IDs | Already integrated / missing | Next smallest safe slice and dependencies / decisions |
+| --- | --- | --- |
+| 1 — RL-13, DP-043 | Zero-opening immutable ledger, authorized adjustments/compensation; credit UI unfinished; settlement/allocation/reporting absent | Inspect preserved credit-UI checkpoint, complete only that bounded existing-endpoint journey with browser privacy/uncertain-retry tests. Independent of blocked provider/SMTP work. Settlement follows an explicit source-claim allocation contract and fee/tax/report decisions; never automatic netting/refund/cash-out. |
+| 2 — RL-07b, DP-026–031/042 | Private contacts/minimal admin access; typed settings/bootstrap/secret and scoped-auth foundations incomplete | Resolve the affected protection/key-recovery and action-authorization contract, then one versioned settings or action-bound grant slice. Shared prerequisites for RL-08/SMTP; no comprehensive UX prerequisite or insecure plaintext shortcut. |
+| 3 — RL-12, DP-046 | Quantity/manual/discount UI, revision-bound preview and no-mail successful replay; crash-safe artifact publication, uncertain mail and post-close foundations incomplete | First expose existing keyed no-mail replay safely in the UI, retaining the exact payload after lost responses and refusing email mode. Independent of provider/SMTP decisions; requires existing receipt/revision contracts. Then isolated artifact failure recovery; mail and new tax/refund/credit-note behavior wait for affected decisions. |
+| 4 — RL-08, DP-032–037 | Acceptance policy/store, global holds and safe transport; secure configuration/diagnostics/runtime activation absent | After RL-07b security decisions, one non-charge configuration/diagnostics slice with fail-closed readiness and material-change invalidation. Provider capabilities, scoped PIN/endpoint trust and acceptance funds/fees remain gates. Durable synthetic evidence can be tested independently; live tests require separate authorization. |
+| 5 — RL-14, DP-045 | Local NONPAYABLE/NOT_ISSUED exact claims/reuse/overlap/invalidation; payable links, worker, allocation/self-top-up absent | Persistent central synthetic reconciliation scheduling with bounded leases/backoff and restart tests can proceed independently. Actual issuance needs RL-08 verified configuration, official limits/receipt/cancellation review and serialization with all debt writers. Self-top-up additionally needs RL-13 approved allocation; local expiry/cancel acknowledgement never proves failure. |
+| 6 — RL-15, DP-044 | Bounded rules, manual no-link synthetic previews/history; scheduler/SMTP/live sending/links absent | Minimal existing-endpoint synthetic preview/confirmation UI or persistent synthetic schedule with automation OFF can proceed independently. Real delivery requires protected SMTP, consent/retention/timezone/resend choices; links require verified enabled RL-14 integration. Never infer consent or blindly retry UNKNOWN. |
+
+Serialize migrations, shared runtime/admin/service-worker/settings and financial
+interfaces. Independent paths above do not remove mandatory review, Standard Checks,
+exact-HEAD CI, post-merge CI or device/recovery acceptance. Dedicated recovery/update
+GUIs and comprehensive Codex UX remain deferred; rejected mockup remains discarded.
 
 ## Product Experience & Functional Completion
 

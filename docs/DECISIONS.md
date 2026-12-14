@@ -36,6 +36,16 @@ decision rationale does not instruct agents to reproduce defects or repeat work.
 
 ## Bounded functional decisions — owner approved 2026-12-13
 
+### Controlled closure — owner instruction 2026-12-14
+
+The owner superseded autonomous continuation with controlled session closure:
+no new functional increments or implementation delegations; preserve unfinished
+work, compact STATUS and deliver continuation-critical documentation through normal
+review/CI gates. Existing conditional delivery authority applies only to already
+initiated in-scope work and the focused closure documentation. The bounded product
+policies below remain approved; closure does not complete or accept their packages.
+A fresh session must refresh repository state and obtain current execution direction.
+
 ### Extended autonomous functional scope
 
 - Continue coherent RL-07b/08/13/14/15 and RL-12 increments through independent

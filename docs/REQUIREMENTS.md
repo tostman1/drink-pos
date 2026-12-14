@@ -58,7 +58,11 @@ partition with pending acceptance, no fictitious tests. The schema-v1 CI checker
 validates both partitions, planned lifecycle, source/test/acceptance/package mappings
 and promotion consistency while preserving the 25-ID baseline. Supplemental review
 still checks specification/dependency consistency. DP-033 has partial regression
-evidence for production fake-provider rejection; full PO-V08 remains pending.
+evidence for production fake-provider rejection and safe transport; full PO-V08
+remains pending. DP-035–037/042–046 now have integrated partial functional evidence
+in the catalog (acceptance store/policy, contacts, credit ledger, synthetic reminders,
+local nonpayable claims and event billing). This is not package completion, live
+provider/mail capability or manual acceptance; STATUS/ROADMAP own remaining scope.
 Future design evidence does not complete any product PO-V gate;
 the rejected mockup supplies no current acceptance evidence.
 
@@ -69,7 +73,8 @@ need reconciliation. Unready SumUp means hidden normal features/no provider call
 cash remains usable only for eligible debt, not an uncertainty override. Restore
 holds all writers, retains old/failed/post-backup activity and keys, then reconciles;
 a GUI cannot recover total storage/key loss without independent copies. Architecture
-options in DECISIONS are unapproved; implementations need separate authorization.
+options in DECISIONS retain unresolved portions; explicitly approved bounded policies
+there remain binding. Implementations need current execution authorization.
 
 ## Baseline and confidence
 
