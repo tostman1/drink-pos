@@ -557,6 +557,13 @@ It does not implement credit settlement, provider-funded top-up, cash-out or ref
 and it must not alter member debt, consumption or historical payment snapshots.
 Automated migration/recovery and concurrency evidence does not close PO-V18.
 
+Minimal individual administrator controls may expose that existing ledger: private
+balance/history reads, explicitly confirmed reason-bearing adjustments and linked
+compensation. Uncertain writes must retain their exact operation identity for retry;
+changing visible inputs must not silently create another adjustment. These controls
+do not authorize settlement, inferred credit, refunds or cash-out. Device/PWA and
+operator acceptance remain separate from synthetic browser evidence.
+
 ## DP-044 — manual and automatic reminders and bounded rules
 
 ### PO-V19 — planned acceptance: reminder rules and delivery
