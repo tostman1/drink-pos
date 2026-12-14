@@ -89,6 +89,10 @@ def worker(target: Path, commit: str) -> dict:
         assert conn.execute("SELECT COUNT(*) FROM credit_entries").fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM event_manual_positions").fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM local_payment_requests").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM reminder_previews").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM reminder_recipients").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM reminder_confirmations").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM reminder_attempts").fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM acceptance_operations").fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM acceptance_observations").fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == migration.VERSION

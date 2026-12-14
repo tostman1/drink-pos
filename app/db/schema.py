@@ -192,6 +192,11 @@ def initialize_current(conn):
     except ImportError:
         from db.payment_request_schema import initialize as initialize_payment_requests
     initialize_payment_requests(conn)
+    try:
+        from app.db.reminder_schema import initialize as initialize_reminders
+    except ImportError:
+        from db.reminder_schema import initialize as initialize_reminders
+    initialize_reminders(conn)
 
 
 def _init_legacy(*, connection=None):
@@ -559,6 +564,11 @@ def _init_legacy(*, connection=None):
             except ImportError:
                 from db.payment_request_schema import initialize as initialize_payment_requests
             initialize_payment_requests(conn)
+            try:
+                from app.db.reminder_schema import initialize as initialize_reminders
+            except ImportError:
+                from db.reminder_schema import initialize as initialize_reminders
+            initialize_reminders(conn)
             conn.commit()
 
 

@@ -6,16 +6,16 @@ delivery log or standing authorization. Refresh Git/GitHub state at session star
 ## Verified integration baseline
 
 - Repository: https://github.com/tostman1/drink-pos.
-- Current verified `origin/main`: `edc054c66f539da7d30198123615dd82e6aa8440`.
-  [PR #29](https://github.com/tostman1/drink-pos/pull/29) merged after independent
-  approval of exact HEAD `69b8a296314ba921711649e164b64a6a883e1fce` and required
-  [PR CI 49190474203](https://github.com/tostman1/drink-pos/actions/runs/49190474203).
-  Exact post-merge [CI 49191045465](https://github.com/tostman1/drink-pos/actions/runs/49191045465)
+- Current verified `origin/main`: `49cfdaed87e28d9dea587ff581a4ee0efd6e08c6`.
+  [PR #30](https://github.com/tostman1/drink-pos/pull/30) merged after independent
+  approval of exact HEAD `0dad3a570db1465f7266071694088082f7b0fc4f` and required
+  [PR CI 49194493114](https://github.com/tostman1/drink-pos/actions/runs/49194493114).
+  Exact post-merge [CI 49195061732](https://github.com/tostman1/drink-pos/actions/runs/49195061732)
   passed all three mandatory jobs; publication intentionally skipped.
 - Earlier integrated foundations: PR #20 private contacts, #21 event cent rounding,
   #22 acceptance policy, #23 bounded reminder rules, #24 safe provider transport,
   #25 fixed event discounts, #26 append-only credit ledger, #27 quantity provenance,
-  #28 manual event positions. Exact review/PR/main-CI evidence
+  #28 manual event positions, #29 durable acceptance evidence. Exact review/PR/main-CI evidence
   remains in their PR receipts. They are not completion or operational acceptance.
 - PR #18 preserves schema-v1 baseline traceability and validates planned requirement
   lifecycle/source/test/acceptance/package mappings. Production fake/test SumUp
@@ -57,11 +57,22 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
 
 ## Active functional increment
 
-- Active branch `feature/rl14-durable-payment-claims`, isolated
-  `.workspaces/functional-next`, based on verified PR #29 main above. This STATUS
+- Active branch `feature/rl15-durable-reminder-preview`, isolated
+  `.workspaces/functional-next`, based on verified PR #30 main above. This STATUS
   refresh is part of the next increment; delivery evidence is durable in both PR receipts.
   Shared runtime/schema/UI work stays serialized.
-- Current DP-045 slice: durable local-only payment-request intents and exact debt
+- Current DP-044 slice: durable manual no-link previews and explicitly confirmed
+  synthetic attempts, recipient-isolated outcomes and private drift/dedup evidence.
+  Sol owns source/migration/tests; coordinator owns catalog/status/integration.
+  No SMTP, live delivery, automatic activation, consent inference or payment links.
+  Strict additive migration, populated recovery and different-agent review required.
+  Independent review passed eleven store/route/migration tests and found missing
+  populated reminder recovery evidence. The shared fixture now persists a private
+  synthetic contact, preview and confirmed UNKNOWN attempt; both full-state recovery
+  tests pass without weakened assertions. Final Standard Checks: 603 run / 597 passed /
+  six POSIX skips, strict dependency audit and served Chromium passed. Exact committed
+  review, required PR CI and resulting-main CI remain delivery gates; PO-V19 is pending.
+- Integrated DP-045 slice: durable local-only payment-request intents and exact debt
   claims, server-calculated cents, replay/overlap protection and invalidation history.
   Sol owns source/migration/tests; coordinator owns catalog/status/integration.
   No provider creation, payable URL, settlement, scheduler execution, top-up or refund.
@@ -71,7 +82,7 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
   and atomic rollback/SQL/input probes; no P2+ findings remain in this local-only scope.
   Strict v8 preserves frozen v1–7 receipts. Final Standard Checks: 592 run / 586 passed /
   six POSIX skips, strict dependency audit and served Chromium passed. Exact committed
-  review, required PR CI and resulting-main CI remain delivery gates; PO-V20 is pending.
+   review, required PR CI and resulting-main CI passed for PR #30; PO-V20 is pending.
 - Integrated DP-035/036/037 slice: isolated durable acceptance operations and evidence,
   persist-before-checkout boundary, exact configuration/provider identities and global
   unresolved holds across restart. Sol owns source/migration/tests; coordinator owns
