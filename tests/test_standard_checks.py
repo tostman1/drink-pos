@@ -116,12 +116,28 @@ class StandardCheckProfileTests(unittest.TestCase):
         from scripts.standard_checks import PROFILE_MODULES
 
         self.assertEqual(set(PROFILE_MODULES), {"quick", "credit", "reminders", "browser", "migration"})
-        self.assertEqual(PROFILE_MODULES["credit"], ["test_credit_ledger.py", "test_credit_migration.py"])
+        self.assertEqual(
+            PROFILE_MODULES["credit"],
+            ["test_credit_controls_browser.py", "test_credit_ledger.py", "test_credit_migration.py"],
+        )
         self.assertEqual(
             PROFILE_MODULES["reminders"],
-            ["test_reminder_migration.py", "test_reminder_rules.py", "test_reminder_store.py"],
+            [
+                "test_reminder_controls_browser.py",
+                "test_reminder_migration.py",
+                "test_reminder_rules.py",
+                "test_reminder_store.py",
+            ],
         )
-        self.assertEqual(PROFILE_MODULES["browser"], ["test_browser_privacy.py", "test_event_controls_browser.py"])
+        self.assertEqual(
+            PROFILE_MODULES["browser"],
+            [
+                "test_browser_privacy.py",
+                "test_credit_controls_browser.py",
+                "test_event_controls_browser.py",
+                "test_reminder_controls_browser.py",
+            ],
+        )
         self.assertEqual(len(PROFILE_MODULES["migration"]), 12)
         self.assertIn("test_credit_migration.py", PROFILE_MODULES["migration"])
         self.assertIn("test_versioned_runtime.py", PROFILE_MODULES["migration"])
@@ -162,7 +178,7 @@ class StandardCheckProfileTests(unittest.TestCase):
         stages = build_stages("browser", "node", None)
         names = [name for name, _ in stages]
         regression_names = [name for name in names if name.startswith("regression-")]
-        self.assertEqual(len(regression_names), 2)
+        self.assertEqual(len(regression_names), 4)
         self.assertGreater(names.index("browser-smoke"), max(names.index(name) for name in regression_names))
         self.assertIn([sys.executable, "scripts/browser_smoke.py"], [command for _, command in stages])
         for profile in PROFILE_MODULES:

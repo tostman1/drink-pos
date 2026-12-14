@@ -42,6 +42,7 @@
     .invoice-settings-grid textarea { min-height:86px; resize:vertical; }
     .row { display:grid; gap:8px; align-items:center; padding:8px 0; border-top:1px solid var(--border); }
     .person-row { grid-template-columns:1fr 1fr 95px 95px 110px 110px; }
+    [data-credit-editor], [data-credit-pending] { grid-column:1 / -1; display:grid; gap:8px; }
     .item-row { grid-template-columns:1.2fr .55fr 105px 105px 80px 95px 95px 105px 105px; }
     .field { display:grid; gap:4px; min-width:0; }
     .field-label { color:var(--muted); font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:.04em; }
@@ -285,6 +286,8 @@
           <label><input id="peopleShowArchived" type="checkbox" onchange="renderPeople()"> Archivierte anzeigen</label>
         </div>
         <div id="peopleListInfo" class="muted list-info"></div>
+        <button id="bulkReminderButton" onclick="openBulkReminderDialog()">Erinnerungen (Simulation)</button>
+        <div id="reminderControls"></div>
         <div id="peopleList"></div>
       </section>
 
@@ -1427,7 +1430,7 @@
       document.querySelectorAll('[data-private-email]').forEach(input => { input.value = ''; });
     }
     window.addEventListener('pagehide', clearPrivateContacts);
-    function logout() { clearPrivateContacts(); overview = {people: [], items: [], settings: {}}; document.getElementById('peopleList').replaceChildren(); sessionStorage.removeItem('drinkPosAdminPin'); adminPin = ''; location.reload(); }
+    function logout() { discardReminderState(); discardCreditState(); clearPrivateContacts(); overview = {people: [], items: [], settings: {}}; document.getElementById('peopleList').replaceChildren(); sessionStorage.removeItem('drinkPosAdminPin'); adminPin = ''; location.reload(); }
 
     function mountAppearanceSettings() {
       const block = document.getElementById('appearanceSettingsBlock');
@@ -1833,12 +1836,14 @@
       const filteredOpenTotal = filtered.reduce((sum, p) => sum + Number(p.open_total || 0), 0);
       const filteredOpenItems = filtered.reduce((sum, p) => sum + Number(p.open_items || 0), 0);
       if (info) info.textContent = `${filtered.length} von ${all.length} Namen angezeigt · ${filteredOpenItems} offene Striche · ${money(filteredOpenTotal)} offen`;
+      document.getElementById('bulkReminderButton').disabled = !!reminderPending || reminderReadBusy;
       if (!filtered.length) {
         box.innerHTML = '<div class="muted">Keine Namen passen zu den aktuellen Filtern.</div>';
         return;
       }
       for (const p of filtered) {
         const row = document.createElement('div'); row.className = 'row person-row';
+        row.dataset.personId = String(p.id);
         row.innerHTML = `<input value="${escapeHtml(p.first_name || '')}" placeholder="Vorname"><input value="${escapeHtml(p.last_name || '')}" placeholder="Nachname"><label><input type="checkbox" ${p.active ? 'checked' : ''} style="width:auto"> aktiv</label><span class="muted">${p.archived ? 'archiviert' : `${p.open_items || 0} offen · ${money(p.open_total)}`}</span><button class="save">Speichern</button><button class="danger">Löschen</button>`;
         const inputs = row.querySelectorAll('input');
         const active = inputs[2];
@@ -1848,7 +1853,250 @@
         contactButton.textContent = 'Private E-Mail';
         contactButton.onclick = () => editPrivateContact(p.id, row);
         row.appendChild(contactButton);
+        const creditButton = document.createElement('button');
+        creditButton.textContent = 'Guthaben';
+        creditButton.onclick = () => editCredit(p.id, row);
+        row.appendChild(creditButton);
+        const reminderButton = document.createElement('button');
+        reminderButton.textContent = 'Erinnerung';
+        reminderButton.dataset.reminderOpen = '';
+        reminderButton.disabled = !!reminderPending || reminderReadBusy;
+        reminderButton.onclick = () => openReminderDialog([p.id]);
+        row.appendChild(reminderButton);
+        if (pendingCreditOperations.has(p.id)) row.appendChild(creditPendingIndicator(p.id));
         box.appendChild(row);
+      }
+    }
+
+    // DP-044 / RL-15: manual no-link synthetic evidence only. The server owns
+    // debt snapshots, eligibility, drift, deduplication, UNKNOWN holds and cooldown.
+    // No contacts, SMTP, links, scheduler or browser persistence are involved.
+    const REMINDER_API = '/api/admin/reminders/synthetic';
+    let reminderPending = null;
+    let reminderLifecycle = 0;
+    let reminderReadBusy = false;
+    let reminderSelection = [];
+    let reminderView = null;
+    let reminderConfirmBlocked = false;
+    const reminderHistory = new Set();
+    const reminderOutcomes = {
+      SIMULATED_SUCCESS: 'Simuliert: Erfolg',
+      SIMULATED_FAILURE: 'Simuliert: Fehlschlag',
+      UNKNOWN: 'Simuliert: Ungewiss – serverseitig gesperrt; Eingriff erforderlich'
+    };
+    function discardReminderState() {
+      reminderLifecycle += 1;
+      reminderPending = null;
+      reminderReadBusy = false;
+      reminderSelection = [];
+      reminderView = null;
+      reminderHistory.clear();
+      document.getElementById('reminderControls').replaceChildren();
+    }
+    window.addEventListener('pagehide', discardReminderState);
+    function updateReminderControls() {
+      document.querySelectorAll('[data-reminder-open], #bulkReminderButton').forEach(button => {
+        button.disabled = !!reminderPending || reminderReadBusy;
+      });
+    }
+    function openBulkReminderDialog() {
+      if (!adminPin || reminderPending || reminderReadBusy) return;
+      // Read the rendered rows: the same search/archive/open filters as the list.
+      openReminderDialog(Array.from(document.querySelectorAll('#peopleList .person-row'), row => Number(row.dataset.personId)));
+    }
+    function openReminderDialog(memberIds) {
+      if (!adminPin || reminderPending || reminderReadBusy) return;
+      if (!Array.isArray(memberIds) || memberIds.length < 1 || memberIds.length > 100 ||
+          new Set(memberIds).size !== memberIds.length || memberIds.some(id => !Number.isSafeInteger(id) || id <= 0)) {
+        alert('Bitte 1 bis 100 Namen mit den Listenfiltern auswählen.');
+        return;
+      }
+      reminderLifecycle += 1;
+      reminderSelection = [...memberIds];
+      reminderView = null;
+      reminderConfirmBlocked = false;
+      renderReminderDialog();
+    }
+    function reminderElement(tag, marker, text = '') {
+      const element = document.createElement(tag);
+      if (marker) element.setAttribute(`data-reminder-${marker}`, '');
+      element.textContent = text;
+      return element;
+    }
+    function renderReminderDialog(note = '') {
+      const host = document.getElementById('reminderControls');
+      host.replaceChildren();
+      if (!adminPin || !reminderSelection.length) return;
+      const dialog = reminderElement('div', 'dialog');
+      dialog.className = 'card';
+      dialog.setAttribute('role', 'region');
+      dialog.setAttribute('aria-label', 'Erinnerungen simulieren');
+      dialog.appendChild(reminderElement('h3', 'banner', 'Simulation – kein E-Mail-Versand'));
+      dialog.appendChild(reminderElement('p', 'policy', 'Automatische Erinnerungen sind aus. Ohne Zahlungslink; keine E-Mail gesendet. Ein Kontakt oder Regelmatch ist keine Versandzustimmung.'));
+      dialog.appendChild(reminderElement('p', 'selection', `${reminderSelection.length} ${reminderSelection.length === 1 ? 'Name ausgewählt' : 'Namen ausgewählt'}`));
+      const message = reminderElement('p', 'note', note);
+      message.setAttribute('role', 'status');
+      dialog.appendChild(message);
+      const previewButton = reminderElement('button', '', 'Vorschau erstellen');
+      previewButton.disabled = !!reminderPending || reminderReadBusy;
+      previewButton.onclick = startReminderPreview;
+      dialog.appendChild(previewButton);
+      if (reminderView) {
+        dialog.appendChild(reminderElement('p', '', `Vorgangs-ID: ${reminderView.preview_id}`));
+        const eligibility = { ELIGIBLE: 'Erinnerung möglich', MISSING_CONTACT: 'Keine E-Mail hinterlegt', INVALID_CONTACT: 'Ungültige E-Mail hinterlegt', NO_DEBT: 'Keine offenen Posten' };
+        for (const recipient of reminderView.recipients) {
+          const line = reminderElement('div', 'recipient');
+          const person = overview.people.find(p => p.id === recipient.member_id);
+          line.appendChild(reminderElement('span', '', `${person?.name || `Name #${recipient.member_id}`} · `));
+          // Exact integer cents, not overview floats or recalculated debt.
+          const cents = recipient.amount_cents;
+          line.appendChild(reminderElement('span', 'amount', `€ ${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`));
+          line.appendChild(reminderElement('span', 'eligibility', eligibility[recipient.eligibility] || 'Nicht verfügbar'));
+          if (recipient.eligibility === 'ELIGIBLE' && !reminderView.confirmed) {
+            const label = reminderElement('label', '', ' Simulationsergebnis wählen: ');
+            const select = reminderElement('select', 'outcome');
+            select.dataset.memberId = String(recipient.member_id);
+            select.setAttribute('aria-label', `Simulationsergebnis für ${person?.name || recipient.member_id}`);
+            select.appendChild(new Option('Bitte ausdrücklich wählen', ''));
+            for (const [value, text] of Object.entries(reminderOutcomes)) select.appendChild(new Option(text, value));
+            select.disabled = !!reminderPending || reminderReadBusy || reminderConfirmBlocked;
+            label.appendChild(select);
+            line.appendChild(label);
+          }
+          dialog.appendChild(line);
+        }
+        if (reminderView.confirmed) {
+          dialog.appendChild(reminderElement('p', 'result', 'Simulation protokolliert – keine E-Mail gesendet.'));
+          for (const attempt of reminderView.attempts) {
+            dialog.appendChild(reminderElement('p', 'attempt', `Name #${attempt.member_id}: ${reminderOutcomes[attempt.status] || 'Unbekannt'} · ${attempt.at}`));
+          }
+        } else {
+          const confirmButton = reminderElement('button', '', 'Simulation bestätigen');
+          confirmButton.disabled = !!reminderPending || reminderReadBusy || reminderConfirmBlocked || !reminderView.recipients.some(r => r.eligibility === 'ELIGIBLE');
+          confirmButton.onclick = startReminderConfirm;
+          dialog.appendChild(confirmButton);
+        }
+      }
+      if (reminderPending) {
+        const pending = reminderElement('div', 'pending');
+        pending.appendChild(reminderElement('p', 'pending-message', reminderPending.busy ? 'Vorgang läuft – keine neue Operation starten.' : 'Ergebnis ungewiss – keine neue Operation starten. Nur die gleiche Vorgangs-ID ausdrücklich erneut senden.'));
+        pending.appendChild(reminderElement('p', '', `Vorgangs-ID: ${JSON.parse(reminderPending.body).operation_id}`));
+        const replay = reminderElement('button', '', 'Erneut senden (gleiche Vorgangs-ID)');
+        replay.disabled = reminderPending.busy;
+        replay.onclick = () => sendReminderOperation(null, true);
+        pending.appendChild(replay);
+        dialog.appendChild(pending);
+      }
+      for (const id of reminderHistory) {
+        const entry = reminderElement('p', 'history-entry', `Vorgang: ${id} `);
+        const read = reminderElement('button', '', 'Vorgang laden');
+        read.disabled = !!reminderPending || reminderReadBusy;
+        read.onclick = () => readReminder(id);
+        entry.appendChild(read);
+        dialog.appendChild(entry);
+      }
+      const readId = reminderElement('input', 'read-id');
+      readId.placeholder = 'Bekannte Vorgangs-ID';
+      readId.setAttribute('aria-label', 'Bekannte Erinnerungs-Vorgangs-ID');
+      readId.maxLength = 128;
+      const readById = reminderElement('button', '', 'Vorgangs-ID prüfen');
+      readById.disabled = !!reminderPending || reminderReadBusy;
+      readById.onclick = () => { if (readId.value.trim()) readReminder(readId.value.trim()); };
+      dialog.append(readId, readById);
+      const close = reminderElement('button', '', 'Schließen');
+      close.disabled = !!reminderPending || reminderReadBusy;
+      close.onclick = () => {
+        if (reminderPending || reminderReadBusy) return;
+        reminderLifecycle += 1;
+        reminderSelection = [];
+        reminderView = null;
+        host.replaceChildren();
+      };
+      dialog.appendChild(close);
+      host.appendChild(dialog);
+      updateReminderControls();
+    }
+    function startReminderPreview() {
+      if (!adminPin || reminderPending || reminderReadBusy || !reminderSelection.length) return;
+      sendReminderOperation({action: 'preview', pin: adminPin, operation_id: creditOperationId(), member_ids: [...reminderSelection], mode: 'MANUAL_NO_LINK'});
+    }
+    function startReminderConfirm() {
+      if (!adminPin || reminderPending || reminderReadBusy || !reminderView || reminderView.confirmed || reminderConfirmBlocked) return;
+      const synthetic_outcomes = {};
+      for (const recipient of reminderView.recipients.filter(r => r.eligibility === 'ELIGIBLE')) {
+        const value = document.querySelector(`[data-reminder-outcome][data-member-id="${recipient.member_id}"]`)?.value;
+        if (!Object.hasOwn(reminderOutcomes, value)) {
+          document.querySelector('[data-reminder-note]').textContent = 'Bitte für jeden möglichen Empfänger ein Simulationsergebnis wählen.';
+          return;
+        }
+        synthetic_outcomes[String(recipient.member_id)] = value;
+      }
+      if (!Object.keys(synthetic_outcomes).length || !confirm(`Simulation für ${Object.keys(synthetic_outcomes).length} mögliche Empfänger bestätigen? Keine E-Mail wird gesendet.`)) return;
+      sendReminderOperation({action: 'confirm', pin: adminPin, operation_id: creditOperationId(), preview_id: reminderView.preview_id, confirmed: true, synthetic_outcomes});
+    }
+    function validReminderView(view) {
+      return view && typeof view.preview_id === 'string' && view.mode === 'MANUAL_NO_LINK' && view.synthetic === true && view.real_delivery === false && view.automation_enabled === false &&
+        typeof view.confirmed === 'boolean' && Array.isArray(view.recipients) && view.recipients.length >= 1 && view.recipients.length <= 100 &&
+        view.recipients.every(r => Number.isSafeInteger(r.member_id) && Number.isSafeInteger(r.amount_cents) && r.amount_cents >= 0 && r.currency === 'EUR' && ['ELIGIBLE', 'MISSING_CONTACT', 'INVALID_CONTACT', 'NO_DEBT'].includes(r.eligibility)) &&
+        Array.isArray(view.attempts) && view.attempts.every(a => Number.isSafeInteger(a.member_id) && Object.hasOwn(reminderOutcomes, a.status) && typeof a.at === 'string');
+    }
+    async function sendReminderOperation(payload, replay = false) {
+      if (!adminPin || reminderReadBusy || (replay ? !reminderPending || reminderPending.busy : !!reminderPending)) return;
+      // Register immutable exact bytes BEFORE fetch; all entry points share this lock.
+      const pending = replay ? reminderPending : {body: JSON.stringify(payload), busy: false};
+      reminderPending = pending;
+      pending.busy = true;
+      const lifecycle = reminderLifecycle;
+      const active = () => lifecycle === reminderLifecycle && !!adminPin && reminderPending === pending;
+      renderReminderDialog();
+      try {
+        const response = await fetch(REMINDER_API, {method: 'POST', headers: {'Content-Type': 'application/json'}, cache: 'no-store', body: pending.body});
+        const data = await response.json();
+        if (!active()) return;
+        if (response.status >= 500) throw new Error('Uncertain response');
+        if (!response.ok) {
+          // Only a structured definitive client rejection permits a new preview.
+          // A replay rejection never disproves the earlier uncertain commit.
+          if (replay || ![400, 401, 403, 404, 409, 422].includes(response.status) || typeof data.detail !== 'string') throw new Error('Uncertain response');
+          reminderPending = null;
+          reminderConfirmBlocked = true;
+          renderReminderDialog('Erinnerung ungültig, geändert, gesperrt oder bereits bestätigt; Vorschau prüfen. Neue Vorschau erforderlich.');
+          return;
+        }
+        const original = JSON.parse(pending.body);
+        if (!validReminderView(data) || data.preview_id !== (original.action === 'preview' ? original.operation_id : original.preview_id) || (original.action === 'confirm' && !data.confirmed)) throw new Error('Uncertain response');
+        reminderView = data;
+        reminderHistory.add(data.preview_id);
+        reminderConfirmBlocked = false;
+        reminderPending = null;
+        renderReminderDialog();
+      } catch {
+        if (!active()) return;
+        pending.busy = false;
+        renderReminderDialog();
+      }
+    }
+    async function readReminder(previewId) {
+      if (!adminPin || reminderPending || reminderReadBusy) return;
+      reminderReadBusy = true;
+      const lifecycle = reminderLifecycle;
+      renderReminderDialog();
+      let note = '';
+      try {
+        const response = await fetch(REMINDER_API, {method: 'POST', headers: {'Content-Type': 'application/json'}, cache: 'no-store', body: JSON.stringify({action: 'read', pin: adminPin, preview_id: previewId})});
+        const data = await response.json();
+        if (lifecycle !== reminderLifecycle || !adminPin) return;
+        if (!response.ok || !validReminderView(data) || data.preview_id !== previewId) throw new Error('Read failed');
+        reminderView = data;
+        reminderSelection = data.recipients.map(r => r.member_id);
+        reminderHistory.add(data.preview_id);
+        reminderConfirmBlocked = false;
+      } catch { note = 'Vorgang konnte nicht geladen werden – Vorgangs-ID und Verbindung prüfen.'; }
+      finally {
+        if (lifecycle === reminderLifecycle && adminPin) {
+          reminderReadBusy = false;
+          renderReminderDialog(note);
+        }
       }
     }
 
@@ -1884,6 +2132,295 @@
         close.onclick = () => { input.value = ''; editor.remove(); };
         editor.append(save, clear, close); row.appendChild(editor);
       } catch (err) { alert(err.message); }
+    }
+
+    // DP-043 private admin credit journey: read balance/history, explicitly
+    // confirmed reason-bearing adjustments and exact source-linked
+    // compensation against the existing credit API. No settlement, no debt
+    // netting, no refund/cash-out. Credit data stays out of browser storage,
+    // logs and caches; a lost response retains its exact operation payload and
+    // ID for a safe replay (never a silently minted new operation).
+    const CREDIT_API = '/api/admin/people/credit';
+    let creditGeneration = 0;
+    let creditLifecycle = 0;
+    const pendingCreditOperations = new Map();
+    function clearCreditEditors() {
+      creditGeneration += 1;
+      document.querySelectorAll('[data-credit-editor]').forEach(editor => editor.remove());
+      document.querySelectorAll('[data-credit-amount], [data-credit-reason], [data-credit-correct-reason]').forEach(input => { input.value = ''; });
+    }
+    function discardCreditState() {
+      creditLifecycle += 1;
+      pendingCreditOperations.clear();
+      clearCreditEditors();
+      document.querySelectorAll('[data-credit-pending]').forEach(el => el.remove());
+    }
+    window.addEventListener('pagehide', discardCreditState);
+
+    function creditRow(personId) {
+      return document.querySelector(`.person-row[data-person-id="${personId}"]`);
+    }
+    function updateCreditControls(personId) {
+      const row = creditRow(personId);
+      if (!row) return;
+      row.querySelectorAll('[data-credit-pending]').forEach(el => el.remove());
+      const pending = pendingCreditOperations.get(personId);
+      if (pending) row.appendChild(creditPendingIndicator(personId));
+      row.querySelectorAll('[data-credit-adjust-confirm], [data-credit-compensate], [data-credit-correct-confirm]').forEach(button => { button.disabled = !!pending; });
+    }
+
+    function creditOperationId() {
+      if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+      return `credit-${Date.now()}-${Math.random().toString(16).slice(2)}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    function creditAmountToCents(value) {
+      // Do not let general decimal-field blur formatting round financial input.
+      if (!/^[+-]?\d+(?:[,.]\d{1,2})?$/.test(String(value).trim())) return null;
+      const n = parseDecimalInput(value);
+      if (!Number.isFinite(n) || n === 0) return null;
+      const scaled = n * 100;
+      if (Math.abs(scaled - Math.round(scaled)) > 1e-6) return null;
+      const cents = Math.round(scaled);
+      if (Math.abs(cents) > 1e12) return null;
+      return cents;
+    }
+
+    function creditPendingIndicator(personId) {
+      const box = document.createElement('div');
+      box.dataset.creditPending = '';
+      box.className = 'muted';
+      const message = document.createElement('span');
+      message.dataset.creditPendingMessage = '';
+      message.textContent = 'Guthabenänderung ungewiss – Zustand prüfen';
+      const load = document.createElement('button');
+      load.textContent = 'Zustand laden';
+      load.onclick = async () => {
+        const lifecycle = creditLifecycle;
+        try {
+          const data = await apiFetch(CREDIT_API, { pin: adminPin, person_id: personId, action: 'read' });
+          if (lifecycle === creditLifecycle && adminPin && box.isConnected && data.person_id === personId) message.textContent = `Zustand: Guthaben ${money(data.balance_cents / 100)} – mit gleicher Vorgangs-ID erneut senden`;
+        } catch { if (lifecycle === creditLifecycle && box.isConnected) message.textContent = 'Zustand konnte nicht geladen werden – Verbindung prüfen'; }
+      };
+      const retry = document.createElement('button');
+      retry.textContent = 'Erneut senden (gleiche Vorgangs-ID)';
+      retry.disabled = !!pendingCreditOperations.get(personId)?.busy;
+      retry.onclick = () => retryPendingCredit(personId);
+      if (retry.disabled) message.textContent = 'Guthabenänderung wird gesendet – weitere Änderungen gesperrt';
+      box.append(message, load, retry);
+      return box;
+    }
+
+    async function sendCreditOperation(personId, payload, editor, row, replay = false) {
+      if (!adminPin) return null;
+      const previous = pendingCreditOperations.get(personId);
+      if (previous && (!replay || previous.busy)) return null;
+      const lifecycle = creditLifecycle;
+      const pending = previous || { payload: Object.freeze({ ...payload }), busy: false };
+      pending.busy = true;
+      pendingCreditOperations.set(personId, pending);
+      updateCreditControls(personId);
+      const active = () => lifecycle === creditLifecycle && !!adminPin && pendingCreditOperations.get(personId) === pending;
+      try {
+        const res = await fetch(CREDIT_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pending.payload), cache: 'no-store' });
+        if (!active()) return null;
+        const result = await res.json();
+        if (!active()) return null;
+        if (!res.ok) {
+          // Only a structured validation/auth/conflict rejection of the first
+          // attempt is definitive. Proxy/5xx/non-JSON and rejected replays cannot
+          // disprove an earlier commit, so they keep the exact operation locked.
+          if (replay || ![400, 401, 403, 404, 409, 422].includes(res.status) || typeof result.detail !== 'string') throw new Error('Uncertain response');
+          pendingCreditOperations.delete(personId);
+          updateCreditControls(personId);
+          const note = editor?.querySelector('[data-credit-note]');
+          if (note) { note.textContent = result.detail; note.hidden = false; }
+          showStatus('Guthabenanfrage fehlgeschlagen');
+          return null;
+        }
+        if (!Number.isInteger(result.entry_id) || !Number.isInteger(result.balance_cents)) throw new Error('Uncertain response');
+        // Read the current balance, not the replay's original historical result.
+        row = creditRow(personId);
+        editor = row?.querySelector('[data-credit-editor]');
+        if (editor && !await refreshCreditEditor(row, personId, editor)) throw new Error('Editor changed during refresh');
+        if (!active()) return null;
+        pendingCreditOperations.delete(personId);
+        updateCreditControls(personId);
+        showStatus('Guthabenanfrage gespeichert');
+        return result;
+      } catch {
+        // No response: the ledger may have committed. Retain the exact payload
+        // and operation ID for a safe replay; never mint a new operation.
+        if (!active()) return null;
+        pending.busy = false;
+        updateCreditControls(personId);
+        editor = creditRow(personId)?.querySelector('[data-credit-editor]');
+        const note = editor?.querySelector('[data-credit-note]');
+        if (note) { note.textContent = 'Ungewisse Guthabenänderung: Antwort ausgeblieben. Zustand prüfen und ggf. mit gleicher Vorgangs-ID erneut senden.'; note.hidden = false; }
+        showStatus('Ungewisse Guthabenänderung – Zustand prüfen');
+        return null;
+      }
+    }
+
+    async function retryPendingCredit(personId) {
+      const pending = pendingCreditOperations.get(personId);
+      if (!pending || !adminPin) return;
+      const row = document.querySelector(`.person-row[data-person-id="${personId}"]`);
+      const editor = row?.querySelector('[data-credit-editor]') || null;
+      await sendCreditOperation(personId, pending.payload, editor, row, true);
+    }
+
+    async function refreshCreditEditor(row, personId, editor) {
+        const lifecycle = creditLifecycle;
+        const generation = creditGeneration;
+        const data = await apiFetch(CREDIT_API, { pin: adminPin, person_id: personId, action: 'read' });
+        if (lifecycle !== creditLifecycle || generation !== creditGeneration || !adminPin || data.person_id !== personId || !row.isConnected || !editor.isConnected) return false;
+        editor.replaceChildren();
+        buildCreditEditorContent(editor, row, personId, data);
+        return true;
+    }
+
+    async function editCredit(personId, row) {
+      clearCreditEditors();
+      // Capture the token after clearing: a newer request, logout or pagehide
+      // bumps it, so a late response must not mount a stale editor.
+      const generation = creditGeneration;
+      try {
+        const data = await apiFetch(CREDIT_API, { pin: adminPin, person_id: personId, action: 'read' });
+        if (generation !== creditGeneration || !adminPin || !row.isConnected || data.person_id !== personId) return;
+        const editor = document.createElement('div');
+        editor.dataset.creditEditor = '';
+        row.appendChild(editor);
+        buildCreditEditorContent(editor, row, personId, data);
+        showStatus('Guthaben geladen');
+      } catch (err) { if (generation === creditGeneration && adminPin && row.isConnected) alert(err.message); }
+    }
+
+    function buildCreditEditorContent(editor, row, personId, data) {
+      const note = document.createElement('div');
+      note.dataset.creditNote = '';
+      note.className = 'muted';
+      note.hidden = true;
+      const policy = document.createElement('p');
+      policy.className = 'muted';
+      policy.textContent = 'Privates Guthaben (nur Admin). Kein Schuldenausgleich, keine Abrechnung, keine Barauszahlung.';
+      const balance = document.createElement('div');
+      balance.dataset.creditBalance = '';
+      balance.textContent = `Guthaben: ${money(data.balance_cents / 100)}`;
+      const entries = document.createElement('div');
+      entries.dataset.creditEntries = '';
+      const correctedIds = new Set((data.entries || []).filter(entry => entry.source_entry_id).map(entry => entry.source_entry_id));
+      for (const entry of data.entries || []) {
+        const line = document.createElement('div');
+        line.dataset.creditEntry = '';
+        line.dataset.entryId = String(entry.id);
+        line.className = 'muted';
+        const stamp = String(entry.created_at || '').slice(0, 16).replace('T', ' ');
+        const sign = entry.amount_cents >= 0 ? '+' : '-';
+        const label = entry.action === 'correct' ? 'Korrektur' : 'Anpassung';
+        const source = entry.source_entry_id ? ` · Ausgleich für Buchung #${entry.source_entry_id}` : '';
+        line.textContent = `${stamp} · ${sign}${money(Math.abs(entry.amount_cents) / 100)} · ${label}${source} · ${entry.reason}`;
+        if (entry.action === 'adjust' && !correctedIds.has(entry.id)) {
+          const compensate = document.createElement('button');
+          compensate.dataset.creditCompensate = '';
+          compensate.textContent = 'Ausgleichen';
+          compensate.onclick = () => startCompensation(editor, row, personId, entry, data);
+          line.appendChild(compensate);
+        }
+        entries.appendChild(line);
+      }
+      if (!(data.entries || []).length) {
+        const empty = document.createElement('div');
+        empty.className = 'muted';
+        empty.textContent = 'Keine Guthabenbuchungen.';
+        entries.appendChild(empty);
+      }
+      const correct = document.createElement('div');
+      correct.dataset.creditCorrectForm = '';
+      correct.style.display = 'none';
+      const correctTarget = document.createElement('div');
+      correctTarget.dataset.creditCorrectTarget = '';
+      correctTarget.className = 'muted';
+      const correctReason = document.createElement('input');
+      correctReason.setAttribute('data-credit-correct-reason', '');
+      correctReason.maxLength = 500;
+      correctReason.autocomplete = 'off';
+      correctReason.placeholder = 'Begründung für den Ausgleich (max. 500 Zeichen)';
+      const correctConfirm = document.createElement('button');
+      correctConfirm.dataset.creditCorrectConfirm = '';
+      correctConfirm.textContent = 'Korrektur bestätigen';
+      correct.append(correctTarget, correctReason, correctConfirm);
+      const adjust = document.createElement('div');
+      adjust.dataset.creditAdjustForm = '';
+      const amount = document.createElement('input');
+      amount.setAttribute('data-credit-amount', '');
+      amount.type = 'text';
+      amount.inputMode = 'decimal';
+      amount.autocomplete = 'off';
+      amount.placeholder = 'Betrag in EUR, z. B. 10,00 oder -5,50';
+      const reason = document.createElement('input');
+      reason.setAttribute('data-credit-reason', '');
+      reason.maxLength = 500;
+      reason.autocomplete = 'off';
+      reason.placeholder = 'Begründung (max. 500 Zeichen)';
+      const confirmButton = document.createElement('button');
+      confirmButton.dataset.creditAdjustConfirm = '';
+      confirmButton.textContent = 'Anpassung bestätigen';
+      adjust.append(amount, reason, confirmButton);
+      confirmButton.onclick = async () => {
+        if (!adminPin || pendingCreditOperations.has(personId) || !editor.isConnected) return;
+        const cents = creditAmountToCents(amount.value);
+        const reasonText = reason.value.trim();
+        if (cents === null) { note.textContent = 'Ungültiger Betrag: ganze Cent-Eingabe wie 10,00 oder -5,50 erforderlich.'; note.hidden = false; return; }
+        if (!reasonText) { note.textContent = 'Begründung ist erforderlich.'; note.hidden = false; return; }
+        if (!confirm(`Guthaben ändern um ${money(cents / 100)}? Die Anpassung wird mit Begründung protokolliert.`)) return;
+        confirmButton.disabled = true;
+        const payload = {
+          pin: adminPin,
+          person_id: personId,
+          action: 'adjust',
+          amount_cents: cents,
+          reason: reasonText,
+          operation_id: creditOperationId(),
+          expected_balance_cents: data.balance_cents,
+          confirmed: true,
+        };
+        await sendCreditOperation(personId, payload, editor, row);
+      };
+      editor.append(note, policy, balance, entries, correct, adjust);
+      updateCreditControls(personId);
+    }
+
+    function startCompensation(editor, row, personId, entry, data) {
+      if (!adminPin || pendingCreditOperations.has(personId) || !editor.isConnected) return;
+      const form = editor.querySelector('[data-credit-correct-form]');
+      const target = editor.querySelector('[data-credit-correct-target]');
+      const note = editor.querySelector('[data-credit-note]');
+      form.style.display = 'block';
+      target.textContent = `Ausgleich für Buchung #${entry.id}: ${money(-entry.amount_cents / 100)}`;
+      form.dataset.sourceEntryId = String(entry.id);
+      form.dataset.amountCents = String(-entry.amount_cents);
+      const confirmButton = form.querySelector('[data-credit-correct-confirm]');
+      confirmButton.onclick = async () => {
+        if (!adminPin || pendingCreditOperations.has(personId) || !editor.isConnected) return;
+        const reasonText = form.querySelector('[data-credit-correct-reason]').value.trim();
+        if (!reasonText) { note.textContent = 'Begründung ist erforderlich.'; note.hidden = false; return; }
+        if (!confirm(`Buchung #${entry.id} ausgleichen (${money(-entry.amount_cents / 100)})? Der Ausgleich wird mit Begründung protokolliert.`)) return;
+        confirmButton.disabled = true;
+        const payload = {
+          pin: adminPin,
+          person_id: personId,
+          action: 'correct',
+          amount_cents: Number(form.dataset.amountCents),
+          reason: reasonText,
+          operation_id: creditOperationId(),
+          source_entry_id: Number(form.dataset.sourceEntryId),
+          expected_balance_cents: data.balance_cents,
+          confirmed: true,
+        };
+        await sendCreditOperation(personId, payload, editor, row);
+      };
+      form.querySelector('[data-credit-correct-reason]').focus();
     }
 
     function renderItems() {

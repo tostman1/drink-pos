@@ -30,17 +30,21 @@ PROFILE_MODULES: dict[str, list[str]] = {
         "test_sumup_transport.py",
     ],
     "credit": [
+        "test_credit_controls_browser.py",
         "test_credit_ledger.py",
         "test_credit_migration.py",
     ],
     "reminders": [
+        "test_reminder_controls_browser.py",
         "test_reminder_migration.py",
         "test_reminder_rules.py",
         "test_reminder_store.py",
     ],
     "browser": [
         "test_browser_privacy.py",
+        "test_credit_controls_browser.py",
         "test_event_controls_browser.py",
+        "test_reminder_controls_browser.py",
     ],
     "migration": [
         "test_acceptance_migration.py",

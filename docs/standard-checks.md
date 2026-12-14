@@ -167,7 +167,8 @@ RL-05 adds served net-consumption/keyed correction/pay/round reversal and actual
 concurrency/fault/v1→v2 interruption tests in test_transaction_integrity. Full all-table
 recovery fixtures populate nine new tables through served operations; disaster fixture
 includes cancelled/reversed round and corrected consumption before source loss.
-Worker shell v109 review required; device/installed-PWA upgrade MV-01/02 still pending.
+Historical RL-05 worker shell v109 required cache review; device/installed-PWA upgrade
+MV-01/02 remains pending. Current candidate cache evidence belongs in STATUS/MV-02.
 
 R5-01/02 add `tests/test_review_reporting.py`: served round VK/cost/profit/RE
 preview/CSV reconciliation, paid stored-zero preservation, mixed-member snapshots,
@@ -235,9 +236,9 @@ targeted pass is iteration evidence only.
 | Profile | Test modules |
 | --- | --- |
 | `quick` | test_backend, test_build_info, test_ci_wait, test_documentation_contracts, test_foundation_contracts, test_messages, test_modular_imports, test_payments, test_requirement_lifecycle, test_runtime_contracts, test_standard_checks, test_sumup_transport |
-| `credit` | test_credit_ledger, test_credit_migration |
-| `reminders` | test_reminder_migration, test_reminder_rules, test_reminder_store |
-| `browser` | test_browser_privacy, test_event_controls_browser, plus `browser_smoke.py` (needs Playwright Chromium) |
+| `credit` | test_credit_controls_browser, test_credit_ledger, test_credit_migration (needs Playwright Chromium) |
+| `reminders` | test_reminder_controls_browser, test_reminder_migration, test_reminder_rules, test_reminder_store (needs Playwright Chromium) |
+| `browser` | test_browser_privacy, test_credit_controls_browser, test_event_controls_browser, test_reminder_controls_browser, plus `browser_smoke.py` (needs Playwright Chromium) |
 | `migration` | test_acceptance_migration, test_contact_migration, test_credit_migration, test_event_end_migration, test_event_manual_migration, test_event_quantity_migration, test_migration_contract, test_migration_rehearsal, test_payment_request_migration, test_reminder_migration, test_upgrade_migrations, test_versioned_runtime |
 | `full` | identical to the un-profiled gate |
 
@@ -427,9 +428,13 @@ return to ordinary list after close. Reconcile totals/quantities/audit.
 
 ### MV-02 — installed PWA upgrade
 
-Install/cache main v106 then update isolated server to PR #1 v108. Confirm worker
-activation/old cache cleanup/new controls, offline shell and preservation of
-booking queue/payment recovery ID. Clean desktop load is not installed iPad proof.
+Historical pending journeys: main v106 → PR #1 v108 and RL-05 shell v109.
+Current local credit/reminder candidate: install/cache baseline v112, then update the
+approved isolated server to v114. Cache-version review is recorded, but actual device
+activation remains pending. Confirm worker activation/old cache cleanup/new controls,
+offline shell and preservation of booking queue/payment recovery ID. Clean desktop
+load is not installed iPad proof; current evidence does not retroactively pass the
+historical journeys or replace the frozen RL-06 artifact.
 
 ### MV-03 — authorized SMTP delivery
 

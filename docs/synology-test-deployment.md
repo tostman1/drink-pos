@@ -275,7 +275,7 @@ ohne PIN/personenbezogene echte Daten und Pass/Fail protokollieren. Nur syntheti
 | Installierte PWA | vertrauenswürdiges HTTPS, eigener Testname/Ursprung, Start vom Homescreen, neue Shell nach Update; keine Produktions-App ersetzen |
 | Offline gewöhnliche Mitgliedsgetränke | sichtbare Queue, nach Online genau einmal, Browser-Restart/Mehrfachretry; keine Runde/Korrektur/Zahlung/Event-/Admin-Queue |
 | Offline Kassa/Self-pay/Admin/Runde/Korrektur | gesperrt/Fehler, nie falscher bezahlter Erfolg oder spätere Online-Mutation |
-| Cache | Shell `drink-pos-shell-v109` geprüft; RL-06 ändert keine UI-Dateien, daher kein willkürlicher Versionsbump; für spätere UI-Updates Version/Upgrade auf allen Geräten prüfen |
+| Cache | Historische RL-06-Shell `drink-pos-shell-v109` geprüft; RL-06 änderte keine UI-Dateien. Aktueller lokaler UI-Kandidat: v112 → v114; Cache-Version geprüft, Geräte-/installierte-PWA-Aktivierung weiterhin offen (STATUS/MV-02). Den ursprünglichen RL-06-Test nicht durch aktuelle Artefakte ersetzen. |
 
 Legacy-/uncertain-Blocks nicht durch Live-SQL provozieren: vorhandene synthetische
 CI-Regressionen bzw. separat freigegebene Fixture-Übung verwenden. Wenn GUI für
@@ -314,5 +314,8 @@ lokalisiert/versionsabhängig sein):
 
 Automatische Gates sind synthetische Software-/Container-Evidenz. Erst Operator
 bestätigt echte DS224+/DSM-/GUI-/Netzwerk-/HTTPS-/Geräte-/Restore-/Key-Abnahme.
-PR bleibt **OFFEN/UNMERGED**; NAS-Installation und Produktion brauchen gesonderte
-Freigabe. Keine automatische Aktualisierung, Imageveröffentlichung oder Aktivierung.
+Historische Freigabegrenze: PR #11 musste damals **OFFEN/UNMERGED** bleiben und wurde
+später gemergt; das ist keine heutige PR-Anweisung. NAS-/Produktionsschritte brauchen
+weiterhin gesonderte Freigabe; nur ausdrücklich bestätigte isolierte Operator-Schritte
+gelten als angenommen (STATUS/RL-06). Keine automatische Aktualisierung,
+Imageveröffentlichung oder Aktivierung.
