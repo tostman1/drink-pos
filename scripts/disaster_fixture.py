@@ -144,6 +144,21 @@ def seed():
             synthetic=True,
         )
     )
+    # Exact local debt intent is NONPAYABLE/NOT_ISSUED; no hosted checkout.
+    from services.payment_request_store import SQLitePaymentRequestStore
+
+    requests = SQLitePaymentRequestStore(Path(main.DB_PATH))
+    requests.create(
+        operation_id="dr-local-request",
+        member_id=a["id"],
+        order_line_ids=(line_id,),
+        config_revision="dr-original-revision",
+        provider="sumup",
+        merchant_code="synthetic-merchant",
+    )
+    requests.invalidate(
+        "dr-local-request", operation_id="dr-local-invalidate", reason="Synthetic local recovery evidence"
+    )
     # Provider correlation is synthetic local data, never a real provider call.
     with main.get_conn() as conn:
         transaction = conn.execute("SELECT id FROM transactions WHERE type='PAID_CASH' ORDER BY id LIMIT 1").fetchone()[

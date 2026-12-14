@@ -1,8 +1,52 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
-## RL-08 DP-035/036/037 additive v7 candidate (not deployment acceptance)
+## RL-14 DP-045 additive v8 LOCAL foundation (not deployment acceptance)
 
-Current schema is v7, `0007-durable-acceptance-store`, exact fingerprint
+Current schema is v8, `0008-local-payment-request-claims`, exact fingerprint
+`ab9298fb1a9b84b3a2d239ad8a7a7fed3da01fa800d1f3c0c1da8220d247a3bb`.
+Frozen v1–7 DDL, fingerprints, checksums and receipts and literal base DDL remain
+unchanged. Fresh state establishes direct v8; exact historical suffixes append v8
+atomically under the unchanged strict gate. Release identity includes the new DDL.
+Populated all-table EF-08 recovery and current synthetic rehearsal preserve claims,
+local invalidation history and operation replay. Same-candidate recovery is not
+historical deployment-upgrade acceptance; original RL-06 v2 artifacts are unchanged.
+
+`SQLitePaymentRequestStore` is a service-only, unissued **NONPAYABLE local intent**,
+not an actual payment request, hosted link or provider readiness. No routes, URLs,
+provider calls/evidence, funds, settlement, refund, credit, top-up, delivery or
+scheduler execution are implemented. Ordinary consumption/debt/payment/history and
+all served debt writers stay untouched; making these intents payable is prohibited
+until every source writer and provider integration is separately safely integrated.
+
+Explicit exact order-line IDs are frozen with all source columns (including quantity,
+price, member, item snapshots and timestamps). Positive outstanding quantities and
+exact integer EUR cents are calculated server-side under BEGIN IMMEDIATE; sub-cent
+legacy prices reject instead of introducing a rounding policy. Amounts are positive
+and bounded to 99,999,999 cents, with at most 1,000 claims. No tax, price or allocation
+policy is inferred; newer unrelated debt is never included or settled. Configuration
+revision/provider/merchant references are immutable, not credentials or verification.
+Validity defaults to 14 days (1–90); reconciliation interval defaults to 60 minutes
+(5–1440), persisted per intent as future policy metadata, subject to independently
+verified provider limits before execution. There is no scheduled job in this slice.
+
+Each mutation owns a separate serialized durable transaction. Operation IDs bind
+canonical payloads; exact replay retains the original request even after drift,
+expiry or invalidation, while changed payloads conflict. Different operations can
+reuse an equivalent unexpired ACTIVE exact snapshot; all other overlapping ACTIVE
+reservations reject. Local expiry alone does **not** release reservations or declare
+provider failure/cancellation. Explicit reason-bearing invalidation releases only
+local reservation and retains original claims/history for future reconciliation.
+Reads expose source drift without changing claims. The only history states are
+ACTIVE and INVALIDATED; provider state is always NOT_ISSUED, payable always false,
+and reconciliation evidence is retained. SQL guards forbid evidence update/delete/
+replacement, late claim append, overlapping reservations and invalid sequencing;
+reads fail closed on malformed or inconsistent payloads/columns/history/ownership.
+PIN-only API, action authorization, payable-source race integration, provider
+reconciliation/late funds and DSM/operator acceptance remain explicit gaps.
+
+## RL-08 DP-035/036/037 frozen additive v7 (not deployment acceptance)
+
+Frozen schema is v7, `0007-durable-acceptance-store`, exact fingerprint
 `67b7c4428b912baeb660ea6f7076cc1d06c071094d48ceb3590885a9c0b3df58`.
 Frozen v1–6 fingerprints/checksums/receipts and literal base DDL are unchanged.
 Fresh state establishes a direct v7 receipt; exact historical suffixes append

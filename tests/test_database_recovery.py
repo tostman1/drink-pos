@@ -371,6 +371,24 @@ class DatabaseRecoveryTests(unittest.TestCase):
                 synthetic=True,
             )
         )
+        from app.services.payment_request_store import SQLitePaymentRequestStore
+
+        with sqlite_conn(database) as conn:
+            line = conn.execute(
+                "SELECT id,person_id FROM order_lines WHERE quantity>0 AND unit_price_eur>0 ORDER BY id LIMIT 1"
+            ).fetchone()
+        requests = SQLitePaymentRequestStore(database)
+        requests.create(
+            operation_id="recovery-local-intent",
+            member_id=line[1],
+            order_line_ids=(line[0],),
+            config_revision="original-revision",
+            provider="sumup",
+            merchant_code="synthetic-merchant",
+        )
+        requests.invalidate(
+            "recovery-local-intent", operation_id="recovery-local-invalidate", reason="Synthetic recovery intent"
+        )
 
     def test_csv_backup_restore_includes_newer_operational_tables(self):
         source_db, person_id, message_id, event_id = self.populate_operational_database()
@@ -422,7 +440,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 32)  # Includes acceptance intent/evidence and event provenance.
+            self.assertEqual(len(tables), 36)  # Includes local claims/history, acceptance and event provenance.
             for table in tables:
                 with self.subTest(table=table):
                     self.assertGreater(source.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0], 0)
