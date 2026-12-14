@@ -840,6 +840,11 @@ acceptance or permission for actual invoice delivery. Finalization's active chec
 projection must serialize against manual appends; durable artifact/mail orchestration
 remains a separate increment. A migration
 must not invent previously lost booking history or replace the original RL-06 artifact.
+Revision binding can use a deterministic server-derived token over the exact event,
+invoice sources and monetary options, validated under the finalization writer lock.
+Bound requests reject changed or foreign previews before artifact creation; legacy
+unbound request compatibility does not establish that safeguard for older clients.
+This token alone is not durable once-only artifact or email orchestration.
 Preview drift requires reconfirmation; closing/retries/concurrent changes must not
 duplicate invoice, payment or mail. Preserve artifact originals and existing recovery
 contracts; CSV→PDF→SMTP→DB is not currently a distributed atomic transaction.

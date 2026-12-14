@@ -280,9 +280,7 @@ class EventEndPreviewRequest(PinRequest):
     line_discounts: dict[str, Any] = Field(default_factory=dict)
     total_discount_percent: Any = 0
     total_discount_eur: Any = None
-
-
-class EventEndRequest(EventEndPreviewRequest):
+    expected_event_id: int | None = Field(default=None, strict=True, gt=0)
     create_invoice: bool = False
     email_invoice: bool = False
     copy_invoice_to_sender: bool = False
@@ -291,6 +289,10 @@ class EventEndRequest(EventEndPreviewRequest):
     external_recipient_name: str | None = None
     external_recipient_email: str | None = None
     external_recipient_address: str | None = None
+
+
+class EventEndRequest(EventEndPreviewRequest):
+    expected_revision: str | None = Field(default=None, strict=True, max_length=128)
 
 
 class InvoiceSettingsUpdateRequest(PinRequest):

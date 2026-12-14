@@ -400,6 +400,9 @@
     let activeEvent = null;
     let eventBookingBusy = false;
     let eventEndServerPreview = null;
+    let eventEndRevision = null;
+    let eventEndEventId = null;
+    let eventEndReviewedInputs = null;
     let eventEndLineDiscounts = {};
     let eventEndPendingAdjust = null;
     let eventEndPendingManual = null;
@@ -1558,9 +1561,9 @@
           <label><input id="eventCreateInvoice" type="checkbox" onchange="syncEventInvoiceOptions()"> Rechnung anlegen</label>
           <label><input id="eventExternalRecipient" type="checkbox" onchange="syncEventInvoiceOptions()"> Externer Empfänger</label>
           <div id="eventExternalRecipientFields" class="event-external-fields" hidden>
-            <label class="stacked-field"><span>Name / Firma *</span><input id="eventExternalRecipientName" type="text" maxlength="180" autocomplete="name" placeholder="z. B. Max Mustermann GmbH"></label>
-            <label class="stacked-field"><span>E-Mail-Adresse (für Mailversand)</span><input id="eventExternalRecipientEmail" type="email" maxlength="240" autocomplete="email" placeholder="rechnung@example.org"></label>
-            <label class="stacked-field"><span>Anschrift auf der Rechnung</span><textarea id="eventExternalRecipientAddress" rows="2" maxlength="900" placeholder="Straße, PLZ Ort"></textarea></label>
+            <label class="stacked-field"><span>Name / Firma *</span><input id="eventExternalRecipientName" type="text" maxlength="180" autocomplete="name" placeholder="z. B. Max Mustermann GmbH" oninput="invalidateEventEndPreview()"></label>
+            <label class="stacked-field"><span>E-Mail-Adresse (für Mailversand)</span><input id="eventExternalRecipientEmail" type="email" maxlength="240" autocomplete="email" placeholder="rechnung@example.org" oninput="invalidateEventEndPreview()"></label>
+            <label class="stacked-field"><span>Anschrift auf der Rechnung</span><textarea id="eventExternalRecipientAddress" rows="2" maxlength="900" placeholder="Straße, PLZ Ort" oninput="invalidateEventEndPreview()"></textarea></label>
           </div>
           <label><input id="eventEmailInvoice" type="checkbox" onchange="syncEventInvoiceOptions()"> <span id="eventEmailInvoiceLabel">Rechnung per Mail an Kassier senden</span></label>
           <label><input id="eventCopyInvoiceToSender" type="checkbox" onchange="syncEventInvoiceOptions()"> Rechnung per Mail an mich (Absenderadresse)</label>
@@ -1569,7 +1572,13 @@
       `;
     }
 
+    function invalidateEventEndPreview() {
+      eventEndRevision = null;
+      document.getElementById('eventEndPreviewSource').textContent = 'Eingaben geändert – serverseitige Vorschau aktualisieren';
+    }
+
     function renderEventEndTotals() {
+      invalidateEventEndPreview();
       const fixed = document.getElementById('eventTotalDiscountKindFixed')?.checked;
       document.getElementById('eventTotalDiscount').disabled = Boolean(fixed);
       document.getElementById('eventTotalDiscountEur').disabled = !fixed;
@@ -1617,6 +1626,10 @@
       document.querySelectorAll('#eventEndLines input, #eventEndAdjustments input, .event-end-manual-grid input, .event-end-total-discount input').forEach(input => {
         input.disabled = busy;
       });
+      document.querySelectorAll('.event-end-options input, .event-end-options textarea').forEach(input => {
+        if (busy) { if (input.dataset.wasDisabled === undefined) input.dataset.wasDisabled = String(input.disabled); input.disabled = true; }
+        else if (input.dataset.wasDisabled !== undefined) { input.disabled = input.dataset.wasDisabled === 'true'; delete input.dataset.wasDisabled; }
+      });
       if (!busy) {
         const fixed = document.getElementById('eventTotalDiscountKindFixed')?.checked;
         document.getElementById('eventTotalDiscount').disabled = Boolean(fixed);
@@ -1636,9 +1649,11 @@
     }
 
     async function refreshEventEndPreview() {
+      eventEndRevision = null;
       rememberEventEndDiscounts();
       const current = await refreshActiveEvent();
       if (!current) throw new Error('Veranstaltung ist nicht mehr aktiv.');
+      if (Number(current.id) !== eventEndEventId) throw new Error('Veranstaltung geändert – Abschlussdialog neu öffnen.');
       const keys = new Set(current.lines.map(line => String(line.line_id)));
       const removed = [];
       for (const key of Object.keys(eventEndLineDiscounts)) {
@@ -1656,7 +1671,11 @@
       document.getElementById('eventEndAdjustments').innerHTML = eventEndAdjustmentsHtml(current);
       setEventEndBusy(eventEndBusy);
       if (removed.length) eventEndNotice(`${removed.join(', ')}: nicht mehr vorhanden; eingegebener Positionsrabatt entfernt.`);
-      const preview = await apiPost('/api/admin/event/preview-end', { pin: adminPin, ...collectEventEndDiscounts() });
+      const inputs = collectEventEndInputs();
+      const preview = await apiPost('/api/admin/event/preview-end', { pin: adminPin, expected_event_id: eventEndEventId, ...inputs });
+      if (Number(preview.event.id) !== eventEndEventId) throw new Error('Veranstaltung geändert – Abschlussdialog neu öffnen.');
+      eventEndRevision = preview.revision;
+      eventEndReviewedInputs = JSON.stringify(inputs);
       eventEndServerPreview = preview.event;
       activeEvent = preview.event;
       document.getElementById('eventEndLines').innerHTML = eventEndRowsHtml(preview.event);
@@ -1691,7 +1710,7 @@
         const reason = row.querySelector('[data-adjust-reason]').value.trim();
         if (!/^\d+$/.test(raw) || Number(raw) > 2147483647) { eventEndNotice('Menge muss eine nichtnegative ganze Zahl sein.'); return; }
         if (!reason) { eventEndNotice('Bitte einen Korrekturgrund eingeben.'); return; }
-        eventEndPendingAdjust = { pin: adminPin, event_id: Number(activeEvent.id), line_id: Number(row.dataset.adjustLineId), quantity: Number(raw), expected_revision: Number(row.dataset.revision), reason, operation_id: crypto.randomUUID() };
+        eventEndPendingAdjust = { pin: adminPin, event_id: eventEndEventId, line_id: Number(row.dataset.adjustLineId), quantity: Number(raw), expected_revision: Number(row.dataset.revision), reason, operation_id: crypto.randomUUID() };
       } else if (Number(row.dataset.adjustLineId) !== eventEndPendingAdjust.line_id) {
         eventEndNotice('Zuerst die unklare Korrektur der ursprünglichen Position erneut senden.'); return;
       }
@@ -1710,7 +1729,7 @@
         if (!decimal.test(quantity) || !Number.isFinite(parseDecimalInput(quantity)) || parseDecimalInput(quantity) <= 0) { eventEndNotice('Manuelle Menge muss eine positive Dezimalzahl sein.'); return; }
         if (!decimal.test(price) || !Number.isFinite(parseDecimalInput(price))) { eventEndNotice('Einzelpreis muss eine nichtnegative Dezimalzahl sein.'); return; }
         if (!description || !unit) { eventEndNotice('Bitte Beschreibung und Einheit eingeben.'); return; }
-        eventEndPendingManual = { pin: adminPin, event_id: Number(activeEvent.id), description, unit, quantity, unit_price_eur: price, operation_id: crypto.randomUUID() };
+        eventEndPendingManual = { pin: adminPin, event_id: eventEndEventId, description, unit, quantity, unit_price_eur: price, operation_id: crypto.randomUUID() };
       }
       await sendEventEndMutation('manual');
     }
@@ -1764,6 +1783,7 @@
       } else {
         createInvoice.disabled = false;
       }
+      invalidateEventEndPreview();
     }
 
     function collectEventEndDiscounts() {
@@ -1786,28 +1806,38 @@
       };
     }
 
+    function collectEventEndInputs() {
+      return {
+        ...collectEventEndDiscounts(),
+        create_invoice: Boolean(document.getElementById('eventCreateInvoice')?.checked),
+        email_invoice: Boolean(document.getElementById('eventEmailInvoice')?.checked),
+        copy_invoice_to_sender: Boolean(document.getElementById('eventCopyInvoiceToSender')?.checked),
+        include_invoice_qr: Boolean(document.getElementById('eventInvoiceQr')?.checked),
+        external_recipient: Boolean(document.getElementById('eventExternalRecipient')?.checked),
+        external_recipient_name: document.getElementById('eventExternalRecipientName')?.value.trim() || '',
+        external_recipient_email: document.getElementById('eventExternalRecipientEmail')?.value.trim() || '',
+        external_recipient_address: document.getElementById('eventExternalRecipientAddress')?.value.trim() || '',
+      };
+    }
+
     async function openEndEventDialog() {
       if (!adminMode || !adminPin) { showStatus('Bitte zuerst Admin-Modus aktivieren.'); return; }
       try {
         const preview = await apiPost('/api/admin/event/preview-end', { pin: adminPin, line_discounts: {}, total_discount_percent: 0 });
         activeEvent = preview.event || activeEvent;
         eventEndServerPreview = preview.event;
+        eventEndEventId = Number(preview.event.id);
+        eventEndRevision = preview.revision;
         eventEndLineDiscounts = {};
         openActionDialog('Veranstaltung beenden', eventEndDialogHtml(activeEvent, preview.invoice_options), 'Veranstaltung beenden', 'danger', async () => {
           if (eventEndBusy || eventEndPendingAdjust || eventEndPendingManual) throw new Error('Zuerst die laufende oder unklare Änderung auflösen.');
           setEventEndBusy(true);
           try {
-          await refreshEventEndPreview();
-          const discounts = collectEventEndDiscounts();
-          const create_invoice = document.getElementById('eventCreateInvoice')?.checked || false;
-          const email_invoice = document.getElementById('eventEmailInvoice')?.checked || false;
-          const copy_invoice_to_sender = document.getElementById('eventCopyInvoiceToSender')?.checked || false;
-          const external_recipient = document.getElementById('eventExternalRecipient')?.checked || false;
-          const external_recipient_name = document.getElementById('eventExternalRecipientName')?.value.trim() || '';
-          const external_recipient_email = document.getElementById('eventExternalRecipientEmail')?.value.trim() || '';
-          const external_recipient_address = document.getElementById('eventExternalRecipientAddress')?.value.trim() || '';
-          const qrInput = document.getElementById('eventInvoiceQr');
-          const include_invoice_qr = Boolean(qrInput?.checked && !qrInput.disabled);
+          const inputs = collectEventEndInputs();
+          if (!eventEndRevision || eventEndReviewedInputs !== JSON.stringify(inputs)) {
+            throw new Error('Bitte Vorschau aktualisieren und die angezeigten Summen erneut bestätigen.');
+          }
+          const { external_recipient, external_recipient_name, external_recipient_email, email_invoice } = inputs;
           if (external_recipient && !external_recipient_name) {
             throw new Error('Bitte Name/Firma des externen Empfängers eingeben.');
           }
@@ -1816,15 +1846,9 @@
           }
           const data = await apiPost('/api/admin/event/end', {
             pin: adminPin,
-            ...discounts,
-            create_invoice,
-            email_invoice,
-            copy_invoice_to_sender,
-            include_invoice_qr,
-            external_recipient,
-            external_recipient_name,
-            external_recipient_email,
-            external_recipient_address
+            ...inputs,
+            expected_event_id: eventEndEventId,
+            expected_revision: eventEndRevision
           }, 20000);
           activeEvent = null;
           adminMode = false;
@@ -1840,11 +1864,14 @@
           } finally { setEventEndBusy(false); }
         }, { keepOpenOnConfirm: false });
         document.getElementById('eventTotalDiscountEur').disabled = true;
+        eventEndReviewedInputs = JSON.stringify(collectEventEndInputs());
         setEventEndBusy(false);
         document.getElementById('actionDialog').oncancel = event => {
           if (eventEndBusy || eventEndPendingAdjust || eventEndPendingManual) event.preventDefault();
         };
         syncEventInvoiceOptions();
+        eventEndRevision = preview.revision;
+        document.getElementById('eventEndPreviewSource').textContent = 'Letzte Vorschau: serverseitig berechnet';
       } catch (err) {
         showStatus(err.message || 'Abschluss konnte nicht vorbereitet werden');
       }

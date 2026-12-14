@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 import math
@@ -843,6 +844,36 @@ def build_event_summary(
         "invoice_created": bool(event.get("invoice_created", 0)),
         "invoice_mail_sent": bool(event.get("invoice_mail_sent", 0)),
     }
+
+
+def event_invoice_preview(conn, event, line_discounts, total_discount_percent=0, total_discount_eur=None, **options):
+    """Derive a versioned opaque revision from one caller-owned SQLite snapshot.
+
+    Include zero-effective drink originals and adjustment revisions, not just
+    rendered invoice lines. No clock, mutable item master, PIN or SMTP secret
+    participates. This is optimistic confirmation, not durable finalization.
+    """
+    lines = invoice_lines(conn, int(event["id"]))
+    summary = build_event_summary(
+        dict(event), lines, line_discounts, total_discount_percent, total_discount_eur=total_discount_eur
+    )
+    flags = ("create_invoice", "email_invoice", "copy_invoice_to_sender", "include_invoice_qr", "external_recipient")
+    recipients = ("external_recipient_name", "external_recipient_email", "external_recipient_address")
+    monetary = ("total_discount_kind", "total_discount_percent", "total_discount_eur", "final_total_eur")
+    state = {
+        "version": 1,
+        "event": {key: event[key] for key in ("id", "name", "status", "start_time")},
+        "sources": [dict(line) for line in lines],
+        "line_discounts": {str(key): value for key, value in line_discounts.items() if value != 0},
+        "monetary": {key: summary[key] for key in monetary},
+        "options": {
+            **{key: bool(options.get(key, False)) for key in flags},
+            **{key: str(options.get(key) or "").strip() for key in recipients},
+        },
+        "invoice_settings": get_invoice_settings(conn),
+    }
+    encoded = json.dumps(state, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return summary, "event-invoice-v1:" + hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 def csv_rows_for_event(summary: dict[str, Any]) -> list[list[object]]:

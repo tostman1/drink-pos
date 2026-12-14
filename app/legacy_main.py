@@ -5014,25 +5014,29 @@ def admin_event_start(req: EventStartRequest):
 def admin_event_preview_end(req: EventEndPreviewRequest):
     with get_conn() as conn:
         require_pin(conn, req.pin)
+        conn.execute("BEGIN")
         event = event_service.active_event(conn)
         if not event:
             raise HTTPException(status_code=400, detail="Keine laufende Veranstaltung")
+        if req.expected_event_id is not None and req.expected_event_id != int(event["id"]):
+            raise HTTPException(status_code=409, detail="Veranstaltung geändert – Abschlussdialog neu öffnen.")
         try:
             line_discounts = event_service.normalize_line_discounts(req.line_discounts)
-            summary = event_service.build_event_summary(
-                dict(event),
-                event_service.invoice_lines(conn, int(event["id"])),
+            values = req.model_dump(exclude={"pin", "line_discounts", "expected_event_id"})
+            summary, revision = event_service.event_invoice_preview(
+                conn,
+                event,
                 line_discounts,
-                req.total_discount_percent,
-                now_text(),
-                total_discount_eur=req.total_discount_eur,
+                **values,
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         invoice_settings = event_service.get_invoice_settings(conn)
+        summary["end_time"] = now_text()
         return {
             "status": "ok",
             "event": summary,
+            "revision": revision,
             "invoice_options": {"qr_code_available": event_service.invoice_qr_available(invoice_settings)},
             **get_sync_state(conn),
         }
@@ -5045,7 +5049,24 @@ def admin_event_end(req: EventEndRequest):
         conn.execute("BEGIN IMMEDIATE")
         event = event_service.active_event(conn)
         if not event:
+            if req.expected_event_id is not None or req.expected_revision is not None:
+                raise HTTPException(status_code=409, detail="Veranstaltung geändert – Abschlussdialog neu öffnen.")
             raise HTTPException(status_code=400, detail="Keine laufende Veranstaltung")
+        bound = req.expected_event_id is not None or req.expected_revision is not None
+        if bound:
+            if req.expected_event_id != int(event["id"]) or req.expected_revision is None:
+                raise HTTPException(status_code=409, detail="Veranstaltung geändert – Abschlussdialog neu öffnen.")
+            try:
+                values = req.model_dump(exclude={"pin", "line_discounts", "expected_event_id", "expected_revision"})
+                _, revision = event_service.event_invoice_preview(
+                    conn, event, event_service.normalize_line_discounts(req.line_discounts), **values
+                )
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc))
+            if revision != req.expected_revision:
+                raise HTTPException(
+                    status_code=409, detail="Vorschau veraltet – bitte aktualisieren und erneut bestätigen."
+                )
         try:
             line_discounts = event_service.normalize_line_discounts(req.line_discounts)
             result = event_service.close_event(
