@@ -72,7 +72,11 @@ remain authoritative; roadmap distinguishes completed, planned and deferred pack
    final schema fingerprint were independently verified. Stale version/table fixtures
    were updated without removing assertions; populated recovery includes a manual position.
    Standard Checks: 567 run / 561 passed / six POSIX skips, strict audit and served
-   Chromium passed. Exact committed-SHA review and required PR/main CI remain pending.
+   Chromium passed. PR #28 initial HEAD passed independent review but CI
+   49183868949 failed in the existing contact-browser route wait (Python 3.13).
+   Corrected the wait to dispatch Playwright events without weakening assertions;
+   three browser tests and full Standard Checks passed again. Independent delta
+   review passed; fresh exact-HEAD PR CI and resulting-main CI remain required.
 - Integrated DP-046 slice: source-linked integer drink quantity adjustments, preserved
   original bookings, nonnegative effective quantities and reason/operator/time audit.
   Sol owns implementation/migration/tests; coordinator owns catalog/status/integration.

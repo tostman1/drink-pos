@@ -301,7 +301,7 @@ class ServedContactPrivacyBrowserTests(unittest.TestCase):
             context.route(f"{base}{CONTACT_PATH}", lambda route: held.append(route))
             rows.nth(0).get_by_role("button", name="Private E-Mail", exact=True).click()
             rows.nth(1).get_by_role("button", name="Private E-Mail", exact=True).click()
-            self._wait_until(lambda: len(held) == 2)
+            self._wait_until(page, lambda: len(held) == 2)
             pending = {json.loads(route.request.post_data)["person_id"]: route for route in held}
             # The newer read (second member) resolves before the older one...
             pending[second].fulfill(
@@ -345,7 +345,7 @@ class ServedContactPrivacyBrowserTests(unittest.TestCase):
             held: list[object] = []
             context.route(f"{base}{CONTACT_PATH}", lambda route: held.append(route))
             row.get_by_role("button", name="Private E-Mail", exact=True).click()
-            self._wait_until(lambda: len(held) == 1)
+            self._wait_until(page, lambda: len(held) == 1)
             page.evaluate("() => window.dispatchEvent(new Event('pagehide'))")
             held[0].fulfill(
                 status=200,
@@ -395,12 +395,14 @@ class ServedContactPrivacyBrowserTests(unittest.TestCase):
             self.assertEqual(response.status, 200)
             return json.loads(response.read().decode("utf-8"))
 
-    def _wait_until(self, condition: Callable[[], bool], timeout: float = 10.0) -> None:
+    def _wait_until(self, page, condition: Callable[[], bool], timeout: float = 10.0) -> None:
         deadline = time.monotonic() + timeout
         while not condition():
             if time.monotonic() >= deadline:
                 raise AssertionError("Timed out waiting for a deterministic test condition")
-            time.sleep(0.05)
+            # Dispatch synchronous Playwright route callbacks while waiting;
+            # sleeping Python alone can starve the event that satisfies this wait.
+            page.wait_for_timeout(50)
 
     def _contact_response(self, response) -> bool:
         return response.url.endswith(CONTACT_PATH) and response.status == 200
