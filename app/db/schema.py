@@ -187,6 +187,11 @@ def initialize_current(conn):
     except ImportError:
         from db.acceptance_schema import initialize as initialize_acceptance
     initialize_acceptance(conn)
+    try:
+        from app.db.payment_request_schema import initialize as initialize_payment_requests
+    except ImportError:
+        from db.payment_request_schema import initialize as initialize_payment_requests
+    initialize_payment_requests(conn)
 
 
 def _init_legacy(*, connection=None):
@@ -549,6 +554,11 @@ def _init_legacy(*, connection=None):
             except ImportError:
                 from db.acceptance_schema import initialize as initialize_acceptance
             initialize_acceptance(conn)
+            try:
+                from app.db.payment_request_schema import initialize as initialize_payment_requests
+            except ImportError:
+                from db.payment_request_schema import initialize as initialize_payment_requests
+            initialize_payment_requests(conn)
             conn.commit()
 
 

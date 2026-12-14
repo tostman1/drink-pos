@@ -638,6 +638,13 @@ restart deduplication and late payment without duplicate delivery or financial m
 Planned, not implemented (RL-14). Persist a unique local request before provider
 creation with purpose (debt or top-up), and keep it durable across restarts:
 
+The first bounded implementation increment is a local-only debt intent/claim store:
+immutable exact source snapshots, server-calculated cents, duplicate/overlap protection
+and durable invalidation history. It does not issue a payable link, call a provider,
+settle debt or execute reconciliation. Local expiry/invalidation never proves provider
+failure. Actual payable integration must serialize against every debt writer and retain
+late reconciliation; synthetic local storage is not PO-V20 operational acceptance.
+
 | Request field (planned) | Rule |
 | --- | --- |
 | Local request ID, member | Unique local intent bound to one member |
@@ -680,9 +687,8 @@ atomic cancellation guarantee. *Settlement*: exact verified success applied exac
 once. Only settlement moves funds; local expiry or deactivation never by itself
 proves non-payment, and UNKNOWN results stay held for intervention.
 
-**Request lifetime configuration.** Default lifetime 14 days is an owner-review
-recommendation, not an approved bound; the proposed configurable range 1–90 days
-is recommendation-only. Lifetime is persisted **per request** at creation; later
+**Request lifetime configuration.** Owner-approved default lifetime is 14 days;
+the configurable range is 1–90 days. Lifetime is persisted **per request** at creation; later
 global setting changes never alter existing requests. The documented hosted
 checkout session window (30 minutes) does not extend with the local lifetime, so
 the recommendation is a server landing request: the stored local link opens a
@@ -700,8 +706,8 @@ policy remains a security decision before implementation.
 
 **Reconciliation scheduler.** Reconciliation is server-scheduled, not
 browser-polled: no continuous client polling from member or admin browsers.
-Default cadence 60 minutes; the advanced proposed range 5–1440 minutes is
-recommendation-only pending owner review. One central FastAPI/SQLite scheduler
+Owner-approved default cadence is 60 minutes, with advanced range 5–1440 minutes
+subject to verified provider limits. One central FastAPI/SQLite scheduler
 persists jobs durably across restarts, runs each job under a single-worker lease
 with atomic uniqueness (a request/reminders state is scheduled once), executes
 idempotent handlers, applies bounded backoff and rate limits to provider calls,

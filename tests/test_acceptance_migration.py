@@ -58,11 +58,11 @@ class AcceptanceMigrationTests(unittest.TestCase):
                         r[0]: conn.execute(f'SELECT * FROM "{r[0]}"').fetchall()
                         for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
                     }
-                self.assertEqual(m.migrate(database)["version"], 7)
+                self.assertEqual(m.migrate(database)["version"], m.VERSION)
                 with closing(sqlite3.connect(database)) as conn:
                     for table, rows in original.items():
                         actual = conn.execute(f'SELECT * FROM "{table}"').fetchall()
-                        self.assertEqual(actual[:-1] if table == "schema_migrations" else actual, rows)
+                        self.assertEqual(actual[: len(rows)] if table == "schema_migrations" else actual, rows)
                 before = database.read_bytes()
                 m.migrate(database)
                 self.assertEqual(before, database.read_bytes())
