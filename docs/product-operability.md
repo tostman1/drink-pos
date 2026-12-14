@@ -843,6 +843,11 @@ must not invent previously lost booking history or replace the original RL-06 ar
 Preview drift requires reconfirmation; closing/retries/concurrent changes must not
 duplicate invoice, payment or mail. Preserve artifact originals and existing recovery
 contracts; CSV→PDF→SMTP→DB is not currently a distributed atomic transaction.
+Minimal functional controls may reuse the existing event dialog and PIN endpoints
+for quantity adjustments, manual positions and final-discount selection. Display
+server preview totals and preserve original/effective quantity distinctions and manual
+units. These controls are not the rejected redesign, finalization-wide revision binding,
+durable mail orchestration or device/PWA/operator acceptance.
 
 ## Documentation-package verification and future gate ownership
 

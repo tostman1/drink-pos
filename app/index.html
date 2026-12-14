@@ -60,6 +60,28 @@
     .event-external-fields .stacked-field { display:grid; gap:4px; align-items:stretch; font-size:13px; }
     .event-external-fields input, .event-external-fields textarea { width:100%; min-width:0; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; font:inherit; background:#fff; }
     .event-external-fields textarea { resize:vertical; min-height:58px; }
+    .event-end-notice { margin-top:8px; padding:8px 10px; border-radius:10px; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; font-weight:800; line-height:1.3; }
+    .event-end-notice[hidden] { display:none; }
+    .event-end-admin { margin-top:12px; display:grid; gap:6px; }
+    .event-end-admin h3 { margin:10px 0 0; font-size:14px; }
+    .event-end-adjust-row { display:grid; grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1.5fr) auto; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--border); }
+    .event-end-adjust-row .event-end-adjust-label { min-width:0; font-weight:850; overflow-wrap:anywhere; }
+    .event-end-adjust-row input { min-width:0; padding:8px 9px; border:1px solid #cbd5e1; border-radius:8px; font:inherit; background:#fff; }
+    .event-end-adjust-row input[data-adjust-qty] { text-align:right; }
+    .event-end-manual-grid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,.7fr) minmax(0,.8fr) minmax(0,.9fr) auto; gap:8px; align-items:end; }
+    .event-end-manual-grid .stacked-field { display:grid; gap:4px; min-width:0; font-size:13px; }
+    .event-end-manual-grid input { width:100%; min-width:0; padding:8px 9px; border:1px solid #cbd5e1; border-radius:8px; font:inherit; background:#fff; }
+    .event-end-manual-grid input[data-decimal-input] { text-align:right; }
+    .event-end-total-discount { display:grid; gap:8px; margin-top:12px; }
+    .event-end-total-discount .kind-row { display:flex; gap:16px; flex-wrap:wrap; align-items:center; font-weight:850; }
+    .event-end-total-discount .kind-row label { display:flex; gap:6px; align-items:center; font-weight:850; }
+    .event-end-total-discount .kind-row input[type="radio"] { width:auto; }
+    .event-end-total-discount .amount-row { display:grid; grid-template-columns:1fr 150px; gap:8px; align-items:center; }
+    .event-end-total-discount .amount-row label { font-weight:850; }
+    .event-end-total-discount .amount-row input { min-width:0; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; font:inherit; background:#fff; text-align:right; }
+    .event-end-preview-line { display:flex; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap; }
+    .event-end-preview-line .muted { font-weight:750; }
+    @media (max-width:780px) { .event-end-adjust-row { grid-template-columns:1fr 1fr; } .event-end-manual-grid { grid-template-columns:1fr 1fr; } }
     .person-row { background:var(--person-card-bg); border-radius:12px; padding:11px 13px; box-shadow:0 2px 8px rgba(0,0,0,.08); border:var(--person-card-border-width) solid var(--person-card-border-color); min-height:74px; }
     .person-row.has-open { box-shadow:0 4px 14px rgba(37,99,235,.16); }
     .row-main { display:grid; grid-template-columns:minmax(140px,1fr) minmax(150px,1.3fr) auto; gap:12px; align-items:center; }
@@ -377,6 +399,11 @@
     let people = [];
     let activeEvent = null;
     let eventBookingBusy = false;
+    let eventEndServerPreview = null;
+    let eventEndLineDiscounts = {};
+    let eventEndPendingAdjust = null;
+    let eventEndPendingManual = null;
+    let eventEndBusy = false;
     let currentPerson = null;
     let adminMode = false;
     let adminPin = sessionStorage.getItem('drinkPosAdminPin') || null;
@@ -1493,32 +1520,40 @@
     }
 
     function eventEndDialogHtml(event, invoiceOptions = {}) {
-      const lines = event?.lines || [];
-      const rows = lines.map(line => `
-        <tr data-event-end-line data-line-id="${Number(line.line_id || line.id)}" data-subtotal="${Number(line.subtotal_eur || 0)}">
-          <td>${escapeHtml(line.item || line.name || '')}</td>
-          <td class="right">${Number(line.quantity || 0)}</td>
-          <td class="right">${money(line.unit_price_eur || line.price || 0)}</td>
-          <td class="right">${money(line.subtotal_eur || 0)}</td>
-          <td class="right"><input type="text" inputmode="decimal" data-decimal-input data-decimal-digits="2" value="0,00" oninput="renderEventEndTotals()"></td>
-          <td class="right" data-event-line-total>${money(line.subtotal_eur || 0)}</td>
-        </tr>
-      `).join('');
       return `
-        <div class="muted">Rabatte werden in Prozent angegeben. CSV wird immer gespeichert; PDF und Mail sind optional.</div>
+        <div class="muted">Positionsrabatte in Prozent, Gesamtrabatt in Prozent oder EUR. CSV wird immer gespeichert; PDF und Mail sind optional. Änderungen nur online.</div>
+        <div id="eventEndNotice" class="event-end-notice" role="status" hidden></div>
         <div class="action-list event-end-table">
           <table>
             <thead><tr><th>Artikel</th><th class="right">Menge</th><th class="right">Preis</th><th class="right">Summe</th><th class="right">Rabatt %</th><th class="right">Nach Rabatt</th></tr></thead>
-            <tbody>${rows || '<tr><td colspan="6">Keine Getränke gebucht.</td></tr>'}</tbody>
+            <tbody id="eventEndLines">${eventEndRowsHtml(event)}</tbody>
           </table>
         </div>
-        <div class="grid" style="grid-template-columns:1fr 150px; gap:8px; align-items:center; margin-top:12px">
-          <label for="eventTotalDiscount"><strong>Gesamtrabatt %</strong></label>
-          <input id="eventTotalDiscount" type="text" inputmode="decimal" data-decimal-input data-decimal-digits="2" value="0,00" oninput="renderEventEndTotals()">
+        <div class="event-end-admin">
+          <h3>Getränkemengen korrigieren</h3>
+          <div class="muted">Gewünschte ganze Menge und Grund; ursprüngliche Buchungen bleiben erhalten.</div>
+          <div id="eventEndAdjustments">${eventEndAdjustmentsHtml(event)}</div>
+          <h3>Manuelle Position hinzufügen</h3>
+          <div class="event-end-manual-grid">
+            <label class="stacked-field">Beschreibung<input id="eventManualDescription" maxlength="180"></label>
+            <label class="stacked-field">Einheit<input id="eventManualUnit" maxlength="40" placeholder="Stk"></label>
+            <label class="stacked-field">Menge<input id="eventManualQuantity" inputmode="decimal"></label>
+            <label class="stacked-field">Einzelpreis EUR<input id="eventManualPrice" inputmode="decimal"></label>
+            <button id="eventManualAdd" type="button" class="save" onclick="addEventManualPosition()">Hinzufügen</button>
+          </div>
         </div>
-        <div class="action-total"><span>Zwischensumme</span><span id="eventEndSubtotal">${money(event.subtotal_eur || eventTotal(event))}</span></div>
-        <div class="action-total"><span>Rabatte gesamt</span><span id="eventEndDiscounts">- ${money(0)}</span></div>
-        <div class="action-total"><span>Endsumme</span><span id="eventEndFinal">${money(event.final_total_eur || eventTotal(event))}</span></div>
+        <div class="event-end-total-discount">
+          <div class="kind-row">
+            <label><input id="eventTotalDiscountKindPercent" type="radio" name="eventTotalDiscountKind" checked onchange="renderEventEndTotals()"> Gesamtrabatt %</label>
+            <label><input id="eventTotalDiscountKindFixed" type="radio" name="eventTotalDiscountKind" onchange="renderEventEndTotals()"> Gesamtrabatt EUR</label>
+          </div>
+          <div class="amount-row"><label for="eventTotalDiscount">Prozent</label><input id="eventTotalDiscount" inputmode="decimal" value="0,00" oninput="renderEventEndTotals()"></div>
+          <div class="amount-row"><label for="eventTotalDiscountEur">EUR</label><input id="eventTotalDiscountEur" inputmode="decimal" value="0,00" oninput="renderEventEndTotals()"></div>
+        </div>
+        <div class="event-end-preview-line"><button id="eventEndPreviewButton" type="button" class="save" onclick="previewEventEnd()">Vorschau aktualisieren</button><span id="eventEndPreviewSource" class="muted">Letzte Vorschau: serverseitig berechnet</span></div>
+        <div class="action-total"><span>Zwischensumme</span><span id="eventEndSubtotal">${money(event.subtotal_eur ?? 0)}</span></div>
+        <div class="action-total"><span>Rabatte gesamt</span><span id="eventEndDiscounts">- ${money(event.discount_total_eur ?? 0)}</span></div>
+        <div class="action-total"><span>Endsumme</span><span id="eventEndFinal">${money(event.final_total_eur ?? 0)}</span></div>
         <div class="event-end-options">
           <label><input id="eventCreateInvoice" type="checkbox" onchange="syncEventInvoiceOptions()"> Rechnung anlegen</label>
           <label><input id="eventExternalRecipient" type="checkbox" onchange="syncEventInvoiceOptions()"> Externer Empfänger</label>
@@ -1535,27 +1570,178 @@
     }
 
     function renderEventEndTotals() {
-      let subtotal = 0;
-      let lineDiscountTotal = 0;
+      const fixed = document.getElementById('eventTotalDiscountKindFixed')?.checked;
+      document.getElementById('eventTotalDiscount').disabled = Boolean(fixed);
+      document.getElementById('eventTotalDiscountEur').disabled = !fixed;
+      document.getElementById('eventEndPreviewSource').textContent = 'Eingaben geändert – serverseitige Vorschau aktualisieren';
+    }
+
+    function eventEndRowsHtml(event) {
+      return (event?.lines || []).map(line => {
+        const key = String(line.line_id ?? line.id);
+        const manual = line.kind === 'manual';
+        const quantity = manual ? `${String(line.quantity).replace('.', ',')} ${line.unit}`
+          : `${line.quantity}${line.original_quantity !== line.quantity ? ` (ursprünglich ${line.original_quantity})` : ''}`;
+        const price = manual ? `€ ${String(line.unit_price_decimal).replace('.', ',')}` : money(line.unit_price_eur);
+        return `<tr data-event-end-line data-line-id="${escapeHtml(key)}" data-revision="${Number(line.revision || 0)}" data-subtotal="${Number(line.subtotal_eur)}">
+          <td>${escapeHtml(line.item || line.name || '')}</td><td class="right">${escapeHtml(quantity)}</td>
+          <td class="right">${escapeHtml(price)}</td><td class="right">${money(line.subtotal_eur)}</td>
+          <td class="right"><input type="text" inputmode="decimal" data-event-line-discount value="${escapeHtml(eventEndLineDiscounts[key] ?? '0,00')}" oninput="renderEventEndTotals()"></td>
+          <td class="right" data-event-line-total>${money(line.line_total_eur ?? line.subtotal_eur)}</td></tr>`;
+      }).join('') || '<tr><td colspan="6">Keine Positionen gebucht.</td></tr>';
+    }
+
+    function eventEndAdjustmentsHtml(event) {
+      return (event?.lines || []).filter(line => line.kind !== 'manual').map(line => `
+        <div class="event-end-adjust-row" data-adjust-row data-adjust-line-id="${Number(line.line_id)}" data-revision="${Number(line.revision || 0)}">
+          <span class="event-end-adjust-label">${escapeHtml(line.item || line.name)} · ursprünglich ${Number(line.original_quantity)}</span>
+          <input data-adjust-qty inputmode="numeric" aria-label="Gewünschte Menge" value="${Number(line.quantity)}">
+          <input data-adjust-reason maxlength="500" aria-label="Korrekturgrund" placeholder="Grund erforderlich">
+          <button data-adjust-button type="button" class="save" onclick="adjustEventEndQuantity(this)">Korrigieren</button>
+        </div>`).join('') || '<div class="muted">Keine Getränkepositionen vorhanden.</div>';
+    }
+
+    function eventEndNotice(message = '') {
+      const notice = document.getElementById('eventEndNotice');
+      if (notice) { notice.textContent = message; notice.hidden = !message; }
+    }
+
+    function rememberEventEndDiscounts() {
       document.querySelectorAll('[data-event-end-line]').forEach(row => {
-        const rawSubtotal = Number(row.dataset.subtotal || 0);
-        const input = row.querySelector('input');
-        const parsed = parseDecimalInput(input?.value || '0');
-        const percent = Math.max(0, Math.min(Number.isFinite(parsed) ? parsed : 0, 100));
-        const discount = rawSubtotal * percent / 100;
-        subtotal += rawSubtotal;
-        lineDiscountTotal += discount;
-        const totalCell = row.querySelector('[data-event-line-total]');
-        if (totalCell) totalCell.textContent = money(rawSubtotal - discount);
+        eventEndLineDiscounts[row.dataset.lineId] = row.querySelector('[data-event-line-discount]').value;
       });
-      const totalDiscountInput = document.getElementById('eventTotalDiscount');
-      const parsedTotalDiscount = parseDecimalInput(totalDiscountInput?.value || '0');
-      const afterLineDiscounts = Math.max(0, subtotal - lineDiscountTotal);
-      const totalPercent = Math.max(0, Math.min(Number.isFinite(parsedTotalDiscount) ? parsedTotalDiscount : 0, 100));
-      const totalDiscount = afterLineDiscounts * totalPercent / 100;
-      document.getElementById('eventEndSubtotal').textContent = money(subtotal);
-      document.getElementById('eventEndDiscounts').textContent = `- ${money(lineDiscountTotal + totalDiscount)}`;
-      document.getElementById('eventEndFinal').textContent = money(afterLineDiscounts - totalDiscount);
+    }
+
+    function setEventEndBusy(busy) {
+      eventEndBusy = busy;
+      document.querySelectorAll('#eventEndLines input, #eventEndAdjustments input, .event-end-manual-grid input, .event-end-total-discount input').forEach(input => {
+        input.disabled = busy;
+      });
+      if (!busy) {
+        const fixed = document.getElementById('eventTotalDiscountKindFixed')?.checked;
+        document.getElementById('eventTotalDiscount').disabled = Boolean(fixed);
+        document.getElementById('eventTotalDiscountEur').disabled = !fixed;
+      }
+      document.querySelectorAll('[data-adjust-button], #eventManualAdd, #eventEndPreviewButton, #actionConfirmButton').forEach(button => {
+        button.disabled = busy;
+      });
+      // Do not abandon an uncertain operation and create a second one on reopen.
+      const unresolved = Boolean(eventEndPendingAdjust || eventEndPendingManual);
+      const preview = document.getElementById('eventEndPreviewButton');
+      if (preview) preview.disabled = busy || unresolved;
+      const cancel = document.getElementById('actionCancelButton');
+      if (cancel) cancel.disabled = busy || unresolved;
+      const confirm = document.getElementById('actionConfirmButton');
+      if (confirm) confirm.disabled = busy || unresolved;
+    }
+
+    async function refreshEventEndPreview() {
+      rememberEventEndDiscounts();
+      const current = await refreshActiveEvent();
+      if (!current) throw new Error('Veranstaltung ist nicht mehr aktiv.');
+      const keys = new Set(current.lines.map(line => String(line.line_id)));
+      const removed = [];
+      for (const key of Object.keys(eventEndLineDiscounts)) {
+        if (!keys.has(key)) {
+          if (parseDecimalInput(eventEndLineDiscounts[key]) > 0) {
+            const old = eventEndServerPreview?.lines.find(line => String(line.line_id) === key);
+            removed.push(old?.item || key);
+          }
+          delete eventEndLineDiscounts[key];
+        }
+      }
+      // Replace only the projections: invoice flags, manual fields and total-discount
+      // inputs must survive mutation refreshes.
+      document.getElementById('eventEndLines').innerHTML = eventEndRowsHtml(current);
+      document.getElementById('eventEndAdjustments').innerHTML = eventEndAdjustmentsHtml(current);
+      setEventEndBusy(eventEndBusy);
+      if (removed.length) eventEndNotice(`${removed.join(', ')}: nicht mehr vorhanden; eingegebener Positionsrabatt entfernt.`);
+      const preview = await apiPost('/api/admin/event/preview-end', { pin: adminPin, ...collectEventEndDiscounts() });
+      eventEndServerPreview = preview.event;
+      activeEvent = preview.event;
+      document.getElementById('eventEndLines').innerHTML = eventEndRowsHtml(preview.event);
+      setEventEndBusy(eventEndBusy);
+      document.getElementById('eventEndSubtotal').textContent = money(preview.event.subtotal_eur);
+      document.getElementById('eventEndDiscounts').textContent = `- ${money(preview.event.discount_total_eur)}`;
+      document.getElementById('eventEndFinal').textContent = money(preview.event.final_total_eur);
+      document.getElementById('eventEndPreviewSource').textContent = 'Letzte Vorschau: serverseitig berechnet';
+    }
+
+    async function previewEventEnd() {
+      if (eventEndBusy) return;
+      if (eventEndPendingAdjust || eventEndPendingManual) {
+        eventEndNotice('Zuerst die unklare Änderung mit derselben Aktion erneut senden; Vorschau bleibt unverändert.');
+        return;
+      }
+      setEventEndBusy(true);
+      eventEndNotice();
+      try { await refreshEventEndPreview(); }
+      catch (err) {
+        eventEndNotice(err.offline ? 'Offline: Vorschau nicht aktualisiert. Letzte serverseitige Summen bleiben sichtbar.' : err.message);
+        document.getElementById('eventEndPreviewSource').textContent = 'Vorschau nicht aktualisiert – letzte serverseitige Summen';
+      } finally { setEventEndBusy(false); }
+    }
+
+    async function adjustEventEndQuantity(button) {
+      if (eventEndBusy) return;
+      if (eventEndPendingManual) { eventEndNotice('Zuerst die unklare manuelle Position erneut senden.'); return; }
+      const row = button.closest('[data-adjust-row]');
+      if (!eventEndPendingAdjust) {
+        const raw = row.querySelector('[data-adjust-qty]').value.trim();
+        const reason = row.querySelector('[data-adjust-reason]').value.trim();
+        if (!/^\d+$/.test(raw) || Number(raw) > 2147483647) { eventEndNotice('Menge muss eine nichtnegative ganze Zahl sein.'); return; }
+        if (!reason) { eventEndNotice('Bitte einen Korrekturgrund eingeben.'); return; }
+        eventEndPendingAdjust = { pin: adminPin, event_id: Number(activeEvent.id), line_id: Number(row.dataset.adjustLineId), quantity: Number(raw), expected_revision: Number(row.dataset.revision), reason, operation_id: crypto.randomUUID() };
+      } else if (Number(row.dataset.adjustLineId) !== eventEndPendingAdjust.line_id) {
+        eventEndNotice('Zuerst die unklare Korrektur der ursprünglichen Position erneut senden.'); return;
+      }
+      await sendEventEndMutation('adjust');
+    }
+
+    async function addEventManualPosition() {
+      if (eventEndBusy) return;
+      if (eventEndPendingAdjust) { eventEndNotice('Zuerst die unklare Mengenkorrektur erneut senden.'); return; }
+      if (!eventEndPendingManual) {
+        const description = document.getElementById('eventManualDescription').value.trim();
+        const unit = document.getElementById('eventManualUnit').value.trim();
+        const quantity = document.getElementById('eventManualQuantity').value.trim();
+        const price = document.getElementById('eventManualPrice').value.trim();
+        const decimal = /^\d+(?:[.,]\d+)?$/;
+        if (!decimal.test(quantity) || !Number.isFinite(parseDecimalInput(quantity)) || parseDecimalInput(quantity) <= 0) { eventEndNotice('Manuelle Menge muss eine positive Dezimalzahl sein.'); return; }
+        if (!decimal.test(price) || !Number.isFinite(parseDecimalInput(price))) { eventEndNotice('Einzelpreis muss eine nichtnegative Dezimalzahl sein.'); return; }
+        if (!description || !unit) { eventEndNotice('Bitte Beschreibung und Einheit eingeben.'); return; }
+        eventEndPendingManual = { pin: adminPin, event_id: Number(activeEvent.id), description, unit, quantity, unit_price_eur: price, operation_id: crypto.randomUUID() };
+      }
+      await sendEventEndMutation('manual');
+    }
+
+    async function sendEventEndMutation(kind) {
+      setEventEndBusy(true);
+      eventEndNotice();
+      let acknowledged = false;
+      try {
+        const payload = kind === 'adjust' ? eventEndPendingAdjust : eventEndPendingManual;
+        await apiPost(kind === 'adjust' ? '/api/admin/event/adjust-quantity' : '/api/admin/event/manual-position', payload);
+        acknowledged = true;
+        if (kind === 'adjust') eventEndPendingAdjust = null;
+        else {
+          eventEndPendingManual = null;
+          ['eventManualDescription', 'eventManualUnit', 'eventManualQuantity', 'eventManualPrice'].forEach(id => {
+            document.getElementById(id).value = '';
+          });
+        }
+        await refreshEventEndPreview();
+      } catch (err) {
+        // Only definite validation/conflict rejection releases the original payload.
+        // Transport, malformed response and server failures retain it for exact replay.
+        if (!acknowledged && [400, 401, 403, 409, 422].includes(err.status)) {
+          if (kind === 'adjust') eventEndPendingAdjust = null;
+          else eventEndPendingManual = null;
+        }
+        const pending = eventEndPendingAdjust || eventEndPendingManual;
+        eventEndNotice(pending ? `${err.offline ? 'Offline' : 'Unklarer Ausgang'}: nur dieselbe Aktion erneut senden; ursprüngliche Eingaben und Vorgangs-ID bleiben erhalten. Nicht neu hinzufügen.`
+          : acknowledged ? `Änderung bestätigt; Vorschau nicht aktualisiert: ${err.message}` : err.message);
+      } finally { setEventEndBusy(false); }
     }
 
     function syncEventInvoiceOptions() {
@@ -1584,14 +1770,19 @@
       const line_discounts = {};
       document.querySelectorAll('[data-event-end-line]').forEach(row => {
         const lineId = row.dataset.lineId;
-        const input = row.querySelector('input');
+        const input = row.querySelector('[data-event-line-discount]');
         const parsed = parseDecimalInput(input?.value || '0');
-        line_discounts[lineId] = Math.max(0, Math.min(Number.isFinite(parsed) ? parsed : 0, 100));
+        if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) throw new Error('Positionsrabatt muss zwischen 0 und 100 Prozent liegen.');
+        if (parsed !== 0) line_discounts[lineId] = parsed;
       });
-      const totalParsed = parseDecimalInput(document.getElementById('eventTotalDiscount')?.value || '0');
+      const fixed = document.getElementById('eventTotalDiscountKindFixed')?.checked;
+      const raw = document.getElementById(fixed ? 'eventTotalDiscountEur' : 'eventTotalDiscount')?.value.trim() || '0';
+      const totalParsed = parseDecimalInput(raw);
+      if (!Number.isFinite(totalParsed) || totalParsed < 0 || (!fixed && totalParsed > 100)) throw new Error('Bitte einen gültigen Gesamtrabatt eingeben.');
       return {
         line_discounts,
-        total_discount_percent: Math.max(0, Math.min(Number.isFinite(totalParsed) ? totalParsed : 0, 100)),
+        total_discount_percent: fixed ? 0 : totalParsed,
+        total_discount_eur: fixed ? raw : null,
       };
     }
 
@@ -1600,7 +1791,13 @@
       try {
         const preview = await apiPost('/api/admin/event/preview-end', { pin: adminPin, line_discounts: {}, total_discount_percent: 0 });
         activeEvent = preview.event || activeEvent;
+        eventEndServerPreview = preview.event;
+        eventEndLineDiscounts = {};
         openActionDialog('Veranstaltung beenden', eventEndDialogHtml(activeEvent, preview.invoice_options), 'Veranstaltung beenden', 'danger', async () => {
+          if (eventEndBusy || eventEndPendingAdjust || eventEndPendingManual) throw new Error('Zuerst die laufende oder unklare Änderung auflösen.');
+          setEventEndBusy(true);
+          try {
+          await refreshEventEndPreview();
           const discounts = collectEventEndDiscounts();
           const create_invoice = document.getElementById('eventCreateInvoice')?.checked || false;
           const email_invoice = document.getElementById('eventEmailInvoice')?.checked || false;
@@ -1640,8 +1837,13 @@
           const mailText = data.artifacts?.mail_sent ? ' · Mail gesendet' : '';
           const copyText = data.artifacts?.mail_copy_sent ? ' · Mail an Absender gesendet' : '';
           showStatus(`Veranstaltung beendet · CSV gespeichert${pdfText}${mailText}${copyText}`);
+          } finally { setEventEndBusy(false); }
         }, { keepOpenOnConfirm: false });
-        renderEventEndTotals();
+        document.getElementById('eventTotalDiscountEur').disabled = true;
+        setEventEndBusy(false);
+        document.getElementById('actionDialog').oncancel = event => {
+          if (eventEndBusy || eventEndPendingAdjust || eventEndPendingManual) event.preventDefault();
+        };
         syncEventInvoiceOptions();
       } catch (err) {
         showStatus(err.message || 'Abschluss konnte nicht vorbereitet werden');
