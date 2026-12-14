@@ -27,10 +27,12 @@ Existing-code safety fixes need not await unrelated foundation choices.
 
 ## Prioritized functional continuation
 
-Controlled closure supersedes autonomous continuation. A fresh session first reads
-AGENTS/STATUS and refreshes main, preserved branches and outstanding gates; it does
-not reconstruct the conversation or repeat integrated PRs #20–34. The catalog and
-product specification retain detailed requirements; all product acceptance is pending.
+Current session authorization and the Phase 0 approval gate are in STATUS; this
+roadmap does not authorize functional continuation. Refresh main, preserved branches
+and outstanding gates without reconstructing conversations or repeating integrated
+PRs #20–34. After explicit owner approval, prioritize RL-13 and RL-15 with only their
+necessary shared prerequisites; RL-12 remains lower priority. The catalog and product
+specification retain detailed requirements; all product acceptance is pending.
 
 | Priority / package / IDs | Already integrated / missing | Next smallest safe slice and dependencies / decisions |
 | --- | --- | --- |

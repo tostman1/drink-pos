@@ -6,11 +6,11 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
 
 ## Verified integration baseline
 
-- Verified `origin/main`: `68b32703300e24e5df3d7b43977f5e27c7bb4ba7` (PR #34).
-- Exact post-merge [CI 49218345494](https://github.com/tostman1/drink-pos/actions/runs/49218345494)
+- Verified startup `origin/main`: `8f022aa7fbd40040543edca7fc6fdd75af294981` (PR #35).
+- Exact post-merge [CI 49229366937](https://github.com/tostman1/drink-pos/actions/runs/49229366937)
   passed Python 3.12/3.13 + Node 24 and non-publishing container verification.
-  Publication intentionally skipped. PR #34 records exact review/PR CI and the
-  justified failed-job-only runner-install retry; no check was bypassed.
+  Publication intentionally skipped. PR #35 closed the preceding session;
+  PR #34 retains its functional review and runner-install retry evidence.
 - Integrated functional PRs #20–34: contacts; event rounding/fixed discounts,
   quantity provenance/manual positions/UI/revision binding/no-mail receipts;
   credit ledger; acceptance policy/store/transport; local payment claims;
@@ -36,27 +36,36 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
 The catalog retains baseline DP-001–025 and planned DP-026–046 with partial
 lifecycle evidence. No package above is completed or accepted merely by its PRs.
 
-## Controlled closure / preserved unfinished work
+## Current authorized checkpoint / preserved unfinished work
 
-- Owner superseded autonomous continuation with controlled session closure.
-  Do not start another increment under that instruction.
+- New owner authorization permits Phase 0 engineering workflow optimization only:
+  five local skills, optional targeted checks, coherent batching and compatible
+  CI triggers. Deliver one independently reviewed PR and verify resulting main CI.
+  Then pause: Phase 1 requires a new explicit owner **OK**; Phase 2 follows later.
 - Preserved `feature/rl13-functional-credit-controls` at verified PR #34 main.
   Qwen stopped after read-only exploration: no UI/test files, RED/GREEN evidence,
   commits or background processes. Resume with a failing served Chromium credit
   regression, then minimal `admin.html` controls against the existing credit API.
   Check sync-tick editor lifecycle and exact uncertain-retry payload preservation.
-- Closure documentation is delivered separately from that unchanged feature branch.
-- No open PRs at closure inventory. No session-owned uvicorn/check/wait process
-  was found. Closure documentation uses its own reviewed PR; its delivery receipt
-  is the final evidence, avoiding a self-referential SHA update loop.
+- The credit branch remains unchanged at `68b32703300e24e5df3d7b43977f5e27c7bb4ba7`;
+  Phase 0 uses `feature/engineering-workflow-optimization` from verified PR #35.
+- Phase 0 delivery evidence belongs in its PR/final report, avoiding a
+  self-referential SHA update loop. No functional completion or acceptance is
+  claimed by this infrastructure increment.
+- Phase 0 local full gate: **674 run / 668 passed / six POSIX skips**, strict
+  dependency audit and served Chromium passed; all five targeted profiles passed.
+  Five shared `.agents/skills` were discovered and loaded by OpenCode; Codex
+  discovery-path compatibility is documented, not runtime-tested. Independent
+  review corrections address targeted reporting and delivery/CI sequencing.
+  Local Docker is unavailable; exact-candidate container CI remains mandatory.
 
 ## Decisions, dependencies and next actions
 
 - Approved bounded financial/provider/reminder/event policies remain in
   `DECISIONS.md` and `product-operability.md`; do not silently replace them.
 - Prioritized per-package next slices/dependencies and independent paths are in
-  `ROADMAP.md#prioritized-functional-continuation`. Resume unfinished credit UI
-  first only after inspecting its checkpoint and refreshing verified main.
+  `ROADMAP.md#prioritized-functional-continuation`. After the Phase 0 owner gate,
+  resume unfinished credit UI with a failing served regression and refreshed main.
 - RL-08: unresolved secret protection/key recovery, scoped action authorization,
   endpoint trust and live acceptance funds/fees affect runtime activation.
 - RL-13: explicit settlement allocation, fee/tax/report semantics remain open;

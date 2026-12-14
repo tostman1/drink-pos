@@ -34,7 +34,10 @@ Current state and owner priorities live in `STATUS.md` and `ROADMAP.md`.
 ## Implementation loop
 
 - Characterize the old behavior, then make the smallest change.
-- Run targeted tests, then `python scripts/standard_checks.py`. Keep CI
+- During iteration run targeted tests via
+  `python scripts/standard_checks.py --profile <name>` (profiles and module
+  lists in [Standard Checks](standard-checks.md#targeted-profiles-iteration));
+  the un-profiled full gate is required before remote delivery. Keep CI
   read-only/non-publishing for branches and PRs. Do not hide errors with
   `continue-on-error` or skipped tests.
 - Update requirements/test references and architecture when applicable.
@@ -49,7 +52,14 @@ Current state and owner priorities live in `STATUS.md` and `ROADMAP.md`.
 The delivery path is: implement → test → commit → PR → CI → review →
 conditional merge → exact main CI.
 
-1. With owner authorization, commit and push the verified candidate.
+Accumulate related verified changes into one meaningful functional delivery
+increment with coherent authorized local commits (`git commit -F`); do not open
+a PR per tiny step. The un-profiled full local gate is required before push/PR
+delivery; exact-candidate CI is required before integration readiness and merge.
+
+1. With owner authorization, commit and push the locally verified candidate and
+   open its coherent PR. Feature pushes alone do not trigger full CI; use PR
+   discovery for the candidate and push discovery for resulting main.
 2. Capture the full HEAD SHA once. Invoke `python scripts/wait_for_ci.py` exactly
    once per required CI phase — the branch/PR run for the candidate, then the
    exact post-merge main run after an approved merge — bound to that

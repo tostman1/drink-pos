@@ -218,6 +218,37 @@ cache-version review needs no bump; EF-08a WinError 5 remains separately unresol
 8. **Diff hygiene:** `git diff --check` plus human review of tracked/untracked
    files; no generated state/secrets committed.
 
+## Targeted profiles (iteration)
+
+`python scripts/standard_checks.py` **without** `--profile` runs the exact full
+mandatory gate above, unchanged. `--profile` selects a targeted iteration gate:
+the same static stages (ruff check/format, Python syntax, JavaScript syntax,
+traceability), only the profile's test modules, `git diff --check`, and — for
+`browser` only — `scripts/browser_smoke.py`. Each module runs as
+`python -m unittest discover -s tests -p <module>.py -v`; the first failing
+stage stops the profile with a nonzero exit. Targeted profiles omit the network
+dependency audit and the full regression/browser suites. Environment isolation,
+subprocess failure propagation and missing-tool failures are identical to the
+full gate; the banner and closing line mark the run as targeted-not-full, and a
+targeted pass is iteration evidence only.
+
+| Profile | Test modules |
+| --- | --- |
+| `quick` | test_backend, test_build_info, test_ci_wait, test_documentation_contracts, test_foundation_contracts, test_messages, test_modular_imports, test_payments, test_requirement_lifecycle, test_runtime_contracts, test_standard_checks, test_sumup_transport |
+| `credit` | test_credit_ledger, test_credit_migration |
+| `reminders` | test_reminder_migration, test_reminder_rules, test_reminder_store |
+| `browser` | test_browser_privacy, test_event_controls_browser, plus `browser_smoke.py` (needs Playwright Chromium) |
+| `migration` | test_acceptance_migration, test_contact_migration, test_credit_migration, test_event_end_migration, test_event_manual_migration, test_event_quantity_migration, test_migration_contract, test_migration_rehearsal, test_payment_request_migration, test_reminder_migration, test_upgrade_migrations, test_versioned_runtime |
+| `full` | identical to the un-profiled gate |
+
+```powershell
+python scripts\standard_checks.py --profile credit
+if ($LASTEXITCODE -ne 0) { Write-Error "Targeted credit checks failed"; exit 1 }
+```
+
+Run the un-profiled full gate before remote delivery; CI remains the separate
+required gate for review readiness.
+
 ## Container verification — separate required CI gate
 
 Docker/Podman is optional locally but container evidence is required for review
