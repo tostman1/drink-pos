@@ -115,7 +115,16 @@ def seed():
             operation_id="dr-manual-position",
         )
     )
-    main.admin_event_end(main.EventEndRequest(pin=pin, create_invoice=True))
+    preview = main.admin_event_preview_end(main.EventEndPreviewRequest(pin=pin, create_invoice=True))
+    end_request = main.EventEndRequest(
+        pin=pin,
+        create_invoice=True,
+        expected_event_id=preview["event"]["id"],
+        expected_revision=preview["revision"],
+        operation_id="dr-event-close",
+    )
+    closed = main.admin_event_end(end_request)
+    assert main.admin_event_end(end_request) == closed
     # Separate acceptance intent/evidence: never member revenue or provider calls.
     from datetime import datetime, timezone
     from services.acceptance_store import AcceptanceOperation, SQLiteAcceptanceStore
@@ -239,6 +248,7 @@ def validate(root: Path, expected: dict):
         ]
         assert conn.execute("SELECT COUNT(*) FROM transactions WHERE type='DR_POST_SNAPSHOT'").fetchone()[0] == 0
         assert conn.execute("SELECT status FROM reminder_attempts").fetchall() == [("UNKNOWN",)]
+        assert conn.execute("SELECT operation_id FROM event_end_receipts").fetchall() == [("dr-event-close",)]
         assert (
             conn.execute(
                 "SELECT status FROM self_payment_sessions WHERE client_payment_id='dr-uncertain-id'"

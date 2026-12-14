@@ -405,6 +405,18 @@ class DatabaseRecoveryTests(unittest.TestCase):
             confirmed=True,
             synthetic_outcomes={line[1]: "UNKNOWN"},
         )
+        # Populated additive close ownership survives all-table recovery too.
+        with sqlite_conn(database) as conn:
+            conn.row_factory = sqlite3.Row
+            active = events.active_event(conn)
+            result = events.close_event(conn, database, active, create_invoice=True)
+            import json
+
+            conn.execute(
+                "INSERT INTO event_end_receipts VALUES(?,?,?,?)",
+                ("recovery-event-close", active["id"], '{"synthetic":true}', json.dumps(result)),
+            )
+            conn.commit()
 
     def test_csv_backup_restore_includes_newer_operational_tables(self):
         source_db, person_id, message_id, event_id = self.populate_operational_database()
@@ -456,7 +468,8 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 40)  # Includes immutable reminder previews/recipients/confirmations/attempts.
+            self.assertEqual(len(tables), 41)  # Includes immutable no-mail event close receipts.
+            self.assertEqual(recovered.execute("SELECT count(*) FROM event_end_receipts").fetchone()[0], 1)
             for table in tables:
                 with self.subTest(table=table):
                     self.assertGreater(source.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0], 0)

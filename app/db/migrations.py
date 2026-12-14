@@ -17,7 +17,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = 9
+VERSION = 10
 APPLICATION_ID = 0x44504F53
 # Exact sqlite_master fingerprint of synthetic current baseline at 65d7a869.
 # No custom triggers/indexes/prototype tables, no historical-release claim.
@@ -41,7 +41,8 @@ V5_SCHEMA = "6050262b7372a553a50e817fd25a4bbb0ce49d01793283a26ecfc49d7978cd62"
 V6_SCHEMA = "212fb1a4c73cb824a72171195ab53d711dbf10eda10cf775462158c4091c6f67"
 V7_SCHEMA = "67b7c4428b912baeb660ea6f7076cc1d06c071094d48ceb3590885a9c0b3df58"
 V8_SCHEMA = "ab9298fb1a9b84b3a2d239ad8a7a7fed3da01fa800d1f3c0c1da8220d247a3bb"
-CURRENT_SCHEMA = "dd87282477e5fbabbb7398ff06fe01ac075bf8e3ba3e84fdd89929f837c86abd"
+V9_SCHEMA = "dd87282477e5fbabbb7398ff06fe01ac075bf8e3ba3e84fdd89929f837c86abd"
+CURRENT_SCHEMA = "651414f35080ee9e26af2e3adff4cac5da334cc9ddd2aa3c1e9d86e05645cddd"
 TRANSITION_ID = "0002-transaction-integrity"
 try:
     from app.db.transaction_schema import SQL as TRANSACTION_SQL, initialize as initialize_transaction_schema
@@ -107,7 +108,15 @@ try:
 except ImportError:
     from db.reminder_schema import SQL as REMINDER_SQL, initialize as initialize_reminder_schema
 REMINDER_CHECKSUM = hashlib.sha256(
-    (REMINDER_ID + "\n" + V8_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + "\n".join(REMINDER_SQL)).encode()
+    (REMINDER_ID + "\n" + V8_SCHEMA + "\n" + V9_SCHEMA + "\n" + "\n".join(REMINDER_SQL)).encode()
+).hexdigest()
+EVENT_END_ID = "0010-no-mail-event-end-receipts"
+try:
+    from app.db.event_end_schema import SQL as EVENT_END_SQL, initialize as initialize_event_end_schema
+except ImportError:
+    from db.event_end_schema import SQL as EVENT_END_SQL, initialize as initialize_event_end_schema
+EVENT_END_CHECKSUM = hashlib.sha256(
+    (EVENT_END_ID + "\n" + V9_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + "\n".join(EVENT_END_SQL)).encode()
 ).hexdigest()
 
 
@@ -121,7 +130,8 @@ def contracts():
         6: (EVENT_MANUAL_ID, EVENT_MANUAL_CHECKSUM, V6_SCHEMA),
         7: (ACCEPTANCE_ID, ACCEPTANCE_CHECKSUM, V7_SCHEMA),
         8: (PAYMENT_REQUEST_ID, PAYMENT_REQUEST_CHECKSUM, V8_SCHEMA),
-        9: (REMINDER_ID, REMINDER_CHECKSUM, CURRENT_SCHEMA),
+        9: (REMINDER_ID, REMINDER_CHECKSUM, V9_SCHEMA),
+        10: (EVENT_END_ID, EVENT_END_CHECKSUM, CURRENT_SCHEMA),
     }
 
 
@@ -191,6 +201,7 @@ def inspect_connection(conn: sqlite3.Connection) -> dict:
         V6_SCHEMA,
         V7_SCHEMA,
         V8_SCHEMA,
+        V9_SCHEMA,
         CURRENT_SCHEMA,
     }:
         return result
@@ -385,6 +396,7 @@ def migrate(
                     7: (initialize_acceptance_schema, "after-acceptance-schema"),
                     8: (initialize_payment_request_schema, "after-payment-request-schema"),
                     9: (initialize_reminder_schema, "after-reminder-schema"),
+                    10: (initialize_event_end_schema, "after-event-end-schema"),
                 }
                 for target in range(source_version + 1, VERSION + 1):
                     extension, stage = extensions[target]

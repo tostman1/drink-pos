@@ -845,6 +845,11 @@ invoice sources and monetary options, validated under the finalization writer lo
 Bound requests reject changed or foreign previews before artifact creation; legacy
 unbound request compatibility does not establish that safeguard for older clients.
 This token alone is not durable once-only artifact or email orchestration.
+An independently reviewable increment may add durable payload-bound replay for
+explicitly no-email finalization. Replay must reverify authorization and return
+the committed original result without regenerating finalized artifacts or audit.
+It must not claim that a database receipt resolves filesystem crash recovery or
+external email uncertainty; those require their own recovery and delivery contracts.
 Preview drift requires reconfirmation; closing/retries/concurrent changes must not
 duplicate invoice, payment or mail. Preserve artifact originals and existing recovery
 contracts; CSV→PDF→SMTP→DB is not currently a distributed atomic transaction.

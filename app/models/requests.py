@@ -293,6 +293,7 @@ class EventEndPreviewRequest(PinRequest):
 
 class EventEndRequest(EventEndPreviewRequest):
     expected_revision: str | None = Field(default=None, strict=True, max_length=128)
+    operation_id: str | None = Field(default=None, strict=True, min_length=1, max_length=128)
 
 
 class InvoiceSettingsUpdateRequest(PinRequest):

@@ -59,9 +59,11 @@ class ReminderMigrationTests(unittest.TestCase):
                 original = recovery.database_metadata(database)
                 with closing(sqlite3.connect(database)) as conn:
                     receipts = conn.execute("SELECT * FROM schema_migrations").fetchall()
-                self.assertEqual(m.migrate(database)["version"], 9)
+                self.assertEqual(m.migrate(database)["version"], m.VERSION)
                 with closing(sqlite3.connect(database)) as conn:
-                    self.assertEqual(conn.execute("SELECT * FROM schema_migrations").fetchall()[:-1], receipts)
+                    self.assertEqual(
+                        conn.execute("SELECT * FROM schema_migrations").fetchall()[: len(receipts)], receipts
+                    )
                 actual = recovery.database_metadata(database)
                 for table in original["tables"]:
                     if table != "schema_migrations":
