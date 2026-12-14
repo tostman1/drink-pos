@@ -230,10 +230,10 @@
       "verification_id": "PO-V09", "verification_status": "pending", "work_packages": ["RL-08"]
     },
     {
-      "id": "DP-035", "scope": "owner-approved-product-target", "status": "planned-not-implemented",
+      "id": "DP-035", "scope": "owner-approved-product-target", "status": "partially-implemented",
       "statement": "Admin live acceptance uses isolated durable unique operations separate from member debt/beverage revenue, immutable request/config/merchant/reader/amount/currency/expected outcome, timestamps/provider refs/observed evidence/reconciliation/guidance and fresh authorization. Persist before checkout; replay returns same record, changed parameters conflict, lost responses preserve UNKNOWN/no blind creating retries; retain terminal ownership and records across restart/disable/recovery.",
       "sources": ["docs/product-operability.md", "docs/REQUIREMENTS.md", "docs/ARCHITECTURE.md", "docs/DECISIONS.md"],
-      "tests": [], "acceptance": ["docs/product-operability.md#po-v10--planned-acceptance-records-and-replay"],
+      "tests": ["tests/test_acceptance_store.py::AcceptanceStoreTests.test_begin_exact_replay_and_conflict_before_evidence", "tests/test_acceptance_store.py::AcceptanceStoreTests.test_unknown_ack_then_verified_same_operation_append_without_rewrite", "tests/test_acceptance_store.py::AcceptanceStoreTests.test_restart_global_holds_and_fault_rollback", "tests/test_acceptance_store.py::AcceptanceStoreTests.test_sql_immutable_replacement_guards", "tests/test_acceptance_store.py::AcceptanceStoreTests.test_pure_policy_projection_and_global_unresolved_boundary", "tests/test_acceptance_migration.py::AcceptanceMigrationTests.test_fault_tamper_populated_recovery_and_identity"], "acceptance": ["docs/product-operability.md#po-v10--planned-acceptance-records-and-replay"],
       "verification_id": "PO-V10", "verification_status": "pending", "work_packages": ["RL-08"]
     },
     {

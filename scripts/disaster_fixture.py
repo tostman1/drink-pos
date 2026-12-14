@@ -116,6 +116,34 @@ def seed():
         )
     )
     main.admin_event_end(main.EventEndRequest(pin=pin, create_invoice=True))
+    # Separate acceptance intent/evidence: never member revenue or provider calls.
+    from datetime import datetime, timezone
+    from services.acceptance_store import AcceptanceOperation, SQLiteAcceptanceStore
+    from services.payment_acceptance import (
+        AcceptanceConfigIdentity,
+        AcceptanceEvidence,
+        AcceptanceKind,
+        ObservedOutcome,
+    )
+
+    acceptance = SQLiteAcceptanceStore(Path(main.DB_PATH))
+    identity = AcceptanceConfigIdentity("dr-acceptance-revision", "sumup", "synthetic-merchant", "synthetic-reader")
+    moment = datetime.now(timezone.utc)
+    acceptance.begin(
+        AcceptanceOperation("dr-acceptance-unknown", identity, AcceptanceKind.TIMEOUT, moment, synthetic=True)
+    )
+    acceptance.save_evidence(
+        AcceptanceEvidence(
+            AcceptanceKind.TIMEOUT,
+            identity,
+            "dr-acceptance-unknown",
+            ObservedOutcome.UNKNOWN,
+            0,
+            "EUR",
+            moment,
+            synthetic=True,
+        )
+    )
     # Provider correlation is synthetic local data, never a real provider call.
     with main.get_conn() as conn:
         transaction = conn.execute("SELECT id FROM transactions WHERE type='PAID_CASH' ORDER BY id LIMIT 1").fetchone()[
@@ -174,6 +202,12 @@ def validate(root: Path, expected: dict):
         assert conn.execute("SELECT COUNT(*) FROM transactions WHERE type='CASHUP'").fetchone()[0] > 0
         assert conn.execute("SELECT COUNT(*) FROM round_events").fetchone()[0] > 0
         assert conn.execute("SELECT COUNT(*) FROM client_operations").fetchone()[0] >= 3
+        assert conn.execute(
+            "SELECT config_revision,merchant_code,reader_id,synthetic FROM acceptance_operations"
+        ).fetchall() == [("dr-acceptance-revision", "synthetic-merchant", "synthetic-reader", 1)]
+        assert conn.execute("SELECT outcome,amount_cents,currency FROM acceptance_observations").fetchall() == [
+            ("unknown", 0, "EUR")
+        ]
         assert conn.execute("SELECT COUNT(*) FROM transactions WHERE type='DR_POST_SNAPSHOT'").fetchone()[0] == 0
         assert (
             conn.execute(

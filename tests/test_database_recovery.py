@@ -344,6 +344,34 @@ class DatabaseRecoveryTests(unittest.TestCase):
             )
             conn.commit()
 
+        from datetime import datetime, timezone
+        from app.services.acceptance_store import AcceptanceOperation, SQLiteAcceptanceStore
+        from app.services.payment_acceptance import (
+            AcceptanceConfigIdentity,
+            AcceptanceEvidence,
+            AcceptanceKind,
+            ObservedOutcome,
+        )
+
+        acceptance = SQLiteAcceptanceStore(database)
+        identity = AcceptanceConfigIdentity("recovery-revision", "sumup", "recovery-merchant", "recovery-reader")
+        moment = datetime.now(timezone.utc)
+        acceptance.begin(
+            AcceptanceOperation("recovery-acceptance", identity, AcceptanceKind.TIMEOUT, moment, synthetic=True)
+        )
+        acceptance.save_evidence(
+            AcceptanceEvidence(
+                AcceptanceKind.TIMEOUT,
+                identity,
+                "recovery-acceptance",
+                ObservedOutcome.UNKNOWN,
+                0,
+                "EUR",
+                moment,
+                synthetic=True,
+            )
+        )
+
     def test_csv_backup_restore_includes_newer_operational_tables(self):
         source_db, person_id, message_id, event_id = self.populate_operational_database()
 
@@ -394,7 +422,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 30)  # Includes populated quantity provenance and manual positions.
+            self.assertEqual(len(tables), 32)  # Includes acceptance intent/evidence and event provenance.
             for table in tables:
                 with self.subTest(table=table):
                     self.assertGreater(source.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0], 0)

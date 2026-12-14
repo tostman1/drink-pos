@@ -19,6 +19,7 @@ MIGRATION_INPUTS = (
     "db/credit_schema.py",
     "db/event_quantity_schema.py",
     "db/event_manual_schema.py",
+    "db/acceptance_schema.py",
     "db/connection.py",
     "config.py",
     "utils/helpers.py",
