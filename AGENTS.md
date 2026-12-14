@@ -101,10 +101,15 @@ exist. Open decisions stay open; current scope and priorities live in STATUS/ROA
 
 ## Verification and integration
 
+- Task workflows in `.agents/skills/**` summarize bounded steps for
+  verification, delivery, financial, migration and browser work; the linked
+  authoritative documents take precedence on any conflict.
 - Identify requirement ID and write a failing regression before behavior changes.
   Keep coherent increments; no speculative layers or repo-wide formatting.
 - Run `python scripts/standard_checks.py` and applicable checks from
-  `docs/standard-checks.md`. Missing tools, skips and warnings are evidence gaps.
+  `docs/standard-checks.md`; targeted `--profile` runs are iteration evidence
+  only — the un-profiled full gate is required before remote delivery. Missing
+  tools, skips and warnings are evidence gaps.
 - Update traceability and `docs/STATUS.md`; review relevant full diffs and
   `git diff --check`. Use `git commit -F`; commit/push only when authorized.
 - Waiting is not reasoning: one `scripts/wait_for_ci.py` operation per phase,

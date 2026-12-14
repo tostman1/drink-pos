@@ -60,6 +60,26 @@ class FoundationContractTests(unittest.TestCase):
                         self.assertRegex(step["uses"], r"@[0-9a-f]{40}$")
                     self.assertNotIn("continue-on-error", step)
 
+    def test_delivery_triggers_preserve_exact_head_verification(self):
+        container = workflow("container.yml")
+        self.assertEqual(container["on"]["push"], {"branches": ["main"]})
+        self.assertIn("pull_request", container["on"])
+        self.assertNotIn("paths", container["on"]["push"])
+        self.assertNotIn("paths-ignore", container["on"]["push"])
+        self.assertEqual(container["on"]["pull_request"], "")
+        self.assertIn("workflow_dispatch", container["on"])
+        self.assertEqual(workflow("ci.yml")["on"], {"workflow_call": ""})
+        self.assertEqual(
+            container["concurrency"],
+            {
+                "group": "verification-${{ github.workflow }}-${{ github.ref }}",
+                "cancel-in-progress": "${{ github.event_name != 'workflow_dispatch' }}",
+            },
+        )
+        self.assertEqual(container["jobs"]["verify"]["name"], "Non-publishing container verification")
+        quality = workflow("ci.yml")["jobs"]["quality"]
+        self.assertEqual(quality["strategy"]["matrix"]["python"], ["3.12", "3.13"])
+
     def test_compose_mounts_only_data_not_application_code(self):
         for filename in ("compose.yaml", "compose.synology.yaml"):
             document = yaml.safe_load((ROOT / filename).read_text(encoding="utf-8"))
