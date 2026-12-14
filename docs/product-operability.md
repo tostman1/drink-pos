@@ -496,11 +496,12 @@ evidence is actually obtained; RL-11 adds product journeys, not retroactive pass
 These extend the existing application, not another application's business model.
 All six IDs are new after a bounded collision check; existing DP/PO-V/PO-ADR IDs
 are unchanged. 2026-12-13: the owner rejected the RL-07a mockup; DP-044/DP-045
-below are reconciled in this documentation-only replacement. RL-07a retains its
-future local design identity, not current software delivery. Nothing here is
-implemented or an approved financial semantic;
-a replacement design will be separately commissioned later, and this package
-contains no prototype files or paths.
+below were reconciled in that documentation-only replacement. RL-07a retains its
+future local design identity, not current software delivery. Subsequent bounded
+functional decisions and partial implementations are recorded in DECISIONS,
+STATUS and the catalog; these targets alone neither establish implementation nor
+approve unresolved financial semantics. A replacement design will be separately
+commissioned later; the rejected prototype supplies no acceptance evidence.
 
 ## DP-041 — product experience and navigation
 
@@ -568,7 +569,10 @@ operator acceptance remain separate from synthetic browser evidence.
 
 ### PO-V19 — planned acceptance: reminder rules and delivery
 
-Planned, not implemented (RL-15). Reminders cover ordinary member debt only; they
+Partially implemented (RL-15): bounded rules, manual no-link synthetic previews and
+attempt history are integrated; live delivery, scheduling and verified links remain
+planned. The catalog/STATUS distinguish local UI evidence from integration.
+Reminders cover ordinary member debt only; they
 are online-only, sent by authorized administrators, and change nothing about the
 ordinary member booking offline rule.
 
@@ -649,7 +653,9 @@ restart deduplication and late payment without duplicate delivery or financial m
 
 ### PO-V20 — planned acceptance: correlated remote payments
 
-Planned, not implemented (RL-14). Persist a unique local request before provider
+Partially implemented (RL-14): the local nonpayable intent/claim store is integrated;
+payable provider links, central reconciliation and self-top-up remain planned.
+Persist a unique local request before provider
 creation with purpose (debt or top-up), and keep it durable across restarts:
 
 The first bounded implementation increment is a local-only debt intent/claim store:
@@ -873,17 +879,15 @@ test methods. Every DP-026–DP-046 catalog entry maps to one PO-V ID and owning
 package. Automated regressions must be written before implementing each behavioral
 change; live-provider and target-device evidence cannot be supplied by mocks.
 
-The schema-v1 catalog preserves its original `requirements` partition (DP-001–025)
-byte-for-byte. New `planned_requirements` entries explicitly use
-`status: planned-not-implemented`, empty `tests` and `verification_status: pending`.
-The unchanged legacy traceability checker/tests inspect **only** `requirements`.
-Their 25-ID pass is not validation of the new partition. For this docs-only package,
-perform a supplemental JSON/source-reference audit of both partitions: unique IDs,
-exact DP-026–046 set, pending status/no runtime evidence, spec PO-V headings, owning
-RL mappings/dependencies and unchanged old catalog. Record results in PROGRESS/PR.
-Do not weaken CI or alter Python tests to claim green. RL-07b must separately extend
-the schema/checker/tests for combined planned/implemented lifecycle coverage before
-any new requirement can be promoted; retain exact-ID/resolve/fail-closed assertions.
+The extended schema-v1 catalog/checker validates both `requirements` (DP-001–025)
+and `planned_requirements` (DP-026–046), preserving the baseline contract. Planned
+and deferred entries may have no tests; partial/implemented lifecycle claims require
+resolvable real test evidence. Acceptance remains pending independently of automated
+implementation verification. Run `scripts/check_traceability.py` for combined IDs,
+source/test references, specification anchors, package mappings and lifecycle gates;
+supplement it with semantic dependency/decision review. Do not weaken CI or fabricate
+runtime/device evidence to promote entries. Record current evidence in STATUS and
+the PR receipt, not a separate progress authority.
 
 Required review gates: consistent binding-vs-proposed language across authoritative
 docs; all unresolved PO-ADR choices have options/trade-offs/recommendation/owner;
@@ -893,5 +897,6 @@ financial/security invariants and EF-08a/b/c/release/migration guarantees while
 explicitly distinguishing owner-approved future behavior from observed behavior.
 Full Standard Checks and
 unchanged branch/PR container CI remain separate software gates, not implementation
-or device acceptance of the planned GUIs. No worker bump: documentation only,
-no prototype, served UI or service-worker bytes change.
+or device acceptance of the planned GUIs. Documentation-only corrections do not
+require a worker bump; accompanying served-UI changes require cache review and
+separate installed-PWA/device evidence.

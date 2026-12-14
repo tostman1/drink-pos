@@ -14,10 +14,13 @@ Dedicated RL-09/10 GUIs are deferred; existing financial, authorization, migrati
 restart and recovery safety is mandatory for every new writer. RL-11 is future
 real operational acceptance, not a substitute for individual feature acceptance.
 
-After verifying dependencies, at most two isolated tracks:
+After verifying dependencies, at most two logical tracks under current authorization:
 
-- **A:** RL-07b → RL-08 → RL-13 → RL-14 → RL-15.
-- **B:** RL-12 extended named-event billing after its accounting/ownership gates.
+- **A:** RL-13 personal credit, with necessary RL-07b/RL-08/RL-14 prerequisites.
+- **B:** RL-15 reminders, with necessary shared prerequisites; serialize shared files.
+
+RL-12 is lower priority and does not distract from these targets unless a shared
+financial/runtime dependency requires it.
 
 Affected PO-ADRs are resolved just in time, not all fourteen before any work.
 Coordinator serializes shared schema/migrations/settlement/admin/legacy runtime/
@@ -27,21 +30,21 @@ Existing-code safety fixes need not await unrelated foundation choices.
 
 ## Prioritized functional continuation
 
-Current session authorization and the Phase 0 approval gate are in STATUS; this
+Current session authorization and the accepted Phase 0 checkpoint are in STATUS; this
 roadmap does not authorize functional continuation. Refresh main, preserved branches
 and outstanding gates without reconstructing conversations or repeating integrated
-PRs #20–34. After explicit owner approval, prioritize RL-13 and RL-15 with only their
+PRs #20–36. The owner approved Phase 1: prioritize RL-13 and RL-15 with only their
 necessary shared prerequisites; RL-12 remains lower priority. The catalog and product
 specification retain detailed requirements; all product acceptance is pending.
 
-| Priority / package / IDs | Already integrated / missing | Next smallest safe slice and dependencies / decisions |
+| Package / IDs (priority defined above) | Already integrated / missing | Next smallest safe slice and dependencies / decisions |
 | --- | --- | --- |
-| 1 — RL-13, DP-043 | Zero-opening immutable ledger, authorized adjustments/compensation; credit UI unfinished; settlement/allocation/reporting absent | Inspect preserved credit-UI checkpoint, complete only that bounded existing-endpoint journey with browser privacy/uncertain-retry tests. Independent of blocked provider/SMTP work. Settlement follows an explicit source-claim allocation contract and fee/tax/report decisions; never automatic netting/refund/cash-out. |
+| 1 — RL-13, DP-043 | Zero-opening immutable ledger, authorized adjustments/compensation integrated; minimal credit UI locally implemented on active branch, not integrated; settlement/allocation/reporting absent | Verify and review the active bounded existing-endpoint UI journey with browser privacy/uncertain-retry tests. The preserved branch at `68b32703300e24e5df3d7b43977f5e27c7bb4ba7` has no implementation delta; do not treat it as a UI checkpoint. Independent of blocked provider/SMTP work. Settlement follows an explicit source-claim allocation contract and fee/tax/report decisions; never automatic netting/refund/cash-out. |
 | 2 — RL-07b, DP-026–031/042 | Private contacts/minimal admin access; typed settings/bootstrap/secret and scoped-auth foundations incomplete | Resolve the affected protection/key-recovery and action-authorization contract, then one versioned settings or action-bound grant slice. Shared prerequisites for RL-08/SMTP; no comprehensive UX prerequisite or insecure plaintext shortcut. |
 | 3 — RL-12, DP-046 | Quantity/manual/discount UI, revision-bound preview and no-mail successful replay; crash-safe artifact publication, uncertain mail and post-close foundations incomplete | First expose existing keyed no-mail replay safely in the UI, retaining the exact payload after lost responses and refusing email mode. Independent of provider/SMTP decisions; requires existing receipt/revision contracts. Then isolated artifact failure recovery; mail and new tax/refund/credit-note behavior wait for affected decisions. |
 | 4 — RL-08, DP-032–037 | Acceptance policy/store, global holds and safe transport; secure configuration/diagnostics/runtime activation absent | After RL-07b security decisions, one non-charge configuration/diagnostics slice with fail-closed readiness and material-change invalidation. Provider capabilities, scoped PIN/endpoint trust and acceptance funds/fees remain gates. Durable synthetic evidence can be tested independently; live tests require separate authorization. |
 | 5 — RL-14, DP-045 | Local NONPAYABLE/NOT_ISSUED exact claims/reuse/overlap/invalidation; payable links, worker, allocation/self-top-up absent | Persistent central synthetic reconciliation scheduling with bounded leases/backoff and restart tests can proceed independently. Actual issuance needs RL-08 verified configuration, official limits/receipt/cancellation review and serialization with all debt writers. Self-top-up additionally needs RL-13 approved allocation; local expiry/cancel acknowledgement never proves failure. |
-| 6 — RL-15, DP-044 | Bounded rules, manual no-link synthetic previews/history; scheduler/SMTP/live sending/links absent | Minimal existing-endpoint synthetic preview/confirmation UI or persistent synthetic schedule with automation OFF can proceed independently. Real delivery requires protected SMTP, consent/retention/timezone/resend choices; links require verified enabled RL-14 integration. Never infer consent or blindly retry UNKNOWN. |
+| 6 — RL-15, DP-044 | Bounded rules, manual no-link synthetic previews/history integrated; minimal simulation UI locally implemented, not integrated; scheduler/SMTP/live sending/links absent | Verify and review the bounded existing-endpoint synthetic preview/confirmation UI; a persistent synthetic schedule with automation OFF is a separate possible slice. Real delivery requires protected SMTP, consent/retention/timezone/resend choices; links require verified enabled RL-14 integration. Never infer consent or blindly retry UNKNOWN. |
 
 Serialize migrations, shared runtime/admin/service-worker/settings and financial
 interfaces. Independent paths above do not remove mandatory review, Standard Checks,

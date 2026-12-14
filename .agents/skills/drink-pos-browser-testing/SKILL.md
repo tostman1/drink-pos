@@ -35,7 +35,12 @@ each dependent PowerShell step.
    private contact editor: no private address in storage/console/logs/API, no
    stale editor at logout) and `tests/test_event_controls_browser.py`
    (DP-046 event end dialog: quantity adjustments, manual positions,
-   discount, operation-ID idempotency). Run them through the targeted profile:
+   discount, operation-ID idempotency), `tests/test_credit_controls_browser.py`
+   (DP-043 private ledger controls, exact uncertain retry and stale-response
+   invalidation) and `tests/test_reminder_controls_browser.py` (DP-044 synthetic-only
+   individual/bulk previews, confirmation, uncertainty and private lifecycle).
+   [Targeted profiles](../../../docs/standard-checks.md#targeted-profiles-iteration)
+   owns the current module lists. Run them through the targeted profile:
 
    ```powershell
    python scripts\standard_checks.py --profile browser

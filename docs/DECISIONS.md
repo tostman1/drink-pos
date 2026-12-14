@@ -36,15 +36,20 @@ decision rationale does not instruct agents to reproduce defects or repeat work.
 
 ## Bounded functional decisions — owner approved 2026-12-13
 
-### Controlled closure — owner instruction 2026-12-14
+### Controlled closure — historical, superseded owner instruction 2026-12-14
 
-The owner superseded autonomous continuation with controlled session closure:
+At that checkpoint, the owner superseded autonomous continuation with controlled session closure:
 no new functional increments or implementation delegations; preserve unfinished
 work, compact STATUS and deliver continuation-critical documentation through normal
 review/CI gates. Existing conditional delivery authority applies only to already
 initiated in-scope work and the focused closure documentation. The bounded product
 policies below remain approved; closure does not complete or accept their packages.
 A fresh session must refresh repository state and obtain current execution direction.
+This execution restriction was subsequently superseded: the owner accepted Phase 0
+and approved Phase 1 RL-13/RL-15 with necessary prerequisites, then the comprehensive
+Markdown audit. See [current authorized checkpoint](STATUS.md#current-authorized-checkpoint--preserved-unfinished-work).
+This records current authorization, not a new accounting/security policy or standing
+authority for later sessions.
 
 ### Extended autonomous functional scope
 
@@ -347,7 +352,10 @@ GID, strong test PIN and one-time synthetic v2 initialization; no automatic seed
 or update. Reuse EF-08b/c full recovery and exact-image isolated compatibility gates.
 Same-schema compatibility needs evidence/approval, not age/name inference; failed
 state and post-backup financial activity must be preserved. Actual NAS/HTTPS/devices/
-offsite/operator acceptance stays pending. PR must remain OPEN/UNMERGED.
+offsite/operator acceptance stays pending. At the original RL-06 delivery checkpoint,
+PR #11 had to remain OPEN/UNMERGED; it was subsequently merged. That historical
+restriction does not reopen the PR or authorize NAS/production operations; preserve
+the original artifact and scoped acceptance boundary in STATUS and the RL-06 contract.
 
 | ID | Decision / evidence | Consequence |
 | --- | --- | --- |

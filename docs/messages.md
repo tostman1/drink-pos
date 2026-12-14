@@ -8,7 +8,16 @@ Default source file:
 app/messages.json
 ```
 
-Runtime file on the Raspberry Pi:
+Default runtime file inside the Docker/DSM app container (persistent data mount):
+
+```text
+/app/data/messages.json
+```
+
+`DRINK_POS_MESSAGES` overrides this path; otherwise the file sits beside the
+configured database (`DRINK_POS_DB`).
+
+Historical Raspberry Pi host-path example (not the DSM runtime path):
 
 ```text
 /home/admin/drink-pos/data/messages.json

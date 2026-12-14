@@ -15,8 +15,11 @@ the explicitly implemented RL-04/05 scope, not by speculative recommendations.
 The coordinator serializes schema/migration ordering, settlement interfaces and
 integration. Money remains server-calculated EUR integer cents under existing rounding;
 retain member IDs and immutable source bookings. No automatic credit/refund policy.
-Track A owns member contacts/settings/payments/ledger/requests/reminders; Track B owns
-named-event adjustments and event-specific routes after accounting decisions.
+Current logical Track A prioritizes RL-13 credit and necessary contacts/settings/
+payment/request prerequisites; Track B prioritizes RL-15 reminders and necessary
+shared prerequisites, as scoped in ROADMAP. RL-12 named-event continuation is lower
+priority unless a shared financial/runtime dependency requires it. These logical
+tracks do not authorize concurrent writers or delegation.
 Shared legacy handlers, migrations, admin UI, worker and requirements have one writer
 at a time. Branches/worktrees and disposable databases are isolated before concurrency.
 Planned lifecycle validation is implemented; preserve its promotion gates. External network calls

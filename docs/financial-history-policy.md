@@ -96,7 +96,7 @@ Preservation needs a later, separately authorized behavior package at both seams
 
 Distinct open findings, engineering severities, exact source paths, synthetic
 evidence and proposed follow-ups are indexed as **FH-01..FH-06** in
-[AUDIT.md](AUDIT.md#rl-03-distinct-financial-history-findings--open). The current
+[AUDIT.md](AUDIT.md#financial-history-findings-scoped-fixes-versus-unresolved-history). The current
 runtime facts, source-derived schema evidence, unavailable authenticated artifacts,
 synthetic demonstrations and proposed future behavior are different evidence classes.
 High findings prioritize owner decision/next engineering work; they do not claim
