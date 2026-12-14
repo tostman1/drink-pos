@@ -290,6 +290,12 @@ discovery, cancellation or transaction evidence; none was probed here.
 
 ## DP-035 — isolated durable acceptance-test operations
 
+The next bounded implementation is a server-only durable store: isolated operation
+identity is persisted before any checkout boundary, observations are append-only,
+and unresolved operations remain discoverable across configuration changes/restart.
+Synthetic records do not authorize live tests or activation. Store/recovery evidence
+does not complete the wizard, terminal-ownership integration or PO-V10 acceptance.
+
 ### PO-V10 — planned acceptance: records and replay
 
 Provide a clearly labeled administrator-only **live-terminal payment acceptance

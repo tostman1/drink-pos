@@ -1,8 +1,48 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
-## DP-046 additive v6 candidate (not deployment acceptance)
+## RL-08 DP-035/036/037 additive v7 candidate (not deployment acceptance)
 
-Current schema is v6, `0006-event-manual-positions`, exact fingerprint
+Current schema is v7, `0007-durable-acceptance-store`, exact fingerprint
+`67b7c4428b912baeb660ea6f7076cc1d06c071094d48ceb3590885a9c0b3df58`.
+Frozen v1–6 fingerprints/checksums/receipts and literal base DDL are unchanged.
+Fresh state establishes a direct v7 receipt; exact historical suffixes append
+v7 atomically under the existing strict gate. The release identity includes its DDL.
+
+`SQLiteAcceptanceStore.begin` durably commits immutable version-1 intent before
+any hypothetical checkout: exact operation/config revision/provider/merchant/reader/
+kind/synthetic identity and fixed EUR 100 cents. No provider calls, authorization,
+routes, activation, secret fields or member revenue/debt/credit changes exist here.
+Caller-supplied definitive evidence must already be independently provider-verified;
+typed observations are not authenticity verification. UNKNOWN/terminate ACK remain
+held; only exact definitive evidence on the same operation may close that uncertainty.
+Receipt reuse across operations (same provider/merchant/synthetic namespace), mismatched
+identity/amount/currency/reference, future dates and contradictory final results reject.
+Receipt keys are exact, bounded visible ASCII without whitespace; unsupported formats
+reject atomically at service and SQL boundaries rather than being silently normalized.
+This conservative storage domain is not verified live-provider compatibility.
+No refund, allocation or credit policy is inferred. A cancellation-test charge and
+any recorded unsafe hold remain globally unresolved, even after definitive evidence.
+
+Intent and observations are append-only with SQL update/delete/replacement guards.
+Each store mutation owns a separate serialized transaction, atomic replay/append and
+commit; it never commits a caller's transaction. Payload-bound replay is read-only.
+`load_observations` is complete audit history; `load_evidence` is a validated terminal
+reconciliation projection for the unchanged pure policy, not arbitrary latest evidence.
+Callers must also pass `load_unresolved_operation_ids()` to policy: global holds never
+filter by current config, disablement or evidence eligibility. Malformed persisted
+payloads fail closed. Synthetic evidence stays separate and cannot authorize activation.
+This minimal boundary deliberately does not implement the Protocol's report persistence;
+reports, runtime authorization and live orchestration remain separate work.
+
+Populated all-table EF-08 bundles and current rehearsal fixtures preserve acceptance
+identities, UNKNOWN and replay across restart/isolated restore. Same-candidate recovery
+is not historical deployment-upgrade approval; original RL-06 v2 artifacts are unchanged.
+Device/DSM/provider/operator acceptance, real funds/fees and protected settings remain
+open and are not established by this store or synthetic tests.
+
+## DP-046 frozen additive v6 contract (not deployment acceptance)
+
+Frozen schema is v6, `0006-event-manual-positions`, exact fingerprint
 `212fb1a4c73cb824a72171195ab53d711dbf10eda10cf775462158c4091c6f67`.
 Frozen v1–5 fingerprints/checksums, exact historical ledger suffixes and literal
 base DDL remain unchanged. Fresh state establishes a direct v6 receipt; upgrades

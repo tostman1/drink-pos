@@ -182,6 +182,11 @@ def initialize_current(conn):
     except ImportError:
         from db.event_manual_schema import initialize as initialize_event_manual
     initialize_event_manual(conn)
+    try:
+        from app.db.acceptance_schema import initialize as initialize_acceptance
+    except ImportError:
+        from db.acceptance_schema import initialize as initialize_acceptance
+    initialize_acceptance(conn)
 
 
 def _init_legacy(*, connection=None):
@@ -539,6 +544,11 @@ def _init_legacy(*, connection=None):
             except ImportError:
                 from db.event_manual_schema import initialize as initialize_event_manual
             initialize_event_manual(conn)
+            try:
+                from app.db.acceptance_schema import initialize as initialize_acceptance
+            except ImportError:
+                from db.acceptance_schema import initialize as initialize_acceptance
+            initialize_acceptance(conn)
             conn.commit()
 
 
