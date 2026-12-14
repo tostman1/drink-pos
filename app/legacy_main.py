@@ -5285,6 +5285,77 @@ async def admin_person_contact(request: Request):
         )
 
 
+@app.post("/api/admin/reminders/synthetic")
+async def admin_synthetic_reminder(request: Request):
+    """Online PIN-only manual no-link synthetic evidence, never SMTP or scheduler."""
+    headers = {"Cache-Control": "no-store"}
+    try:
+        raw = await request.body()
+        if len(raw) > 16384:
+            raise HTTPException(status_code=400, detail="Erinnerungsanfrage ist zu groß")
+        try:
+            payload = json.loads(raw)
+        except (ValueError, UnicodeDecodeError):
+            raise HTTPException(status_code=400, detail="Erinnerungsanfrage ist ungültig")
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="Erinnerungsanfrage ist ungültig")
+        with get_conn() as conn:
+            pin = payload.get("pin")
+            if not isinstance(pin, str):
+                raise HTTPException(status_code=403, detail="PIN erforderlich")
+            require_pin(conn, pin)
+        try:
+            from .services.reminder_store import SQLiteReminderStore
+        except ImportError:
+            from services.reminder_store import SQLiteReminderStore
+        store = SQLiteReminderStore(Path(DB_PATH))
+        action = payload.get("action")
+        fields = {
+            "preview": {"action", "pin", "operation_id", "member_ids", "mode"},
+            "confirm": {"action", "pin", "operation_id", "preview_id", "confirmed", "synthetic_outcomes"},
+            "read": {"action", "pin", "preview_id"},
+        }
+        if not isinstance(action, str) or action not in fields or set(payload) != fields[action]:
+            raise ValueError("Unsupported reminder request")
+        if action == "preview":
+            result = store.preview(
+                operation_id=payload["operation_id"], member_ids=payload["member_ids"], mode=payload["mode"]
+            )
+        elif action == "confirm":
+            outcomes = payload["synthetic_outcomes"]
+            if not isinstance(outcomes, dict) or any(
+                not isinstance(key, str)
+                or not key.isascii()
+                or not key.isdigit()
+                or len(key) > 10
+                or str(int(key)) != key
+                for key in outcomes
+            ):
+                raise ValueError("Invalid synthetic outcomes")
+            result = store.confirm(
+                preview_id=payload["preview_id"],
+                operation_id=payload["operation_id"],
+                confirmed=payload["confirmed"],
+                synthetic_outcomes={int(k): v for k, v in outcomes.items()},
+            )
+        else:
+            result = store.read(payload["preview_id"])
+        return JSONResponse(result, headers=headers)
+    except HTTPException as exc:
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=headers)
+    except ValueError:
+        return JSONResponse(
+            {"detail": "Erinnerung ungültig, geändert, gesperrt oder bereits bestätigt; Vorschau prüfen"},
+            status_code=400,
+            headers=headers,
+        )
+    except Exception:
+        # No submitted PIN/contact or internal DB exception in public errors/logs.
+        return JSONResponse(
+            {"detail": "Synthetische Erinnerung konnte nicht verarbeitet werden"}, status_code=500, headers=headers
+        )
+
+
 @app.post("/api/admin/people/credit")
 async def admin_person_credit(request: Request):
     """PIN-only online read / confirmed adjustment / exact compensating correction."""

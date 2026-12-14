@@ -1,8 +1,58 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
+## RL-15 DP-044 additive v9 MANUAL NO-LINK synthetic foundation
+
+Current schema is v9, `0009-manual-synthetic-reminders`, fingerprint
+`dd87282477e5fbabbb7398ff06fe01ac075bf8e3ba3e84fdd89929f837c86abd`.
+Frozen v1–8 fingerprints, checksums, literal DDL and original receipts remain
+unchanged. Fresh state establishes direct v9; exact historical suffixes append
+v9 atomically under the unchanged strict gate. Release identity includes its DDL.
+Current synthetic migration/restart/populated whole-state recovery targets v9,
+not a historical deployment upgrade. Original RL-06 v2 artifacts are unchanged.
+
+`SQLiteReminderStore` durably freezes an explicit list of 1–100 members, up to
+1,000 positive ordinary order-line debt claims per member, exact server EUR cents
+and domain-separated SHA256 normalized contact fingerprints. No contact address,
+message body, payment link or provider claim is stored in reminder evidence or
+returned. Contact fingerprints remain server-only; they are not anonymization
+or evidence authenticity. Missing/invalid contacts suppress their member only.
+Private member amounts are available only through freshly PIN-protected no-store
+`POST /api/admin/reminders/synthetic`; the service requires an authorized caller.
+No new browser state, UI or service-worker change is included.
+
+The endpoint accepts exactly `action=preview`, `pin`, `operation_id`, `member_ids`,
+`mode=MANUAL_NO_LINK`; `action=confirm`, `pin`, `preview_id`, `operation_id`,
+`confirmed=true`, `synthetic_outcomes` (member-ID keys and exact statuses); or
+`action=read`, `pin`, `preview_id`. Both individual and bulk require confirmation.
+Confirmation re-reads debt and contacts under BEGIN IMMEDIATE: changed debt,
+new debt or material normalized contact drift rejects the entire stale confirmation,
+requiring a NEW preview. It never silently changes frozen evidence. Suppressed
+recipients have no attempt; all eligible recipients must have an explicit outcome.
+
+Only `SIMULATED_SUCCESS`, `SIMULATED_FAILURE` and `UNKNOWN` are accepted, distinct
+from real delivery. Each confirmation and recipient attempt commits atomically once;
+different per-member outcomes are isolated. Payload-bound operation replay returns
+the original result even after drift; another confirmation/resend cannot reuse the
+preview. Immutable SQL guards reject update/delete/replacement and late recipient
+append. Canonical read validation checks columns, ownership, exact snapshots,
+amounts, timestamps, confirmation and complete attempts; malformed evidence fails
+closed. Public response mutation cannot poison later reads. No financial/audit,
+credit, event, payment, provider or debt-source records are changed.
+
+All synthetic attempts enforce a conservative fixed 24-hour technical cooldown;
+UNKNOWN permanently holds that member, including across restart/restore, with no
+override or automatic resend. This is **synthetic-only**, not an approved live
+operational policy. There is no SMTP/network sender, arbitrary sender injection,
+scheduler activation, consent inference or automatic rule execution. Real delivery,
+consent/templates/retention, protected SMTP settings, approved live cooldown/resend
+and UNKNOWN intervention, active-request warnings/links and device/operator PO-V19
+acceptance remain separate gaps. Whole-state backups still contain private contacts
+in their original table and must remain protected under EF-08; no retention approval
+or source-loss automatic delivery replay is implied.
+
 ## RL-14 DP-045 additive v8 LOCAL foundation (not deployment acceptance)
 
-Current schema is v8, `0008-local-payment-request-claims`, exact fingerprint
+Frozen schema is v8, `0008-local-payment-request-claims`, exact fingerprint
 `ab9298fb1a9b84b3a2d239ad8a7a7fed3da01fa800d1f3c0c1da8220d247a3bb`.
 Frozen v1–7 DDL, fingerprints, checksums and receipts and literal base DDL remain
 unchanged. Fresh state establishes direct v8; exact historical suffixes append v8

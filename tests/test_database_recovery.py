@@ -389,6 +389,22 @@ class DatabaseRecoveryTests(unittest.TestCase):
         requests.invalidate(
             "recovery-local-intent", operation_id="recovery-local-invalidate", reason="Synthetic recovery intent"
         )
+        from app.services.reminder_store import MODE, SQLiteReminderStore
+
+        with sqlite_conn(database) as conn:
+            conn.execute(
+                "INSERT INTO member_contacts(person_id,email) VALUES(?,?) "
+                "ON CONFLICT(person_id) DO UPDATE SET email=excluded.email",
+                (line[1], "synthetic-recovery@example.org"),
+            )
+        reminders = SQLiteReminderStore(database)
+        reminders.preview(operation_id="recovery-reminder-preview", member_ids=[line[1]], mode=MODE)
+        reminders.confirm(
+            preview_id="recovery-reminder-preview",
+            operation_id="recovery-reminder-confirm",
+            confirmed=True,
+            synthetic_outcomes={line[1]: "UNKNOWN"},
+        )
 
     def test_csv_backup_restore_includes_newer_operational_tables(self):
         source_db, person_id, message_id, event_id = self.populate_operational_database()
@@ -440,7 +456,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 36)  # Includes local claims/history, acceptance and event provenance.
+            self.assertEqual(len(tables), 40)  # Includes immutable reminder previews/recipients/confirmations/attempts.
             for table in tables:
                 with self.subTest(table=table):
                     self.assertGreater(source.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0], 0)

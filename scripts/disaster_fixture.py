@@ -159,6 +159,20 @@ def seed():
     requests.invalidate(
         "dr-local-request", operation_id="dr-local-invalidate", reason="Synthetic local recovery evidence"
     )
+    # Durable manual NO_LINK synthetic reminder only; no SMTP/message body.
+    from services.reminder_store import SQLiteReminderStore
+
+    with main.get_conn() as conn:
+        conn.execute("INSERT INTO member_contacts VALUES(?,?)", (a["id"], "dr-private@example.org"))
+        conn.commit()
+    reminders = SQLiteReminderStore(Path(main.DB_PATH))
+    reminders.preview(operation_id="dr-reminder-preview", member_ids=(a["id"],), mode="MANUAL_NO_LINK")
+    reminders.confirm(
+        preview_id="dr-reminder-preview",
+        operation_id="dr-reminder-confirm",
+        confirmed=True,
+        synthetic_outcomes={a["id"]: "UNKNOWN"},
+    )
     # Provider correlation is synthetic local data, never a real provider call.
     with main.get_conn() as conn:
         transaction = conn.execute("SELECT id FROM transactions WHERE type='PAID_CASH' ORDER BY id LIMIT 1").fetchone()[
@@ -224,6 +238,7 @@ def validate(root: Path, expected: dict):
             ("unknown", 0, "EUR")
         ]
         assert conn.execute("SELECT COUNT(*) FROM transactions WHERE type='DR_POST_SNAPSHOT'").fetchone()[0] == 0
+        assert conn.execute("SELECT status FROM reminder_attempts").fetchall() == [("UNKNOWN",)]
         assert (
             conn.execute(
                 "SELECT status FROM self_payment_sessions WHERE client_payment_id='dr-uncertain-id'"

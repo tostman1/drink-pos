@@ -565,6 +565,13 @@ Planned, not implemented (RL-15). Reminders cover ordinary member debt only; the
 are online-only, sent by authorized administrators, and change nothing about the
 ordinary member booking offline rule.
 
+Bounded implementation increment: durable manual no-link previews and synthetic
+attempt history may proceed without SMTP or automatic sending. Persist exact debt
+claims and contact fingerprints, not contact copies or message bodies; material
+contact/debt drift requires a new preview. Explicit bulk confirmation and isolated
+recipient outcomes remain mandatory. Synthetic results are not delivered email,
+consent evidence, operational cooldown approval or PO-V19 acceptance.
+
 **Manual reminders (available even while automatic scheduling is disabled).**
 Single-recipient and bulk sending from the member detail and debt views, German
 wording with EUR decimal-comma amounts. Before sending, each recipient shows a
