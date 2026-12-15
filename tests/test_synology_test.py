@@ -113,7 +113,7 @@ class SynologyTestTests(unittest.TestCase):
             env["DRINK_POS_ALLOW_FRESH"] = "0"
             inspected = self.command(env, "inspect")
             self.assertEqual(inspected.returncode, 0, inspected.stderr)
-            self.assertEqual(json.loads(inspected.stdout)["migration"]["version"], 14)
+            self.assertEqual(json.loads(inspected.stdout)["migration"]["version"], 15)
             self.assertEqual(before, {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()})
 
     def test_initialization_blocks_weak_pin_credentials_adoption_and_nonempty_state(self):

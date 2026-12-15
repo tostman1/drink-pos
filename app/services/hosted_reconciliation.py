@@ -1,7 +1,7 @@
-"""Durable SYNTHETIC-ONLY lookup evidence against frozen local debt requests.
+"""Durable SYNTHETIC-ONLY reconciliation for frozen debt or CREDIT_TOPUP targets.
 
 No runtime callers, credentials, links, issuance or provider creation. Explicit
-test-only source allocation is not authentic live-payment proof.
+test-only source allocation/topup funding is not authentic live-payment proof.
 Each explicit pass makes at most two injected lookups, outside SQLite transactions;
 expired epochs cannot commit. UNKNOWN never releases the original local claim.
 """
@@ -22,6 +22,31 @@ from app.services.sumup import verify_hosted_receipt
 from app.services import corrections
 from app.services.payment_request_store import _json, _price
 from app.services.statistics import log_transaction, log_transaction_item
+from app.services import credit_ledger
+from app.db.hosted_topup_schema import NAMES
+
+
+class _PurposeConnection:
+    """Route the existing fenced reconciliation SQL to additive purpose companions."""
+
+    def __init__(self, raw, topup):
+        self.raw, self.topup = raw, topup
+
+    def execute(self, sql, parameters=()):
+        if self.topup:
+            for old, new in NAMES.items():
+                sql = sql.replace(old, new)
+        return self.raw.execute(sql, parameters)
+
+    def __enter__(self):
+        self.raw.__enter__()
+        return self
+
+    def __exit__(self, *args):
+        return self.raw.__exit__(*args)
+
+    def __getattr__(self, name):
+        return getattr(self.raw, name)
 
 
 class SyntheticHostedLookup:
@@ -59,11 +84,16 @@ class SQLiteHostedReconciliationStore:
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.fault = fault or (lambda point, conn: None)
 
-    def _connect(self):
+    def _connect(self, intent_id=None):
         conn = sqlite3.connect(self.database.as_uri() + "?mode=rw", uri=True, timeout=5, isolation_level=None)
         conn.execute("PRAGMA foreign_keys=ON")
         conn.row_factory = sqlite3.Row
-        return conn
+        topup = bool(
+            intent_id
+            and conn.execute("SELECT 1 FROM sqlite_master WHERE name='hosted_topup_intents'").fetchone()
+            and conn.execute("SELECT 1 FROM hosted_topup_intents WHERE intent_id=?", (intent_id,)).fetchone()
+        )
+        return _PurposeConnection(conn, topup)
 
     def _now(self):
         try:
@@ -80,6 +110,181 @@ class SQLiteHostedReconciliationStore:
             "INSERT INTO hosted_reconciliation_events VALUES(?,?,?,?,?)",
             (intent_id, sequence, epoch, state, now.isoformat()),
         )
+
+    def bind_synthetic_topup(
+        self,
+        *,
+        intent_id,
+        operation_id,
+        member_id,
+        provider,
+        config_revision,
+        merchant_code,
+        checkout_id,
+        checkout_reference,
+        amount_cents,
+        currency,
+    ):
+        """Explicit trusted synthetic CREDIT_TOPUP target; no local debt request."""
+        for value in (intent_id, operation_id, config_revision, merchant_code, checkout_id):
+            _identity(value)
+        _identity(checkout_reference, 64)
+        _integer(member_id, 1, MAX_CENTS)
+        _integer(amount_cents, 1, MAX_CENTS)
+        if provider != "sumup" or currency != "EUR":
+            raise ValueError("Synthetic SumUp EUR topup required")
+        now = self._now()
+        values = (
+            intent_id,
+            operation_id,
+            "CREDIT_TOPUP",
+            member_id,
+            "SYNTHETIC_ONLY",
+            provider,
+            config_revision,
+            merchant_code,
+            checkout_id,
+            checkout_reference,
+            amount_cents,
+            currency,
+        )
+        with closing(self._connect()) as conn, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            previous = conn.execute("SELECT * FROM hosted_topup_intents WHERE intent_id=?", (intent_id,)).fetchone()
+            conn.topup = True
+            if previous:
+                if tuple(previous)[:-1] != values:
+                    raise ValueError("Immutable synthetic topup conflict")
+                return self._read(conn, intent_id, now)
+            credit_ledger.member(conn, member_id)
+            self._guard_topup(conn, member_id, intent_id)
+            self._guard_operation(conn, operation_id)
+            conn.execute(
+                "INSERT INTO hosted_topup_intents VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", (*values, now.isoformat())
+            )
+            conn.execute(
+                "INSERT INTO hosted_reconciliation_leases VALUES(?,?,?,?,?,?)",
+                (intent_id, 0, "", now.isoformat(), now.isoformat(), 0),
+            )
+            self._event(conn, intent_id, 0, "BOUND", now)
+            self.fault("before-bind-commit", conn)
+            return self._read(conn, intent_id, now)
+
+    @staticmethod
+    def _guard_operation(conn, operation_id):
+        if conn.execute(
+            "SELECT 1 FROM credit_entries WHERE operation_id=? UNION ALL SELECT 1 FROM operation_receipts WHERE operation_id=? UNION ALL SELECT 1 FROM local_payment_operations WHERE operation_id=?",
+            (operation_id, operation_id, operation_id),
+        ).fetchone():
+            raise ValueError("Operation identity already used")
+
+    @staticmethod
+    def _guard_topup(conn, member_id, intent_id):
+        credit_ledger.member(conn, member_id)
+        corrections.guard_uncertain_payment(conn, member_id)
+        # Raw SQL deliberately checks BOTH purposes, not the purpose routing seam.
+        if conn.raw.execute(
+            "SELECT 1 FROM hosted_provider_intents i JOIN local_payment_requests p ON p.request_id=i.request_id WHERE p.member_id=? AND NOT EXISTS(SELECT 1 FROM hosted_allocations a WHERE a.intent_id=i.intent_id)",
+            (member_id,),
+        ).fetchone():
+            raise ValueError("Unresolved hosted debt provider claim requires intervention")
+        if conn.raw.execute(
+            "SELECT 1 FROM hosted_topup_intents i WHERE member_id=? AND intent_id<>? AND NOT EXISTS(SELECT 1 FROM hosted_topup_fundings f WHERE f.intent_id=i.intent_id)",
+            (member_id, intent_id),
+        ).fetchone():
+            raise ValueError("Other unresolved hosted topup requires intervention")
+        if conn.execute(
+            "SELECT 1 FROM change_requests WHERE person_id=? AND status='PENDING' UNION ALL SELECT 1 FROM round_requests WHERE person_id=? AND status='PENDING'",
+            (member_id, member_id),
+        ).fetchone():
+            raise ValueError("Pending correction/round requires intervention")
+
+    def fund_synthetic_topup(self, intent_id, *, operation_id, member_id, amount_cents, provider_transaction_id):
+        """One atomic existing fund_card append from original verified-held evidence.
+
+        provider_verified stays False: synthetic proof is NOT live settlement. Replay
+        is returned before current balance/member/financial-hold checks.
+        """
+        for value in (intent_id, operation_id, provider_transaction_id):
+            _identity(value)
+        _integer(member_id, 1, MAX_CENTS)
+        _integer(amount_cents, 1, MAX_CENTS)
+        payload = dict(
+            intent_id=intent_id,
+            operation_id=operation_id,
+            member_id=member_id,
+            amount_cents=amount_cents,
+            provider_transaction_id=provider_transaction_id,
+            capability="SYNTHETIC_ONLY",
+            purpose="CREDIT_TOPUP",
+        )
+        with closing(self._connect(intent_id)) as conn, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if not conn.topup:
+                raise ValueError("Exact synthetic topup required")
+            previous = conn.execute("SELECT * FROM operation_receipts WHERE operation_id=?", (operation_id,)).fetchone()
+            if previous:
+                if previous["endpoint"] != "hosted-synthetic-topup" or previous[
+                    "payload_json"
+                ] != corrections.canonical(payload):
+                    raise ValueError("Immutable topup operation conflict")
+                marker = conn.execute(
+                    "SELECT f.*,e.transaction_id FROM hosted_topup_fundings f JOIN credit_entries e ON e.id=f.credit_entry_id WHERE f.intent_id=? AND f.operation_id=?",
+                    (intent_id, operation_id),
+                ).fetchone()
+                if not marker or marker["transaction_id"] != previous["transaction_id"]:
+                    raise ValueError("Unsealed synthetic topup operation")
+                return json.loads(previous["result_json"])
+            now = self._now()
+            view = self._read(conn, intent_id, now)
+            intent, receipt = view["intent"], view["receipt"]
+            if (intent["operation_id"], intent["member_id"], intent["amount_cents"]) != (
+                operation_id,
+                member_id,
+                amount_cents,
+            ):
+                raise ValueError("Exact immutable topup target required")
+            if (
+                view["funded"]
+                or view["state"] != "VERIFIED_HELD"
+                or not receipt
+                or receipt["transaction_id"] != provider_transaction_id
+                or receipt["hold_reason"] != "NO_ALLOCATION"
+            ):
+                raise ValueError("Exact verified held synthetic receipt required")
+            self._guard_topup(conn, member_id, intent_id)
+            self._guard_operation(conn, operation_id)
+            result = credit_ledger.append_in_transaction(
+                conn,
+                dict(
+                    person_id=member_id,
+                    amount_cents=amount_cents,
+                    action="fund_card",
+                    confirmed=True,
+                    reason="SYNTHETISCHER verifizierter Testeingang; keine echte Zahlungsbestätigung",
+                    operation_id=operation_id,
+                ),
+            )
+            entry = conn.execute(
+                "SELECT transaction_id FROM credit_entries WHERE id=?", (result["entry_id"],)
+            ).fetchone()
+            result.update(
+                synthetic_only=True,
+                intent_id=intent_id,
+                purpose="CREDIT_TOPUP",
+                transaction_id=entry[0],
+                amount_cents=amount_cents,
+                provider_transaction_id=provider_transaction_id,
+            )
+            self.fault("after-topup-financial", conn)
+            conn.execute(
+                "INSERT INTO hosted_topup_fundings VALUES(?,?,?,?,?)",
+                (intent_id, operation_id, result["entry_id"], "SYNTHETIC_ONLY", now.isoformat()),
+            )
+            self.fault("after-topup-marker", conn)
+            corrections.receipt(conn, operation_id, "hosted-synthetic-topup", payload, result, entry[0])
+            self.fault("after-topup-evidence", conn)
+            return result
 
     def bind_synthetic_intent(
         self,
@@ -151,14 +356,32 @@ class SQLiteHostedReconciliationStore:
             return self._read(conn, intent_id, now)
 
     def _read(self, conn, intent_id, now):
-        requests = SQLitePaymentRequestStore._validated(conn)
+        requests = SQLitePaymentRequestStore._validated(conn) if not conn.topup else None
         row = conn.execute("SELECT * FROM hosted_provider_intents WHERE intent_id=?", (intent_id,)).fetchone()
         if row is None:
             raise ValueError("Unknown hosted synthetic intent")
         intent = dict(row)
-        for field in ("intent_id", "request_id", "config_revision", "merchant_code", "checkout_id"):
+        for field in ("intent_id", "config_revision", "merchant_code", "checkout_id"):
             _identity(intent[field])
         _identity(intent["checkout_reference"], 64)
+        if conn.topup:
+            _identity(intent["operation_id"])
+            _integer(intent["member_id"], 1, MAX_CENTS)
+            _integer(intent["amount_cents"], 1, MAX_CENTS)
+            if (intent["purpose"], intent["capability"], intent["provider"], intent["currency"]) != (
+                "CREDIT_TOPUP",
+                "SYNTHETIC_ONLY",
+                "sumup",
+                "EUR",
+            ):
+                raise ValueError("Invalid immutable synthetic topup")
+        else:
+            self._validate_debt_intent(conn, intent, requests)
+        return self._read_evidence(conn, intent, now)
+
+    @staticmethod
+    def _validate_debt_intent(conn, intent, requests):
+        _identity(intent["request_id"])
         request = requests[intent["request_id"]]
         payload = conn.execute(
             "SELECT payload FROM local_payment_requests WHERE request_id=?", (intent["request_id"],)
@@ -181,6 +404,9 @@ class SQLiteHostedReconciliationStore:
             _digest(payload),
         ):
             raise ValueError("Hosted/local immutable identity mismatch")
+
+    def _read_evidence(self, conn, intent, now):
+        intent_id = intent["intent_id"]
         lease_row = conn.execute(
             "SELECT * FROM hosted_reconciliation_leases WHERE intent_id=?", (intent_id,)
         ).fetchone()
@@ -266,6 +492,10 @@ class SQLiteHostedReconciliationStore:
             state=state,
             paid=False,
             allocated=allocation is not None,
+            funded=bool(
+                conn.topup
+                and conn.execute("SELECT 1 FROM hosted_topup_fundings WHERE intent_id=?", (intent_id,)).fetchone()
+            ),
             payable=False,
             reconciliation_retained=True,
         )
@@ -286,9 +516,11 @@ class SQLiteHostedReconciliationStore:
             provider_transaction_id=provider_transaction_id,
             capability="SYNTHETIC_ONLY",
         )
-        with closing(self._connect()) as conn, conn:
+        with closing(self._connect(intent_id)) as conn, conn:
             conn.execute("BEGIN IMMEDIATE")
             view = self._read(conn, intent_id, now)
+            if conn.topup:
+                raise ValueError("Topup is not debt allocation")
             intent, receipt = view["intent"], view["receipt"]
             if (
                 intent["request_id"] != request_id
@@ -322,6 +554,14 @@ class SQLiteHostedReconciliationStore:
                 raise ValueError("Receipt/source held; allocation prohibited")
             member = request["inputs"]["member_id"]
             corrections.guard_uncertain_payment(conn, member)
+            if (
+                conn.raw.execute("SELECT 1 FROM sqlite_master WHERE name='hosted_topup_intents'").fetchone()
+                and conn.raw.execute(
+                    "SELECT 1 FROM hosted_topup_intents i WHERE member_id=? AND NOT EXISTS(SELECT 1 FROM hosted_topup_fundings f WHERE f.intent_id=i.intent_id)",
+                    (member,),
+                ).fetchone()
+            ):
+                raise ValueError("Unresolved hosted topup requires intervention")
             if conn.execute(
                 "SELECT 1 FROM hosted_provider_intents i JOIN local_payment_requests p ON p.request_id=i.request_id WHERE p.member_id=? AND i.intent_id<>? AND NOT EXISTS(SELECT 1 FROM hosted_allocations a WHERE a.intent_id=i.intent_id)",
                 (member, intent_id),
@@ -485,7 +725,7 @@ class SQLiteHostedReconciliationStore:
 
     def read(self, intent_id):
         _identity(intent_id)
-        with closing(self._connect()) as conn:
+        with closing(self._connect(intent_id)) as conn:
             conn.execute("BEGIN")
             return self._read(conn, intent_id, self._now())
 
@@ -498,7 +738,7 @@ class SQLiteHostedReconciliationStore:
             expires = now + timedelta(seconds=lease_seconds)
         except OverflowError as exc:
             raise ValueError("Unsupported lease clock range") from exc
-        with closing(self._connect()) as conn, conn:
+        with closing(self._connect(intent_id)) as conn, conn:
             conn.execute("BEGIN IMMEDIATE")
             view = self._read(conn, intent_id, now)
             if (
@@ -535,7 +775,7 @@ class SQLiteHostedReconciliationStore:
             receipt = None
         self.fault("after-lookup", None)
         now = self._now()
-        with closing(self._connect()) as conn, conn:
+        with closing(self._connect(intent_id)) as conn, conn:
             conn.execute("BEGIN IMMEDIATE")
             current = self._read(conn, intent_id, now)
             lease = current["lease"]
@@ -554,18 +794,31 @@ class SQLiteHostedReconciliationStore:
                     "SELECT intent_id FROM hosted_verified_receipts WHERE merchant_code=? AND transaction_id=?",
                     (receipt.merchant_code, receipt.transaction_id),
                 ).fetchone()
+                other = "hosted_verified_receipts" if conn.topup else "hosted_topup_receipts"
+                if conn.raw.execute("SELECT 1 FROM sqlite_master WHERE name=?", (other,)).fetchone():
+                    collision = (
+                        collision
+                        or conn.raw.execute(
+                            f"SELECT intent_id FROM {other} WHERE merchant_code=? AND transaction_id=?",
+                            (receipt.merchant_code, receipt.transaction_id),
+                        ).fetchone()
+                    )
                 if collision:
                     state = "INTERVENTION"
                 else:
-                    request = SQLitePaymentRequestStore._validated(conn)[intent["request_id"]]
-                    source = SQLitePaymentRequestStore._view(conn, request, now)
-                    partial = any(
-                        conn.execute(
-                            "SELECT 1 FROM credit_allocations WHERE original_order_line_id=?", (c["id"],)
-                        ).fetchone()
-                        for c in request["claims"]
-                    )
-                    drift = source["claim_drift"] or source["expired"] or source["local_state"] != "ACTIVE" or partial
+                    drift = False
+                    if not conn.topup:
+                        request = SQLitePaymentRequestStore._validated(conn)[intent["request_id"]]
+                        source = SQLitePaymentRequestStore._view(conn, request, now)
+                        partial = any(
+                            conn.execute(
+                                "SELECT 1 FROM credit_allocations WHERE original_order_line_id=?", (c["id"],)
+                            ).fetchone()
+                            for c in request["claims"]
+                        )
+                        drift = (
+                            source["claim_drift"] or source["expired"] or source["local_state"] != "ACTIVE" or partial
+                        )
                     conn.execute(
                         "INSERT INTO hosted_verified_receipts VALUES(?,?,?,?,?,?,?,?,?,?)",
                         (

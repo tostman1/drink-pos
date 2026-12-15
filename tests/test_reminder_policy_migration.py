@@ -168,9 +168,9 @@ class ReminderPolicyMigrationTests(unittest.TestCase):
             (target, identity, source, checksum, source_hash, target_hash, kind),
             (
                 m.VERSION,
-                m.HOSTED_ALLOCATION_ID,
+                m.HOSTED_TOPUP_ID,
                 0,
-                m.HOSTED_ALLOCATION_CHECKSUM,
+                m.HOSTED_TOPUP_CHECKSUM,
                 "",
                 m.CURRENT_SCHEMA,
                 "initialize",

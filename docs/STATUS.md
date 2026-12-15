@@ -4,7 +4,26 @@ Read root `AGENTS.md` first; then this checkpoint and the relevant ROADMAP,
 requirements/catalog, DECISIONS and technical contracts. This is not standing
 authorization or a delivery history. Refresh Git/GitHub state at session start.
 
-## Current local allocation checkpoint
+## Current local top-up integration checkpoint
+
+- Sol returned the bounded v15 synthetic CREDIT_TOPUP implementation: immutable
+  member/provider targets, the shared central leased reconciliation algorithm, and
+  atomic existing credit funding with durable marker/audit/replay. It creates no
+  debt request, beverage revenue or live-provider effect; `provider_verified=False`.
+- Coordinator repaired current-version regressions while preserving frozen v14
+  identity and seeded all five top-up companions through public synthetic APIs in
+  isolated all-table recovery fixtures. Recovery: 4 tests passed. Migration discovery:
+  59 run, 58 passed, one platform skip. Sol reports 13 top-up and 3 migration tests
+  passed; independent Qwen review is in progress.
+- New full unprofiled Standard Checks passed: **873 run / 867 passed / 0 failed /
+  6 platform skips**, 628.326 seconds. Strict dependency audit found no known
+  vulnerabilities; served Chromium regressions and smoke passed without page errors.
+  Migration/recovery checks passed. This covers the v15 application/test delta,
+  not yet an exact committed remote-delivery candidate; independent review remains
+  pending. No top-up push, PR or remote CI has occurred. PRs #38/#39 and their
+  reviewed candidates remain unchanged.
+
+## Reviewed local allocation checkpoint
 
 - Branch `feature/rl14-synthetic-reconciliation`; v14 exact synthetic debt allocation
   is locally implemented, runtime-unwired and independently reviewed by Qwen.

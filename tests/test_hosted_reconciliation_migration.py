@@ -61,7 +61,7 @@ class HostedReconciliationMigrationTests(unittest.TestCase):
             }
 
     def test_fresh_v13_exact_schema_and_frozen_v12_contract(self):
-        self.assertEqual(m.VERSION, 14)
+        self.assertEqual(m.VERSION, 15)
         self.assertEqual(m.V12_SCHEMA, "fe0915e088568c0d13d025543908939df1e8aa001e19f1a4e5691e44d75ea045")
         self.assertEqual(m.REMINDER_POLICY_CHECKSUM, "4462132e51bab34b8556af63ce0f5339903406c0e55b54107b56d38e84b1c184")
         self.assertEqual(m.contracts()[12][2], m.V12_SCHEMA)

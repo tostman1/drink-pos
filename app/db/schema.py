@@ -223,6 +223,11 @@ def initialize_current(conn):
     except ImportError:
         from db.hosted_allocation_schema import initialize as initialize_hosted_allocation
     initialize_hosted_allocation(conn)
+    try:
+        from app.db.hosted_topup_schema import initialize as initialize_hosted_topup
+    except ImportError:
+        from db.hosted_topup_schema import initialize as initialize_hosted_topup
+    initialize_hosted_topup(conn)
 
 
 def _init_legacy(*, connection=None):
@@ -620,6 +625,11 @@ def _init_legacy(*, connection=None):
             except ImportError:
                 from db.hosted_allocation_schema import initialize as initialize_hosted_allocation
             initialize_hosted_allocation(conn)
+            try:
+                from app.db.hosted_topup_schema import initialize as initialize_hosted_topup
+            except ImportError:
+                from db.hosted_topup_schema import initialize as initialize_hosted_topup
+            initialize_hosted_topup(conn)
             conn.commit()
 
 

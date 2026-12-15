@@ -314,6 +314,47 @@ class DatabaseRecoveryTests(unittest.TestCase):
             provider_transaction_id="allocation-provider-tx",
         )
         self.assertEqual(allocated["amount_cents"], allocated_amount)
+
+        class TopupLookup(SyntheticHostedLookup):
+            def lookup_checkout(self, identifier):
+                return dict(
+                    id=identifier,
+                    checkout_reference="recovery-topup",
+                    merchant_code="topup-merchant",
+                    amount=1.23,
+                    currency="EUR",
+                    status="PAID",
+                    transaction_id="topup-provider-tx",
+                )
+
+            def lookup_transaction(self, identifier):
+                return dict(
+                    id=identifier, merchant_code="topup-merchant", amount=1.23, currency="EUR", status="SUCCESSFUL"
+                )
+
+        topup_store = SQLiteHostedReconciliationStore(database, lookup=TopupLookup())
+        topup_store.bind_synthetic_topup(
+            intent_id="recovery-topup",
+            operation_id="recovery-topup-fund",
+            member_id=allocated_person,
+            provider="sumup",
+            config_revision="topup-revision",
+            merchant_code="topup-merchant",
+            checkout_id="topup-checkout",
+            checkout_reference="recovery-topup",
+            amount_cents=123,
+            currency="EUR",
+        )
+        topup_store.reconcile("recovery-topup", owner="topup-worker")
+        funded = topup_store.fund_synthetic_topup(
+            "recovery-topup",
+            operation_id="recovery-topup-fund",
+            member_id=allocated_person,
+            amount_cents=123,
+            provider_transaction_id="topup-provider-tx",
+        )
+        self.assertEqual(funded["balance_cents"], 123)
+        self.assertFalse(funded["provider_verified"])
         person = main.admin_create_person(
             main.AdminPersonCreate(pin="1234", first_name="Recovery", last_name="Integrity")
         )["id"]
@@ -660,7 +701,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 55)  # Includes hosted allocation companions.
+            self.assertEqual(len(tables), 60)  # Includes hosted top-up companions.
             self.assertEqual(recovered.execute("SELECT count(*) FROM event_end_receipts").fetchone()[0], 1)
             for table in tables:
                 with self.subTest(table=table):

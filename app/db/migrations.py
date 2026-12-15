@@ -17,7 +17,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = 14
+VERSION = 15
 APPLICATION_ID = 0x44504F53
 # Exact sqlite_master fingerprint of synthetic current baseline at 65d7a869.
 # No custom triggers/indexes/prototype tables, no historical-release claim.
@@ -46,7 +46,8 @@ V10_SCHEMA = "651414f35080ee9e26af2e3adff4cac5da334cc9ddd2aa3c1e9d86e05645cddd"
 V11_SCHEMA = "33cffad7930f3d8d553425f0073f8a5a7c471ca6941d27c32a8c7763471bc721"
 V12_SCHEMA = "fe0915e088568c0d13d025543908939df1e8aa001e19f1a4e5691e44d75ea045"
 V13_SCHEMA = "31303328d0d5e19e1a73b39f53c51523cd485f902662311cbe787c7e1c16052d"
-CURRENT_SCHEMA = "21a121adb4278b60960819540ee4550b17d6bf9e2729ec4fba20c575f0171cf5"
+V14_SCHEMA = "21a121adb4278b60960819540ee4550b17d6bf9e2729ec4fba20c575f0171cf5"
+CURRENT_SCHEMA = "e8a23236022e8c5240fbe737dc1c457f5a23453e439a907f89dfd99ea0f2f303"
 TRANSITION_ID = "0002-transaction-integrity"
 try:
     from app.db.transaction_schema import SQL as TRANSACTION_SQL, initialize as initialize_transaction_schema
@@ -170,9 +171,16 @@ except ImportError:
         initialize as initialize_hosted_allocation_schema,
     )
 HOSTED_ALLOCATION_CHECKSUM = hashlib.sha256(
-    (
-        HOSTED_ALLOCATION_ID + "\n" + V13_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + "\n".join(HOSTED_ALLOCATION_SQL)
-    ).encode()
+    (HOSTED_ALLOCATION_ID + "\n" + V13_SCHEMA + "\n" + V14_SCHEMA + "\n" + "\n".join(HOSTED_ALLOCATION_SQL)).encode()
+).hexdigest()
+
+HOSTED_TOPUP_ID = "0015-synthetic-hosted-topup"
+try:
+    from app.db.hosted_topup_schema import SQL as HOSTED_TOPUP_SQL, initialize as initialize_hosted_topup_schema
+except ImportError:
+    from db.hosted_topup_schema import SQL as HOSTED_TOPUP_SQL, initialize as initialize_hosted_topup_schema
+HOSTED_TOPUP_CHECKSUM = hashlib.sha256(
+    (HOSTED_TOPUP_ID + "\n" + V14_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + "\n".join(HOSTED_TOPUP_SQL)).encode()
 ).hexdigest()
 
 
@@ -191,7 +199,8 @@ def contracts():
         11: (SETTLEMENT_ID, SETTLEMENT_CHECKSUM, V11_SCHEMA),
         12: (REMINDER_POLICY_ID, REMINDER_POLICY_CHECKSUM, V12_SCHEMA),
         13: (HOSTED_RECONCILIATION_ID, HOSTED_RECONCILIATION_CHECKSUM, V13_SCHEMA),
-        14: (HOSTED_ALLOCATION_ID, HOSTED_ALLOCATION_CHECKSUM, CURRENT_SCHEMA),
+        14: (HOSTED_ALLOCATION_ID, HOSTED_ALLOCATION_CHECKSUM, V14_SCHEMA),
+        15: (HOSTED_TOPUP_ID, HOSTED_TOPUP_CHECKSUM, CURRENT_SCHEMA),
     }
 
 
@@ -266,6 +275,7 @@ def inspect_connection(conn: sqlite3.Connection) -> dict:
         V11_SCHEMA,
         V12_SCHEMA,
         V13_SCHEMA,
+        V14_SCHEMA,
         CURRENT_SCHEMA,
     }:
         return result
@@ -465,6 +475,7 @@ def migrate(
                     12: (initialize_reminder_policy_schema, "after-reminder-policy-schema"),
                     13: (initialize_hosted_reconciliation_schema, "after-hosted-reconciliation-schema"),
                     14: (initialize_hosted_allocation_schema, "after-hosted-allocation-schema"),
+                    15: (initialize_hosted_topup_schema, "after-hosted-topup-schema"),
                 }
                 for target in range(source_version + 1, VERSION + 1):
                     extension, stage = extensions[target]

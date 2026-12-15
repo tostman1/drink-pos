@@ -1,8 +1,37 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
-## DP-045 additive v14 exact synthetic allocation (local candidate)
+## DP-045 additive v15 synthetic credit top-up (local candidate)
 
-Current local schema v14 is `0014-synthetic-hosted-allocation`, fingerprint
+Current local schema v15 is `0015-synthetic-hosted-topup`, fingerprint
+`e8a23236022e8c5240fbe737dc1c457f5a23453e439a907f89dfd99ea0f2f303`.
+Frozen v1–14 contracts remain unchanged. Five strictly additive companions retain
+top-up intents, leases, events, receipts and funding markers. Release identity
+includes `db/hosted_topup_schema.py`; no historical debt request or permission is
+fabricated for a credit top-up.
+
+`bind_synthetic_topup` fixes the member, positive EUR cents, provider/configuration,
+checkout/reference and funding operation identity. The existing central reconcile
+algorithm routes by purpose, commits a durable fenced lease before bounded injected
+lookups outside SQLite transactions, and retains uncertain evidence without funding.
+Cross-purpose identity and merchant/transaction collision guards prevent a debt
+receipt or another member's receipt from becoming top-up credit.
+
+`fund_synthetic_topup` atomically posts through the existing fund_card ledger writer,
+funding marker, audit and operation receipt under BEGIN IMMEDIATE. Exact replay
+returns the original result before later balance or hold changes. UNKNOWN, mismatched
+evidence and unresolved financial holds cannot authorize funding. The result keeps
+`synthetic_only=True` and `provider_verified=False`; no beverage revenue, consumption,
+named-event or live-provider effect is created. Runtime wiring remains absent.
+
+The top-up and migration tests cover exact funding, immutable targets, collisions,
+lease fencing, restart, concurrent funding and financial/evidence rollback. All-table
+EF-08 fixtures contain synthetic funded top-up evidence through these public APIs.
+Independent review and final current-candidate verification remain required; this
+does not establish authentic live-payment proof or operational acceptance.
+
+## DP-045 additive v14 exact synthetic allocation (frozen candidate contract)
+
+The frozen allocation schema v14 is `0014-synthetic-hosted-allocation`, fingerprint
 `21a121adb4278b60960819540ee4550b17d6bf9e2729ec4fba20c575f0171cf5`.
 Frozen v1–13 contracts remain unchanged. Two strictly additive companions,
 `hosted_allocations` and `hosted_allocation_sources`, bind original booking sources,

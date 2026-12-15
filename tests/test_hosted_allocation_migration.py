@@ -72,7 +72,7 @@ class HostedAllocationMigrationTests(unittest.TestCase):
         return path
 
     def test_fresh_exact_v14_and_frozen_v13_checksum(self):
-        self.assertEqual(m.VERSION, 14)
+        self.assertEqual(m.V14_SCHEMA, "21a121adb4278b60960819540ee4550b17d6bf9e2729ec4fba20c575f0171cf5")
         self.assertEqual(m.V13_SCHEMA, "31303328d0d5e19e1a73b39f53c51523cd485f902662311cbe787c7e1c16052d")
         self.assertEqual(m.contracts()[13][2], m.V13_SCHEMA)
         self.assertEqual(
@@ -81,7 +81,7 @@ class HostedAllocationMigrationTests(unittest.TestCase):
         self.assertIn("db/hosted_allocation_schema.py", MIGRATION_INPUTS)
         path = self.fixture.root / "fresh-v14.db"
         result = m.migrate(path, allow_fresh=True, initialize=schema.initialize_current)
-        self.assertEqual((result["state"], result["version"]), ("versioned-current", 14))
+        self.assertEqual((result["state"], result["version"]), ("versioned-current", m.VERSION))
         before = path.read_bytes()
         self.assertEqual(m.migrate(path), result)
         self.assertEqual(path.read_bytes(), before)
@@ -100,7 +100,7 @@ class HostedAllocationMigrationTests(unittest.TestCase):
                 m.migrate(path, fault=fault)
             self.assertEqual(path.read_bytes(), raw)
             self.assertEqual(self.fixture.contents(path), before)
-        self.assertEqual(m.migrate(path)["version"], 14)
+        self.assertEqual(m.migrate(path)["version"], m.VERSION)
         after = self.fixture.contents(path)
         for table, rows in before.items():
             self.assertEqual(after[table][: len(rows)] if table == "schema_migrations" else after[table], rows)
