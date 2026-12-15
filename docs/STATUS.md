@@ -14,13 +14,18 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
   identity and seeded all five top-up companions through public synthetic APIs in
   isolated all-table recovery fixtures. Recovery: 4 tests passed. Migration discovery:
   59 run, 58 passed, one platform skip. Sol reports 13 top-up and 3 migration tests
-  passed; independent Qwen review is in progress.
+  passed. Independent Qwen review at `b19a722` passed without blockers, including
+  atomic funding, cross-purpose collisions, fenced UNKNOWN handling, immutable
+  replay and frozen v1–14 identities. Existing debt allocation/reconciliation,
+  credit ledger, and coordinator recovery/financial suites passed independently.
+  Future robustness notes: purpose routing uses literal frozen SQL substitution;
+  pre-v15 API misuse rejects with a missing-table error. Neither enables funding.
 - New full unprofiled Standard Checks passed: **873 run / 867 passed / 0 failed /
   6 platform skips**, 628.326 seconds. Strict dependency audit found no known
   vulnerabilities; served Chromium regressions and smoke passed without page errors.
   Migration/recovery checks passed. This covers the v15 application/test delta,
-  not yet an exact committed remote-delivery candidate; independent review remains
-  pending. No top-up push, PR or remote CI has occurred. PRs #38/#39 and their
+  not yet an exact committed remote-delivery candidate. No top-up push, PR or remote
+  CI has occurred. PRs #38/#39 and their
   reviewed candidates remain unchanged.
 
 ## Reviewed local allocation checkpoint

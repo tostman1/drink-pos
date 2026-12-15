@@ -26,8 +26,10 @@ named-event or live-provider effect is created. Runtime wiring remains absent.
 The top-up and migration tests cover exact funding, immutable targets, collisions,
 lease fencing, restart, concurrent funding and financial/evidence rollback. All-table
 EF-08 fixtures contain synthetic funded top-up evidence through these public APIs.
-Independent review and final current-candidate verification remain required; this
-does not establish authentic live-payment proof or operational acceptance.
+Independent Qwen review at `b19a722` passed without blockers, including frozen
+contracts, cross-purpose collisions and atomic funding. Final exact-candidate
+verification remains required; this does not establish authentic live-payment
+proof or operational acceptance.
 
 ## DP-045 additive v14 exact synthetic allocation (frozen candidate contract)
 
