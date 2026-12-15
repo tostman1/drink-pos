@@ -78,6 +78,19 @@ late reconciliation after local invalidation or a cancellation attempt. Document
 does not establish rate limits, guaranteed URL lifetime or atomic cancellation, and
 does not authorize a live call or implement RL-14.
 
+The local synthetic creation/deactivation interface now uses an explicit trusted
+in-process capability, never a default live transport. Its exact EUR-cent request
+includes immutable reference, merchant and aware UTC expiry. One create/delete call
+only is permitted per invocation; UNKNOWN, timeout and 409 are never retried.
+Official top-level `hosted_checkout_url` is validated when present: HTTPS on exactly
+`checkout.sumup.com`, no credentials/explicit port/fragment/whitespace, bounded
+length, no configured-secret reflection. The 4096-character bound is local safety,
+not a provider limit. Creation and deletion acknowledgement are not payment,
+failure, expiry or claim-release proof. Raw responses remain server-only/unwired,
+not browser/log/receipt-safe. Durable pre-creation identity and issuance recovery
+are still required before the adapter can participate in a complete journey;
+this interface neither issues live links nor establishes live readiness.
+
 The local RL-14 read-only continuation adds checkout lookup by exact provider ID
 and [authoritative transaction lookup](https://developer.sumup.com/api/transactions/get/index.md)
 by transaction `id` using the existing bounded, redirect-free transport. Public

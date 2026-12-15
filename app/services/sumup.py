@@ -7,6 +7,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 _RESPONSE_LIMIT_BYTES = 1024 * 1024
@@ -308,6 +309,254 @@ def get_hosted_transaction(cfg: SumUpConfig, transaction_id: str) -> dict:
     merchant = urllib.parse.quote(_hosted_identity(cfg.merchant_code), safe="")
     path = f"/v2.1/merchants/{merchant}/transactions?{query}"
     return _request(cfg, "GET", path, timeout=min(15, max(5, cfg.timeout_seconds)))
+
+
+class SyntheticHostedCheckoutTransport:
+    """Explicit test-only capability boundary for outbound hosted-checkout calls.
+
+    This is NOT a live transport adapter. Trusted local test code must subclass
+    this boundary and implement the two outbound methods, each of which returns
+    one explicitly mocked provider result (a dict). Merely passing a provider
+    object, callable or boolean flag does not grant capability, and no function
+    in this module ever falls back to the live ``_request`` transport for these
+    mutations. The in-process seam is not a sandbox for hostile Python code.
+    """
+
+    def create_checkout(self, payload: dict):
+        """Return one mocked provider creation response. No network."""
+        raise NotImplementedError
+
+    def deactivate_checkout(self, escaped_checkout_id: str):
+        """Return one mocked provider deactivation acknowledgement. No network."""
+        raise NotImplementedError
+
+
+def _synthetic_transport(transport: object) -> SyntheticHostedCheckoutTransport:
+    if not isinstance(transport, SyntheticHostedCheckoutTransport):
+        raise SumUpError(
+            "api_error", "Expliziter synthetischer SumUp-Transport erforderlich; Live-Transport verweigert."
+        )
+    return transport
+
+
+def _hosted_cents(value: object) -> int:
+    if type(value) is not int or not 1 <= value <= 2147483647:
+        raise SumUpError("api_error", "Betrag muss positive ganze EUR-Cents (1..2147483647) sein.")
+    return value
+
+
+def _major_unit_value(cents: int) -> float:
+    # Exact two-decimal conversion: the nearest double of the exact Decimal
+    # value round-trips through json.dumps/loads unchanged in the supported
+    # range, so the wire number carries no silent rounding.
+    return float(Decimal(cents) / Decimal(100))
+
+
+def _major_unit_matches(value: object, cents: int) -> bool:
+    if type(value) not in (int, float):
+        return False
+    try:
+        major = Decimal(str(value)) * 100
+        return major.is_finite() and major == Decimal(cents)
+    except (InvalidOperation, ValueError, OverflowError):
+        return False
+
+
+def _hosted_valid_until(value: object) -> str:
+    if type(value) is not datetime or value.tzinfo is None or value.utcoffset() != timedelta(0):
+        raise SumUpError("api_error", "valid_until muss ein Zeitstempel mit UTC-Timezone sein.")
+    return value.isoformat()
+
+
+_HOSTED_CHECKOUT_URL_HOST = "checkout.sumup.com"
+_QUERY_CREDENTIAL_MARKERS = (
+    "key",
+    "token",
+    "secret",
+    "password",
+    "passwd",
+    "credential",
+    "authorization",
+    "auth",
+    "signature",
+)
+
+
+_HOSTED_CHECKOUT_URL_MAX_LENGTH = 4096
+
+
+def validate_hosted_checkout_url(value: object, *, secrets: tuple = ()) -> str:
+    """Validate a provider-returned hosted checkout URL against a narrow allowlist.
+
+    No network access is performed. Accepted only: at most 4096 characters,
+    HTTPS on exactly ``checkout.sumup.com`` (hostnames are case-insensitive), no
+    credentials, no percent-encoded host confusion, no explicit port, no
+    fragment, no backslash, whitespace or control characters, no
+    credential-looking query parameter and none of the given configured secrets
+    anywhere in the URL. Malformed parser forms are rejected with the same
+    fixed, echo-free error as everything else, so an unsafe URL can never be
+    used or followed.
+    """
+
+    def reject():
+        raise SumUpError("api_error", "Hosted-Checkout-URL ist nicht zulaessig.")
+
+    if type(value) is not str or len(value) > _HOSTED_CHECKOUT_URL_MAX_LENGTH:
+        reject()
+    if "\\" in value or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        reject()
+    try:
+        parts = urllib.parse.urlsplit(value)
+    except ValueError:
+        reject()
+    if parts.scheme != "https" or parts.username is not None or parts.password is not None:
+        reject()
+    if "%" in parts.netloc:
+        reject()
+    if parts.hostname is None or parts.hostname.casefold() != _HOSTED_CHECKOUT_URL_HOST:
+        reject()
+    try:
+        port = parts.port
+    except ValueError:
+        reject()
+    if port is not None or parts.fragment:
+        reject()
+    for key, _ in urllib.parse.parse_qsl(parts.query, keep_blank_values=True):
+        if any(marker in key.casefold() for marker in _QUERY_CREDENTIAL_MARKERS):
+            reject()
+    for secret in secrets:
+        if secret and secret in value:
+            reject()
+    return value
+
+
+@dataclass(frozen=True)
+class HostedCheckoutCreation:
+    """Acknowledged provider creation response only.
+
+    This is NOT payment, failure, expiry or retry proof: the checkout may still
+    be pending, duplicated or unreconciled, and no debt or credit may change
+    from it. Reconcile with exact provider evidence before any financial effect.
+    Server-only neutral record for the unwired synthetic interface:
+    ``provider_response`` is raw provider data and is NOT a safe browser, CSV,
+    receipt or log response by itself.
+    """
+
+    checkout_id: str
+    provider_response: dict
+
+
+def build_hosted_checkout_payload(
+    cfg: SumUpConfig, amount_cents: int, checkout_reference: str, valid_until: datetime
+) -> dict:
+    """Pure exact wire payload for POST /v0.1/checkouts. No network, no transport."""
+    cents = _hosted_cents(amount_cents)
+    reference = _hosted_identity(checkout_reference)
+    if len(reference) > 64:
+        raise SumUpError("api_error", "Ungueltige SumUp Referenz.")
+    merchant = _hosted_identity(cfg.merchant_code)
+    if cfg.currency != "EUR":
+        raise SumUpError("api_error", "Waehrung muss EUR sein.")
+    return {
+        "amount": _major_unit_value(cents),
+        "currency": cfg.currency,
+        "merchant_code": merchant,
+        "checkout_reference": reference,
+        "valid_until": _hosted_valid_until(valid_until),
+        "hosted_checkout": {"enabled": True},
+    }
+
+
+def _validate_hosted_checkout_response(
+    response: object, cfg: SumUpConfig, *, amount_cents: int, checkout_reference: str
+) -> HostedCheckoutCreation:
+    if type(response) is not dict:
+        raise SumUpError("unknown", "SumUp Antwort ist ungueltig.")
+
+    def mismatch():
+        raise SumUpError("api_error", "SumUp-Antwort weicht von der Anfrage ab.")
+
+    identity = response.get("id")
+    if identity is None:
+        raise SumUpError("unknown", "SumUp hat keine Checkout-ID geliefert.")
+    _hosted_identity(identity)
+    reference = response.get("checkout_reference")
+    if reference is not None and reference != checkout_reference:
+        mismatch()
+    merchant = response.get("merchant_code")
+    if merchant is not None and merchant != cfg.merchant_code:
+        mismatch()
+    currency = response.get("currency")
+    if currency is not None and currency != "EUR":
+        mismatch()
+    amount = response.get("amount")
+    if amount is not None and not _major_unit_matches(amount, amount_cents):
+        mismatch()
+    # Official create response contract: hosted_checkout_url is a TOP-LEVEL field.
+    url = response.get("hosted_checkout_url")
+    if url is not None:
+        validate_hosted_checkout_url(url, secrets=(cfg.api_key,))
+    # Backward-compatible nested echo; it may not replace the top-level field above.
+    hosted = response.get("hosted_checkout")
+    if hosted is not None:
+        if type(hosted) is not dict:
+            mismatch()
+        nested_url = hosted.get("url")
+        if nested_url is not None:
+            validate_hosted_checkout_url(nested_url, secrets=(cfg.api_key,))
+    return HostedCheckoutCreation(checkout_id=identity, provider_response=response)
+
+
+def create_hosted_checkout(
+    cfg: SumUpConfig, transport: object, amount_cents: int, checkout_reference: str, valid_until: datetime
+) -> HostedCheckoutCreation:
+    """Create exactly one hosted checkout over the explicit synthetic transport.
+
+    The live ``_request`` transport is never used or defaulted. Exactly one
+    outbound request is made; a conflict (409), timeout or any uncertain result
+    propagates unchanged and is never retried or treated as failure. When the
+    official top-level ``hosted_checkout_url`` is present it must pass the
+    narrow allowlist (a legacy nested echo is additionally checked, never as a
+    replacement). The returned creation is not payment or failure proof.
+    """
+    capability = _synthetic_transport(transport)
+    payload = build_hosted_checkout_payload(cfg, amount_cents, checkout_reference, valid_until)
+    response = capability.create_checkout(payload)
+    return _validate_hosted_checkout_response(
+        response, cfg, amount_cents=amount_cents, checkout_reference=checkout_reference
+    )
+
+
+@dataclass(frozen=True)
+class HostedCheckoutDeactivation:
+    """Acknowledgement of one deactivation request only.
+
+    This is NOT deactivation proof: an already processed checkout cannot be
+    deactivated, and late activity after local invalidation or a cancellation
+    attempt must be reconciled. It releases no claim and changes no debt or
+    credit.
+    """
+
+    checkout_id: str
+    provider_response: dict
+
+
+def deactivate_hosted_checkout(cfg: SumUpConfig, transport: object, checkout_id: str) -> HostedCheckoutDeactivation:
+    """Request deactivation of exactly one hosted checkout, synthetic transport only.
+
+    The live ``_request`` transport is never used or defaulted. Exactly one
+    DELETE request to /v0.1/checkouts/{escaped id} is made; any error, including
+    a conflict for an already processed checkout, propagates unchanged and is
+    never retried. The acknowledgement is not failure or deactivation proof and
+    releases no claim.
+    """
+    capability = _synthetic_transport(transport)
+    identity = _hosted_identity(checkout_id)
+    escaped = urllib.parse.quote(identity, safe="")
+    response = capability.deactivate_checkout(escaped)
+    if type(response) is not dict:
+        raise SumUpError("unknown", "SumUp Antwort ist ungueltig.")
+    return HostedCheckoutDeactivation(checkout_id=identity, provider_response=response)
 
 
 def _amount_to_cents(value: object) -> int | None:

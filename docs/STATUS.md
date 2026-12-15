@@ -43,7 +43,11 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
   is skipped until exact expiry and then recovered under the next fence epoch;
   a verified top-up remains held without automatic ledger funding. Eight worker
   tests now pass. The checkout adapter review found that official responses use
-  top-level `hosted_checkout_url`; one bounded Qwen correction is in progress.
+  top-level `hosted_checkout_url`; Qwen's bounded correction is complete. All 28
+  creation/deactivation tests pass independently, including unsafe official URLs,
+  malformed/overlong URLs, exact amounts and one-call UNKNOWN/409 handling. No live
+  default or runtime caller exists. A scoped independent Sol review of this adapter,
+  central worker and reminder readiness/holds is running; full gate remains pending.
 
 ## Reviewed top-up integration evidence
 
