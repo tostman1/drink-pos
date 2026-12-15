@@ -11,6 +11,7 @@ persistence and no runtime wiring.
 import inspect
 import json
 import unittest
+import urllib.parse
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
@@ -361,6 +362,8 @@ class HostedCheckoutUrlAllowlistTests(unittest.TestCase):
             "https://checkout.sumup.com:443/checkout/checkout-1",
             "https://checkout.sumup.com:8443/checkout/checkout-1",
             "https://checkout.sumup.com:notaport/checkout/checkout-1",
+            "https://checkout.sumup.com:/checkout/checkout-1",
+            "HTTPS://CHECKOUT.SUMUP.COM:/pay/checkout-1",
             "https://checkout.sumup.com/checkout/checkout-1#fragment",
             "https://checkout.sumup.com/checkout\\checkout-1",
             "https://checkout.sumup.com/checkout/checkout-1\n",
@@ -385,6 +388,62 @@ class HostedCheckoutUrlAllowlistTests(unittest.TestCase):
                 "https://checkout.sumup.com/checkout/checkout-1?x=" + _API_KEY, secrets=(_API_KEY,)
             )
         self.assertEqual(sumup.validate_hosted_checkout_url(url, secrets=(_API_KEY,)), url)
+
+    def test_explicit_empty_port_delimiter_rejected_with_fixed_message(self):
+        for url in (
+            "https://checkout.sumup.com:/pay/checkout-1",
+            "https://checkout.sumup.com:/",
+            "https://CHECKOUT.SUMUP.COM:/pay/checkout-1?locale=de",
+        ):
+            with self.subTest(url=url):
+                with self.assertRaises(sumup.SumUpError) as caught:
+                    sumup.validate_hosted_checkout_url(url)
+                # Fixed message: no raw URL or secret echo.
+                self.assertEqual(caught.exception.message, "Hosted-Checkout-URL ist nicht zulaessig.")
+
+    def test_percent_encoded_secret_reflection_rejected_in_query_and_path(self):
+        # A configured key with characters that percent-encoding must escape;
+        # the raw string check alone cannot see through the encoded reflection.
+        secret = "synthetic/secret:key?must~not=reflect"
+        encoded_once = urllib.parse.quote(secret, safe="")
+        encoded_twice = urllib.parse.quote(encoded_once, safe="")
+        self.assertNotEqual(encoded_once, secret)
+        self.assertNotEqual(encoded_twice, encoded_once)
+        for url in (
+            "https://checkout.sumup.com/checkout/checkout-1?state=" + encoded_once,
+            "https://checkout.sumup.com/checkout/checkout-1?state=" + encoded_twice,
+            "https://checkout.sumup.com/checkout/" + encoded_once,
+            "https://checkout.sumup.com/checkout/" + encoded_twice,
+        ):
+            with self.subTest(url=url[:64]):
+                with self.assertRaises(sumup.SumUpError) as caught:
+                    sumup.validate_hosted_checkout_url(url, secrets=(secret,))
+                self.assertEqual(caught.exception.message, "Hosted-Checkout-URL ist nicht zulaessig.")
+
+    def test_plus_encoded_space_secret_in_query_value_rejected(self):
+        secret = "synthetic secret key"
+        url = "https://checkout.sumup.com/checkout/checkout-1?state=synthetic+secret+key"
+        with self.assertRaises(sumup.SumUpError) as caught:
+            sumup.validate_hosted_checkout_url(url, secrets=(secret,))
+        self.assertEqual(caught.exception.message, "Hosted-Checkout-URL ist nicht zulaessig.")
+
+    def test_repeated_encoding_beyond_bounded_decode_is_rejected(self):
+        secret = "synthetic/secret:key?must~not=reflect"
+        encoded = secret
+        for _ in range(5):
+            encoded = urllib.parse.quote(encoded, safe="")
+        url = "https://checkout.sumup.com/checkout/checkout-1?state=" + encoded
+        with self.assertRaises(sumup.SumUpError) as caught:
+            sumup.validate_hosted_checkout_url(url, secrets=(secret,))
+        self.assertEqual(caught.exception.message, "Hosted-Checkout-URL ist nicht zulaessig.")
+
+    def test_benign_percent_encoded_path_stays_accepted(self):
+        for url in (
+            "https://checkout.sumup.com/pay/checkout%2D1",
+            "https://checkout.sumup.com/pay/checkout-1?locale=de&ref=ab%2Dcd",
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(sumup.validate_hosted_checkout_url(url, secrets=(_API_KEY,)), url)
 
     def test_url_parser_bounded_length_and_rejects_whitespace_and_malformed_forms(self):
         base = "https://checkout.sumup.com/pay/"

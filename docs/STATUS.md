@@ -59,6 +59,11 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
   durable lease epochs and failed pre-lease observations append only fenced UNKNOWN
   scheduling evidence, never financial writes or claim release. Forty focused
   reconciliation tests pass; renewed independent review/full gate are required.
+- Qwen's consolidated URL correction is complete: raw and bounded decoded
+  path/query/value secret reflection rejects, including nested percent encoding;
+  explicit empty-port delimiters reject. Thirty-three creation/deactivation tests
+  pass independently. Sol is re-reviewing both URL and fairness corrections;
+  no reviewed remote candidate has changed.
 
 ## Reviewed top-up integration evidence
 

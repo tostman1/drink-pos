@@ -384,26 +384,75 @@ _QUERY_CREDENTIAL_MARKERS = (
 
 _HOSTED_CHECKOUT_URL_MAX_LENGTH = 4096
 
+# Bounded percent-decode depth for the reflected-secret and character checks.
+# Inputs that still change in the final bounded round are ambiguous repeated
+# encodings and are rejected instead of decoded indefinitely.
+_HOSTED_URL_DECODE_ROUNDS = 4
+
+
+def _hosted_url_forbidden_character(text: str) -> bool:
+    return "\\" in text or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in text)
+
+
+def _hosted_url_decode_levels(value: str) -> tuple[str, ...] | None:
+    """Return *value* plus its percent-decoded levels, bounded.
+
+    Decoding stops as soon as a round changes nothing. If the value still
+    decodes further after the bounded rounds, the input is an ambiguous
+    repeated encoding and ``None`` is returned so the caller rejects it
+    instead of looping indefinitely.
+    """
+    levels = [value]
+    current = value
+    for _ in range(_HOSTED_URL_DECODE_ROUNDS):
+        decoded = urllib.parse.unquote(current)
+        if decoded == current:
+            return tuple(levels)
+        levels.append(decoded)
+        current = decoded
+    if urllib.parse.unquote(current) != current:
+        return None
+    return tuple(levels)
+
 
 def validate_hosted_checkout_url(value: object, *, secrets: tuple = ()) -> str:
     """Validate a provider-returned hosted checkout URL against a narrow allowlist.
 
     No network access is performed. Accepted only: at most 4096 characters,
     HTTPS on exactly ``checkout.sumup.com`` (hostnames are case-insensitive), no
-    credentials, no percent-encoded host confusion, no explicit port, no
-    fragment, no backslash, whitespace or control characters, no
-    credential-looking query parameter and none of the given configured secrets
-    anywhere in the URL. Malformed parser forms are rejected with the same
-    fixed, echo-free error as everything else, so an unsafe URL can never be
-    used or followed.
+    credentials, no percent-encoded host confusion, no explicit port (including
+    an empty port after the delimiter), no fragment, no backslash, whitespace or
+    control characters, no credential-looking query parameter and none of the
+    given configured secrets reflected anywhere in the URL, whether raw or at
+    any bounded percent-decoded level of the path, query and query values.
+    Malformed or ambiguous parser forms are rejected with the same fixed,
+    echo-free error as everything else, so an unsafe URL can never be used or
+    followed.
     """
 
     def reject():
         raise SumUpError("api_error", "Hosted-Checkout-URL ist nicht zulaessig.")
 
+    def check_secret_free(text: str) -> None:
+        for secret in secrets:
+            if secret and secret in text:
+                reject()
+
+    def check_decoded_text(text: str) -> None:
+        if _hosted_url_forbidden_character(text):
+            reject()
+        check_secret_free(text)
+
+    def check_component(component: str) -> None:
+        levels = _hosted_url_decode_levels(component)
+        if levels is None:
+            reject()
+        for level in levels:
+            check_decoded_text(level)
+
     if type(value) is not str or len(value) > _HOSTED_CHECKOUT_URL_MAX_LENGTH:
         reject()
-    if "\\" in value or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in value):
+    if _hosted_url_forbidden_character(value):
         reject()
     try:
         parts = urllib.parse.urlsplit(value)
@@ -415,18 +464,23 @@ def validate_hosted_checkout_url(value: object, *, secrets: tuple = ()) -> str:
         reject()
     if parts.hostname is None or parts.hostname.casefold() != _HOSTED_CHECKOUT_URL_HOST:
         reject()
+    if ":" in parts.netloc:
+        # Explicit port delimiter: the host must stand alone, so any port is
+        # rejected, including an empty one such as ``host:/pay``.
+        reject()
     try:
         port = parts.port
     except ValueError:
         reject()
     if port is not None or parts.fragment:
         reject()
-    for key, _ in urllib.parse.parse_qsl(parts.query, keep_blank_values=True):
+    check_component(parts.path)
+    check_component(parts.query)
+    for key, val in urllib.parse.parse_qsl(parts.query, keep_blank_values=True):
         if any(marker in key.casefold() for marker in _QUERY_CREDENTIAL_MARKERS):
             reject()
-    for secret in secrets:
-        if secret and secret in value:
-            reject()
+        for text in (key, val):
+            check_component(text)
     return value
 
 
