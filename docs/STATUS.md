@@ -75,9 +75,13 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   proposals, pre-confirmation drift rejection and durable concurrent/restart-safe
   UTC scheduling slots. Permission evidence stays server-only. Synthetic outcomes
   remain recipient-specific; UNKNOWN stays held without resend. Scheduling and
-  direct activation default OFF. Direct execution is explicitly held; automatic
-  wakeup, both-mode dispatch and policy UI remain unfinished. A subsequent pure
-  retention assessment is under local review; no deletion or runtime integration.
+  direct activation default OFF. The subsequent local increment adds selected
+  atomic synthetic batch approval, durable batch replay, direct-mode synthetic
+  scheduling, and a minimal private rule/permission/proposal UI. A sequential
+  asyncio wakeup worker is under integration review; no SMTP adapter exists.
+  The non-destructive retention assessment checkpoint is `5fb29bc` (36 tests);
+  it requires authoritative settlement/hold evidence, not inferred balances.
+  No deletion or runtime retention execution is implemented.
 - Current local iteration evidence: credit and migration Standard Checks profiles
   passed; 64 reminder tests passed (including served Chromium), then 15 combined
   store/policy tests passed after malformed-evidence and manual/policy identity
@@ -178,7 +182,19 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   unrepresentable-year assertion) and normalized unsupported ranges to generic
   `ValueError` without shortening the retention deadline. All 36 tests now pass.
   Review eligibility never authorizes deletion; no schema, writer or live operation.
-- Next: finish and checkpoint the retention assessment, then continue synthetic
+- New continuation verification: full unprofiled Standard Checks passed on the
+  current dispatch/UI and lifecycle working-tree snapshot: 808 run / 802 passed / zero failures /
+  six platform skips, strict dependency audit with no known vulnerabilities,
+  served Chromium regressions and smoke passed; no migration/recovery failures.
+  This supersedes the earlier 794-test snapshot. Qwen's scheduler has 11 focused
+  passing tests and all 127 reminder tests pass. Coordinator reviewed its returned
+  source and lifecycle/drain assertions; independent review of coordinator-authored
+  dispatch/UI changes is running separately. Final committed-candidate verification
+  and a new exact-HEAD PR CI cycle remain required before remote delivery.
+- PR #38 refreshed unchanged: exact candidate CI remains valid, mergeable/CLEAN,
+  no unresolved review threads, no repository protection rules, but no recorded
+  approval. Normal approval remains the precise merge blocker; no merge performed.
+- Next: close independent dispatch/UI review, checkpoint coherent synthetic
   dispatch and RL-14 durable provider reconciliation/receipt integration. Preserve
   PR #38's reviewed candidate while approval is pending; do not bypass review gates.
   Exact-HEAD candidate/main CI remains mandatory for any subsequent remote delivery.

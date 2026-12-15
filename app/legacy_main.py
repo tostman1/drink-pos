@@ -460,6 +460,26 @@ def startup():
     init_db()
 
 
+@app.on_event("startup")
+async def start_synthetic_reminder_scheduler():
+    try:
+        from .services.reminder_scheduler import ReminderScheduler
+        from .services.reminder_store import SQLiteReminderStore
+    except ImportError:
+        from services.reminder_scheduler import ReminderScheduler
+        from services.reminder_store import SQLiteReminderStore
+    worker = ReminderScheduler(SQLiteReminderStore(Path(DB_PATH)))
+    app.state.reminder_scheduler = worker
+    worker.start()
+
+
+@app.on_event("shutdown")
+async def stop_synthetic_reminder_scheduler():
+    worker = getattr(app.state, "reminder_scheduler", None)
+    if worker is not None:
+        await worker.stop()
+
+
 # ---------------------------------------------------------------------------
 # Query helpers
 # ---------------------------------------------------------------------------
@@ -5559,6 +5579,8 @@ async def admin_synthetic_reminder(request: Request):
             "preview": {"action", "pin", "operation_id", "member_ids", "mode"},
             "propose": {"action", "pin", "operation_id", "member_ids"},
             "schedule": {"action", "pin"},
+            "list": {"action", "pin"},
+            "dispatch_batch": {"action", "pin", "operation_id", "preview_ids", "confirmed", "outcome"},
             "permission_read": {"action", "pin", "member_id"},
             "permission": {
                 "action",
@@ -5586,6 +5608,10 @@ async def admin_synthetic_reminder(request: Request):
             result = store.propose(operation_id=payload["operation_id"], member_ids=payload["member_ids"])
         elif action == "schedule":
             result = store.schedule()
+        elif action == "list":
+            result = store.list_proposals()
+        elif action == "dispatch_batch":
+            result = store.dispatch_batch(**{k: v for k, v in payload.items() if k not in {"action", "pin"}})
         elif action == "permission_read":
             result = store.permission(payload["member_id"])
         elif action == "permission":

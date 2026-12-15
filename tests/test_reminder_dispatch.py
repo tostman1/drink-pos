@@ -84,6 +84,42 @@ class ReminderDispatchTests(unittest.TestCase):
         self.assertNotIn("record-private-123", response.text)
         self.assertEqual(response.headers.get("cache-control"), "no-store")
 
+    def test_batch_list_requires_pin_and_explicit_approval(self):
+        for action, extra in (
+            ("list", {}),
+            (
+                "dispatch_batch",
+                dict(operation_id="selected", preview_ids=["missing"], confirmed=True, outcome="UNKNOWN"),
+            ),
+        ):
+            response = self.client.post(
+                "/api/admin/reminders/synthetic", json=dict(action=action, pin="wrong", **extra)
+            )
+            self.assertEqual(response.status_code, 403)
+            self.assertEqual(response.headers.get("cache-control"), "no-store")
+        response = self.client.post("/api/admin/reminders/synthetic", json=dict(action="list", pin=backend.PIN))
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json(), [])
+        response = self.client.post(
+            "/api/admin/reminders/synthetic",
+            json=dict(
+                action="dispatch_batch",
+                pin=backend.PIN,
+                operation_id="selected",
+                preview_ids=["missing"],
+                confirmed=False,
+                outcome="SIMULATED_SUCCESS",
+            ),
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_served_lifecycle_starts_and_drains_synthetic_worker(self):
+        with TestClient(self.fixture.main.app) as client:
+            worker = self.fixture.main.app.state.reminder_scheduler
+            self.assertEqual(worker.status()["state"], "running")
+            self.assertEqual(client.get("/health").status_code, 200)
+        self.assertEqual(worker.status()["state"], "stopped")
+
 
 if __name__ == "__main__":
     unittest.main()

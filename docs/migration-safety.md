@@ -25,9 +25,16 @@ Unchanged ineligible bulk recipients are suppressed individually. Durable UTC sl
 identities deduplicate concurrent/restarted synthetic scheduling calls. UNKNOWN
 recipient outcomes remain held, never automatically retried.
 
-This candidate provides synthetic policy evidence only: no SMTP delivery, automatic
-wakeup, direct execution, retention deletion, provider link or live activation.
-Direct execution is explicitly held. The frozen v9 manual synthetic interface remains
+The subsequent local dispatch increment reuses these unchanged tables for atomic
+selected-batch receipts and recipient-specific synthetic intents/outcomes. Batch
+identities use a separate hashed namespace in the immutable scheduling evidence;
+exact replay returns the original outcomes, including UNKNOWN. Permission, debt,
+configuration and contact drift reject the whole batch before commit. A sequential
+application-lifecycle worker delegates slot decisions to the store and drains on
+shutdown. Explicitly enabled direct mode executes deterministic synthetic outcomes
+only; scheduling and direct activation still default OFF. There is no SMTP delivery,
+retention deletion, provider link or live activation. Retention assessment alone
+never authorizes destruction. The frozen v9 manual synthetic interface remains
 compatible; a prior manual preview identity cannot be repurposed as a policy proposal.
 All-table EF-08 snapshots and isolated new-root restore must preserve v11 allocations,
 original ledger/receipts and all four v12 companions. Populated v11 upgrade, rollback,

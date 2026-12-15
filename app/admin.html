@@ -288,6 +288,8 @@
         <div id="peopleListInfo" class="muted list-info"></div>
         <button id="bulkReminderButton" onclick="openBulkReminderDialog()">Erinnerungen (Simulation)</button>
         <div id="reminderControls"></div>
+        <button onclick="openReminderPolicy()">Erinnerungsregeln und Vorschläge (Simulation)</button>
+        <div id="reminderPolicyControls"></div>
         <div id="peopleList"></div>
       </section>
 
@@ -1872,6 +1874,93 @@
     // debt snapshots, eligibility, drift, deduplication, UNKNOWN holds and cooldown.
     // No contacts, SMTP, links, scheduler or browser persistence are involved.
     const REMINDER_API = '/api/admin/reminders/synthetic';
+    let policyBusy = false;
+    let policyUncertain = false;
+    async function openReminderPolicy() {
+      if (!adminPin || policyBusy) return;
+      const lifecycle = reminderLifecycle;
+      policyBusy = true;
+      const host = document.getElementById('reminderPolicyControls');
+      host.replaceChildren();
+      try {
+        const response = await fetch('/api/admin/reminders/configuration', {method:'POST', cache:'no-store', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'read', pin:adminPin})});
+        const configuration = await response.json();
+        if (!adminPin || lifecycle !== reminderLifecycle) return;
+        if (!response.ok) throw new Error();
+        const heading = document.createElement('h3');
+        heading.textContent = 'Nur Simulation – keine E-Mail, keine Löschung';
+        const editor = document.createElement('textarea');
+        editor.setAttribute('aria-label', 'Versionierte Erinnerungsregeln');
+        const values = {...configuration};
+        delete values.revision; delete values.live_delivery_ready;
+        editor.value = JSON.stringify(values, null, 2);
+        editor.rows = 16; editor.cols = 65;
+        const note = document.createElement('p');
+        note.textContent = 'Regeln als JSON bearbeiten. Zeitwerte in Sekunden. Automatik und Direktmodus sind standardmäßig aus. Zustimmung wird separat geprüft.';
+        const status = document.createElement('p'); status.setAttribute('role','status');
+        const operate = async (endpoint, payload) => {
+          if (!adminPin || lifecycle !== reminderLifecycle || policyBusy || policyUncertain) return null;
+          const pin = prompt('Admin-PIN für diese Aktion erneut eingeben:');
+          if (!pin) return null;
+          policyBusy = true;
+          try {
+            const res = await fetch(endpoint, {method:'POST', cache:'no-store', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...payload, pin})});
+            const data = await res.json();
+            if (!adminPin || lifecycle !== reminderLifecycle) return null;
+            if (res.status >= 500) throw new Error();
+            if (!res.ok) { status.textContent = 'Aktion abgelehnt. Regeln, Zustimmung und aktuelle Vorschau prüfen.'; return null; }
+            status.textContent = 'Synthetische Aktion protokolliert. Keine E-Mail gesendet.';
+            return data;
+          } catch { if (lifecycle === reminderLifecycle) { policyUncertain = true; status.textContent = 'Ergebnis ungewiss. Vorgang prüfen; keine neue Versandoperation starten.'; } return null; }
+          finally { policyBusy = false; }
+        };
+        const save = document.createElement('button'); save.textContent = 'Regeln ausdrücklich speichern';
+        save.onclick = async () => {
+          let parsed; try { parsed = JSON.parse(editor.value); } catch { status.textContent = 'Ungültiges JSON'; return; }
+          if (!confirm('Regeln und gegebenenfalls synthetischen Direktmodus aktivieren? Kein echter E-Mail-Versand.')) return;
+          const result = await operate('/api/admin/reminders/configuration', {action:'configure', operation_id:creditOperationId(), expected_revision:configuration.revision, confirmed:true, reason:'Admin-Simulationseinstellungen', values:parsed});
+          if (result) openReminderPolicy();
+        };
+        const proposals = document.createElement('div');
+        const load = document.createElement('button'); load.textContent = 'Dauerhafte Vorschläge laden';
+        load.onclick = async () => {
+          const data = await operate(REMINDER_API, {action:'list'});
+          if (!Array.isArray(data)) return;
+          proposals.replaceChildren();
+          for (const proposal of data) {
+            const label = document.createElement('label');
+            const select = document.createElement('input'); select.type='checkbox'; select.value=proposal.preview_id;
+            select.disabled = proposal.confirmed || !proposal.recipients.some(r=>r.eligibility==='ELIGIBLE');
+            label.append(select, document.createTextNode(`${proposal.preview_id} · ${proposal.confirmed ? 'protokolliert' : 'Vorschlag'} · ${proposal.recipients.map(r=>`#${r.member_id}: ${r.eligibility}`).join(', ')}`));
+            proposals.append(label, document.createElement('br'));
+          }
+        };
+        const approve = document.createElement('button'); approve.textContent='Ausgewählte Vorschläge simulieren';
+        approve.onclick = async () => {
+          const ids = [...proposals.querySelectorAll('input:checked')].map(e=>e.value);
+          if (!ids.length || !confirm(`${ids.length} Vorschläge ausdrücklich freigeben? Nur synthetischer Erfolg, keine E-Mail.`)) return;
+          await operate(REMINDER_API, {action:'dispatch_batch', operation_id:creditOperationId(), preview_ids:ids, confirmed:true, outcome:'SIMULATED_SUCCESS'});
+        };
+        const tick = document.createElement('button'); tick.textContent='Planungsintervall jetzt prüfen';
+        tick.onclick = () => operate(REMINDER_API, {action:'schedule'});
+        const permission = document.createElement('button'); permission.textContent='Empfängerzustimmung erfassen oder widerrufen';
+        permission.onclick = async () => {
+          const member = Number(prompt('Mitglieds-ID:'));
+          if (!Number.isSafeInteger(member) || member <= 0) return;
+          const current = await operate(REMINDER_API, {action:'permission_read', member_id:member});
+          if (!current) return;
+          const approved = confirm('Dokumentierte Zustimmung zum Zweck Erinnerung freigeben? Abbrechen erfasst Widerruf.');
+          const legal = prompt('Dokumentierte Rechtsgrundlage (keine Kontaktdaten):');
+          const evidence = prompt('Interne Nachweisreferenz (keine E-Mail-Adresse):');
+          if (!legal || !evidence || !confirm('Zustimmung/Widerruf mit Nachweis ausdrücklich speichern?')) return;
+          await operate(REMINDER_API, {action:'permission', operation_id:creditOperationId(), member_id:member,
+            expected_revision:current.revision, confirmed:true, reason:'Admin-Zustimmungsnachweis',
+            status:approved?'approved':'revoked', purpose:'reminder', legal_basis:legal, evidence});
+        };
+        host.append(heading, note, editor, save, permission, load, tick, proposals, approve, status);
+      } catch { if (adminPin && lifecycle === reminderLifecycle) host.textContent = 'Erinnerungseinstellungen nicht verfügbar'; }
+      finally { policyBusy = false; }
+    }
     let reminderPending = null;
     let reminderLifecycle = 0;
     let reminderReadBusy = false;
@@ -1892,6 +1981,8 @@
       reminderView = null;
       reminderHistory.clear();
       document.getElementById('reminderControls').replaceChildren();
+      document.getElementById('reminderPolicyControls').replaceChildren();
+      policyUncertain = false;
     }
     window.addEventListener('pagehide', discardReminderState);
     function updateReminderControls() {

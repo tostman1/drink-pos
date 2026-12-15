@@ -218,6 +218,8 @@ class ReminderPolicyMigrationTests(unittest.TestCase):
             line = conn.execute("SELECT * FROM order_lines WHERE id=100").fetchone()
             self.assertEqual(credit_settlement.residual(conn, line), 463)
         store = self.store(database)
+        with closing(sqlite3.connect(database)) as conn, conn:
+            conn.execute("INSERT INTO member_contacts VALUES(100,'synthetic@example.org')")
         configured = store.configure(
             operation_id="policy-configure",
             expected_revision=0,
@@ -239,11 +241,16 @@ class ReminderPolicyMigrationTests(unittest.TestCase):
         proposal = store.propose(operation_id="proposal", member_ids=[100])
         slot = store.schedule()
         self.assertTrue(slot["scheduled"])
+        batch = store.dispatch_batch(preview_ids=["proposal"], operation_id="recovery-batch", confirmed=True)
+        proposal = batch[0]
         # Restart: fresh store connections re-derive the durable v12 evidence.
         restarted = self.store(database)
         self.assertEqual(restarted.configuration(), configured)
         self.assertEqual(restarted.permission(100), granted)
         self.assertEqual(restarted.read("proposal"), proposal)
+        self.assertEqual(
+            restarted.dispatch_batch(preview_ids=["proposal"], operation_id="recovery-batch", confirmed=True), batch
+        )
         self.assertEqual(restarted.schedule(), slot)
         with closing(sqlite3.connect(database)) as conn:
             for table in POLICY_TABLES:
@@ -282,6 +289,10 @@ class ReminderPolicyMigrationTests(unittest.TestCase):
         self.assertEqual(restored_store.configuration(), configured)
         self.assertEqual(restored_store.permission(100), granted)
         self.assertEqual(restored_store.read("proposal"), proposal)
+        self.assertEqual(
+            restored_store.dispatch_batch(preview_ids=["proposal"], operation_id="recovery-batch", confirmed=True),
+            batch,
+        )
         self.assertEqual(restored_store.schedule(), slot)
         before = database.read_bytes()
         m.migrate(database)
