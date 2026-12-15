@@ -79,6 +79,15 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
   served Chromium/smoke had no page errors, and migration/recovery checks passed.
   No reviewed remote candidate has changed; final independent verification remains
   required before any delivery of the continuation.
+- Correction verification is now complete at clean committed `6325ef6`: independent
+  Sol review passed 63 focused tests plus original clock/encoded-key/fence probes,
+  with no blockers in scope. Full unprofiled Standard Checks passed at that exact
+  commit: **921 run / 915 passed / 0 failed / 6 platform skips**, 403.736 seconds.
+  Strict audit found no known vulnerabilities; Chromium/smoke had no page errors,
+  and migration/recovery/static/catalog checks passed. No remote candidate changed.
+  Next authorized slice: durable pre-creation identity and uncertain synthetic
+  issuance recovery, retaining existing debt claims and the central reconciliation
+  architecture. Live execution, SMTP and operational acceptance remain disabled.
 
 ## Reviewed top-up integration evidence
 
