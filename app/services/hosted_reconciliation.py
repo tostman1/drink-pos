@@ -1,7 +1,7 @@
 """Durable SYNTHETIC-ONLY lookup evidence against frozen local debt requests.
 
-No runtime callers, credentials, links, issuance, provider creation, financial
-writes or allocation. A synthetic receipt is never authentic live-payment proof.
+No runtime callers, credentials, links, issuance or provider creation. Explicit
+test-only source allocation is not authentic live-payment proof.
 Each explicit pass makes at most two injected lookups, outside SQLite transactions;
 expired epochs cannot commit. UNKNOWN never releases the original local claim.
 """
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import re
 import sqlite3
 from contextlib import closing
@@ -18,6 +19,9 @@ from pathlib import Path
 
 from app.services.payment_request_store import MAX_CENTS, SQLitePaymentRequestStore, _integer, _moment
 from app.services.sumup import verify_hosted_receipt
+from app.services import corrections
+from app.services.payment_request_store import _json, _price
+from app.services.statistics import log_transaction, log_transaction_item
 
 
 class SyntheticHostedLookup:
@@ -251,6 +255,9 @@ class SQLiteHostedReconciliationStore:
         state = events[-1]["state"]
         if state == "LEASED" and now >= expires:
             state = "UNKNOWN"
+        allocation = None
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE name='hosted_allocations'").fetchone():
+            allocation = conn.execute("SELECT * FROM hosted_allocations WHERE intent_id=?", (intent_id,)).fetchone()
         return dict(
             intent=intent,
             lease=lease,
@@ -258,10 +265,223 @@ class SQLiteHostedReconciliationStore:
             receipt=receipt,
             state=state,
             paid=False,
-            allocated=False,
+            allocated=allocation is not None,
             payable=False,
             reconciliation_retained=True,
         )
+
+    def allocate_synthetic_receipt(self, intent_id, *, operation_id, request_id, provider_transaction_id):
+        """Explicit disposable-test settlement only; no transport I/O or runtime wiring.
+
+        Conservative boundary: reject any corrected/round-associated source and
+        historical matching payment without exact legacy source attribution. The
+        existing writers do not persist that attribution; guessing is prohibited.
+        """
+        for value in (intent_id, operation_id, request_id, provider_transaction_id):
+            _identity(value)
+        now = self._now()
+        payload = dict(
+            intent_id=intent_id,
+            request_id=request_id,
+            provider_transaction_id=provider_transaction_id,
+            capability="SYNTHETIC_ONLY",
+        )
+        with closing(self._connect()) as conn, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            view = self._read(conn, intent_id, now)
+            intent, receipt = view["intent"], view["receipt"]
+            if (
+                intent["request_id"] != request_id
+                or not receipt
+                or receipt["transaction_id"] != provider_transaction_id
+            ):
+                raise ValueError("Exact frozen synthetic receipt/request binding required")
+            previous = conn.execute("SELECT * FROM operation_receipts WHERE operation_id=?", (operation_id,)).fetchone()
+            if previous:
+                if previous["endpoint"] != "hosted-synthetic-allocate" or previous[
+                    "payload_json"
+                ] != corrections.canonical(payload):
+                    raise ValueError("Immutable allocation operation conflict")
+                allocation = conn.execute(
+                    "SELECT * FROM hosted_allocations WHERE intent_id=? AND operation_id=?", (intent_id, operation_id)
+                ).fetchone()
+                if not allocation or allocation["transaction_id"] != previous["transaction_id"]:
+                    raise ValueError("Unsealed allocation operation")
+                return json.loads(previous["result_json"])
+            if view["allocated"]:
+                raise ValueError("Synthetic receipt already allocated")
+            request = SQLitePaymentRequestStore._validated(conn)[request_id]
+            source_view = SQLitePaymentRequestStore._view(conn, request, now)
+            if (
+                view["state"] != "VERIFIED_HELD"
+                or receipt["hold_reason"] != "NO_ALLOCATION"
+                or source_view["expired"]
+                or source_view["claim_drift"]
+                or source_view["local_state"] != "ACTIVE"
+            ):
+                raise ValueError("Receipt/source held; allocation prohibited")
+            member = request["inputs"]["member_id"]
+            corrections.guard_uncertain_payment(conn, member)
+            if conn.execute(
+                "SELECT 1 FROM hosted_provider_intents i JOIN local_payment_requests p ON p.request_id=i.request_id WHERE p.member_id=? AND i.intent_id<>? AND NOT EXISTS(SELECT 1 FROM hosted_allocations a WHERE a.intent_id=i.intent_id)",
+                (member, intent_id),
+            ).fetchone():
+                raise ValueError("Other unresolved hosted provider claim requires intervention")
+            if conn.execute(
+                "SELECT 1 FROM change_requests WHERE person_id=? AND status='PENDING' UNION ALL SELECT 1 FROM round_requests WHERE person_id=? AND status='PENDING'",
+                (member, member),
+            ).fetchone():
+                raise ValueError("Pending correction/round request requires intervention")
+            # Any available paid/open round can alter the legacy payment plan.
+            if conn.execute(
+                "SELECT 1 FROM paid_round_units WHERE event_open=1 UNION ALL SELECT 1 FROM round_units WHERE cancelled_operation_id IS NULL AND closed_transaction_id IS NULL"
+            ).fetchone():
+                raise ValueError("Unresolved round attribution requires intervention")
+            if conn.execute(
+                "SELECT 1 FROM credit_entries WHERE operation_id=? UNION ALL SELECT 1 FROM local_payment_operations WHERE operation_id=?",
+                (operation_id, operation_id),
+            ).fetchone():
+                raise ValueError("Operation identity already used")
+            candidates = []
+            keys = (
+                "person_id",
+                "item_id",
+                "unit_price_eur",
+                "unit_purchase_price_eur",
+                "item_name_snapshot",
+                "item_short_label_snapshot",
+                "consumed_date",
+            )
+            for claim in request["claims"]:
+                line_id = claim["id"]
+                if claim["item_name_snapshot"] == "1 Runde":
+                    raise ValueError("Round debt not eligible for synthetic ordinary allocation")
+                if conn.execute(
+                    "SELECT 1 FROM local_payment_claims c WHERE c.order_line_id=? AND c.request_id<>? AND NOT EXISTS(SELECT 1 FROM local_payment_history h WHERE h.request_id=c.request_id AND h.state='INVALIDATED')",
+                    (line_id, request_id),
+                ).fetchone():
+                    raise ValueError("Competing local claim")
+                for table in (
+                    "credit_allocations",
+                    "correction_details",
+                    "round_deductions",
+                    "round_units",
+                    "hosted_allocation_sources",
+                ):
+                    if conn.execute(f"SELECT 1 FROM {table} WHERE original_order_line_id=?", (line_id,)).fetchone():
+                        raise ValueError(
+                            "Existing credit/correction/round/allocation attribution requires intervention"
+                        )
+                sources = conn.execute(
+                    "SELECT ti.*,bs.consumed_date FROM booking_sources bs JOIN transaction_items ti ON ti.id=bs.transaction_item_id WHERE bs.original_order_line_id=? ORDER BY bs.consumed_date,ti.timestamp,ti.id",
+                    (line_id,),
+                ).fetchall()
+                if not sources or sum(s["quantity"] for s in sources) != claim["quantity"]:
+                    raise ValueError("Original source attribution is not exact full unpaid debt")
+                # Legacy paid details identify an article, not the original booking.
+                # Reject matching history instead of silently treating paid sources as unpaid.
+                if conn.execute(
+                    "SELECT 1 FROM transaction_items WHERE person_id=? AND kind IN ('PAID','PAID_CASH','PAID_SUMUP') AND item_id IS ? AND item_name_snapshot IS ? AND unit_price_eur=?",
+                    (member, claim["item_id"], claim["item_name_snapshot"], claim["unit_price_eur"]),
+                ).fetchone():
+                    raise ValueError("Historical payment lacks exact source attribution")
+                for source in sources:
+                    if source["kind"] != "CONSUME" or any(source[k] != claim[k] for k in keys):
+                        raise ValueError("Original source identity drift")
+                    _integer(source["quantity"], 1, MAX_CENTS)
+                    cents = _price(source["unit_price_eur"])
+                    purchase = _price(source["unit_purchase_price_eur"])
+                    if (
+                        _price(source["total_eur"]) != source["quantity"] * cents
+                        or _price(source["purchase_total_eur"]) != source["quantity"] * purchase
+                    ):
+                        raise ValueError("Original source totals are not exact cents")
+                    candidates.append((source, line_id, cents))
+            candidates.sort(key=lambda c: (c[0]["consumed_date"], c[0]["timestamp"], c[0]["id"]))
+            if sum(s["quantity"] * cents for s, _, cents in candidates) != receipt["amount_cents"]:
+                raise ValueError("Exact source/receipt amount mismatch")
+            tx = log_transaction(
+                conn,
+                member,
+                "PAID_SUMUP",
+                receipt["amount_cents"] / 100,
+                "SYNTHETISCHER Testausgleich; keine echte Zahlungsbestätigung",
+                now.isoformat(),
+            )
+            payments = []
+            for source, line_id, cents in candidates:
+                log_transaction_item(conn, tx, member, source, source["quantity"], "PAID_SUMUP", now.isoformat())
+                payments.append((source, line_id, cents, conn.execute("SELECT last_insert_rowid()").fetchone()[0]))
+            self.fault("after-allocation-financial", conn)
+            conn.execute(
+                "INSERT INTO hosted_allocations VALUES(?,?,?,?,?,?,?,?,?)",
+                (
+                    intent_id,
+                    request_id,
+                    operation_id,
+                    receipt["merchant_code"],
+                    provider_transaction_id,
+                    tx,
+                    receipt["amount_cents"],
+                    "SYNTHETIC_ONLY",
+                    now.isoformat(),
+                ),
+            )
+            allocations = []
+            for source, line_id, cents, payment_id in payments:
+                amount = source["quantity"] * cents
+                conn.execute(
+                    "INSERT INTO hosted_allocation_sources VALUES(?,?,?,?,?,?,?,?)",
+                    (
+                        intent_id,
+                        source["id"],
+                        line_id,
+                        payment_id,
+                        source["quantity"],
+                        cents,
+                        amount,
+                        _json(dict(source)),
+                    ),
+                )
+                allocations.append(
+                    dict(
+                        source_transaction_item_id=source["id"],
+                        line_id=line_id,
+                        quantity=source["quantity"],
+                        unit_price_cents=cents,
+                        amount_cents=amount,
+                    )
+                )
+            result = dict(
+                status="allocated",
+                synthetic_only=True,
+                intent_id=intent_id,
+                request_id=request_id,
+                provider_transaction_id=provider_transaction_id,
+                transaction_id=tx,
+                amount_cents=receipt["amount_cents"],
+                allocations=allocations,
+            )
+            corrections.receipt(conn, operation_id, "hosted-synthetic-allocate", payload, result, tx)
+            self.fault("after-allocation-evidence", conn)
+            for claim in request["claims"]:
+                conn.execute(
+                    "UPDATE order_lines SET quantity=0,updated_at=? WHERE id=?", (now.isoformat(), claim["id"])
+                )
+            reason = "Synthetic exact receipt allocated; original nonpayable history retained"
+            history = dict(state="INVALIDATED", at=now.isoformat(), reason=reason, operation_id=operation_id)
+            conn.execute("INSERT INTO local_payment_history VALUES(?,2,'INVALIDATED',?)", (request_id, _json(history)))
+            conn.execute(
+                "INSERT INTO local_payment_operations VALUES(?,?,?)",
+                (
+                    operation_id,
+                    request_id,
+                    _json(dict(version=1, action="invalidate", request_id=request_id, reason=reason)),
+                ),
+            )
+            SQLitePaymentRequestStore._validated(conn)
+            self.fault("after-allocation-release", conn)
+            return result
 
     def read(self, intent_id):
         _identity(intent_id)

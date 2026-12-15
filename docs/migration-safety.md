@@ -1,8 +1,35 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
-## DP-045 additive v13 synthetic hosted reconciliation (local candidate)
+## DP-045 additive v14 exact synthetic allocation (local candidate)
 
-The current local schema is v13, `0013-synthetic-hosted-reconciliation`,
+Current local schema v14 is `0014-synthetic-hosted-allocation`, fingerprint
+`21a121adb4278b60960819540ee4550b17d6bf9e2729ec4fba20c575f0171cf5`.
+Frozen v1–13 contracts remain unchanged. Two strictly additive companions,
+`hosted_allocations` and `hosted_allocation_sources`, bind original booking sources,
+verified-held synthetic receipts, existing payment details and operation receipts.
+Release identity includes `db/hosted_allocation_schema.py`; fault rollback preserves
+schema, financial rows, source evidence and reservation history atomically.
+
+Explicit `allocate_synthetic_receipt` remains test-only and runtime-unwired. Under
+BEGIN IMMEDIATE it verifies the exact active unexpired local claim, held receipt,
+integer-cent source totals and absence of competing credit/correction/round/provider
+effects. It writes existing PAID_SUMUP financial evidence, immutable source allocation
+and exact replay receipt, closes only the claimed quantities and invalidates the
+original local reservation together. Original CONSUME and NONPAYABLE / NOT_ISSUED
+history remain unchanged. UNKNOWN, late SOURCE_DRIFT and ambiguous historical payment
+attribution reject without financial writes; no source identity is invented.
+These are disposable synthetic allocations, not authentic live-payment proof.
+Self-top-up, payable links, provider activation and runtime financial callers remain
+unimplemented. Independent allocation review is pending.
+
+`tests/test_hosted_allocation.py` and `tests/test_hosted_allocation_migration.py`
+cover conservation, replay, concurrency, fault rollback and frozen migration receipts.
+All-table EF-08 recovery fixtures now contain exact synthetic allocation evidence as
+well as verified-held late receipts; restores preserve both new companion tables.
+
+## DP-045 additive v13 synthetic hosted reconciliation (frozen candidate contract)
+
+The frozen reconciliation schema is v13, `0013-synthetic-hosted-reconciliation`,
 fingerprint `31303328d0d5e19e1a73b39f53c51523cd485f902662311cbe787c7e1c16052d`.
 Frozen v1–12 contracts and receipts remain unchanged. Fresh establishment uses
 v13; recognized historical states append the four companions atomically:

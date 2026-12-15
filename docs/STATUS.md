@@ -4,6 +4,26 @@ Read root `AGENTS.md` first; then this checkpoint and the relevant ROADMAP,
 requirements/catalog, DECISIONS and technical contracts. This is not standing
 authorization or a delivery history. Refresh Git/GitHub state at session start.
 
+## Current local allocation checkpoint
+
+- Branch `feature/rl14-synthetic-reconciliation`; v14 exact synthetic debt allocation
+  is locally implemented, runtime-unwired and awaiting independent Qwen review.
+  Sol owns the financial/schema slice; coordinator independently checked the
+  transaction boundary, exact source totals, replay and reservation release, and
+  repaired current-version and all-table recovery regressions without weakening them.
+- New full unprofiled Standard Checks: **857 run / 851 passed / 0 failed / 6
+  platform skips**, 313.086 seconds. Dependency audit found no known vulnerabilities;
+  served Chromium regressions and smoke passed without page errors. Migration and
+  recovery checks passed, including exact synthetic allocations in isolated restores.
+  This covers the current application/test delta, not yet an exact committed delivery
+  candidate; subsequent authority/status edits do not change application behavior.
+- Frozen v1–13 identities remain unchanged. Source-linked synthetic PAID_SUMUP
+  allocation and claim release are atomic; uncertain/late/ambiguous evidence is held.
+  Self-top-up and live provider/runtime wiring remain unimplemented.
+- PR #38 (`152918e`, CI `49499720590`) and stacked PR #39 (`0467837`, CI
+  `49539968856`) remain unchanged and awaiting normal approval. No allocation push,
+  new remote CI, merge, publication or live operation has occurred.
+
 ## Verified integration baseline
 
 - Verified startup `origin/main`: `e877c0ff6afd756221694f27ac6e443fb4dae03f`

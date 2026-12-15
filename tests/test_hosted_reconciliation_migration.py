@@ -61,14 +61,14 @@ class HostedReconciliationMigrationTests(unittest.TestCase):
             }
 
     def test_fresh_v13_exact_schema_and_frozen_v12_contract(self):
-        self.assertEqual(m.VERSION, 13)
+        self.assertEqual(m.VERSION, 14)
         self.assertEqual(m.V12_SCHEMA, "fe0915e088568c0d13d025543908939df1e8aa001e19f1a4e5691e44d75ea045")
         self.assertEqual(m.REMINDER_POLICY_CHECKSUM, "4462132e51bab34b8556af63ce0f5339903406c0e55b54107b56d38e84b1c184")
         self.assertEqual(m.contracts()[12][2], m.V12_SCHEMA)
         self.assertIn("db/hosted_reconciliation_schema.py", MIGRATION_INPUTS)
         path = self.root / "fresh-v13.db"
         result = m.migrate(path, allow_fresh=True, initialize=schema.initialize_current)
-        self.assertEqual((result["state"], result["version"]), ("versioned-current", 13))
+        self.assertEqual((result["state"], result["version"]), ("versioned-current", m.VERSION))
         self.assertEqual(result["application_schema_sha256"], m.CURRENT_SCHEMA)
         tables = self.contents(path)
         for name in (
@@ -96,11 +96,12 @@ class HostedReconciliationMigrationTests(unittest.TestCase):
                 m.migrate(path, fault=fault)
             self.assertEqual(self.contents(path), before)
             self.assertEqual(m.inspect(path)["version"], 12)
-        self.assertEqual(m.migrate(path)["version"], 13)
+        self.assertEqual(m.migrate(path)["version"], m.VERSION)
         after = self.contents(path)
         for table, rows in before.items():
             self.assertEqual(after[table][:12] if table == "schema_migrations" else after[table], rows)
-        self.assertEqual(after["schema_migrations"][-1][0:3], (13, m.HOSTED_RECONCILIATION_ID, 12))
+        self.assertEqual(after["schema_migrations"][12][0:3], (13, m.HOSTED_RECONCILIATION_ID, 12))
+        self.assertEqual(after["schema_migrations"][12][5], m.V13_SCHEMA)
 
     def test_tampered_frozen_receipt_rejects_before_writes(self):
         path = self.historical_v12()

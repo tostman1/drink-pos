@@ -218,6 +218,11 @@ def initialize_current(conn):
     except ImportError:
         from db.hosted_reconciliation_schema import initialize as initialize_hosted_reconciliation
     initialize_hosted_reconciliation(conn)
+    try:
+        from app.db.hosted_allocation_schema import initialize as initialize_hosted_allocation
+    except ImportError:
+        from db.hosted_allocation_schema import initialize as initialize_hosted_allocation
+    initialize_hosted_allocation(conn)
 
 
 def _init_legacy(*, connection=None):
@@ -610,6 +615,11 @@ def _init_legacy(*, connection=None):
             except ImportError:
                 from db.hosted_reconciliation_schema import initialize as initialize_hosted_reconciliation
             initialize_hosted_reconciliation(conn)
+            try:
+                from app.db.hosted_allocation_schema import initialize as initialize_hosted_allocation
+            except ImportError:
+                from db.hosted_allocation_schema import initialize as initialize_hosted_allocation
+            initialize_hosted_allocation(conn)
             conn.commit()
 
 
