@@ -67,6 +67,13 @@ provider/mail capability or manual acceptance; STATUS/ROADMAP own remaining scop
 Future design evidence does not complete any product PO-V gate;
 the rejected mockup supplies no current acceptance evidence.
 
+Controlled closure (2026-12-15): `STATUS.md` distinguishes main, unchanged open
+PRs #38–40 and later committed local work. DP-043/044/045 remain
+`partially-implemented` with pending acceptance in the catalog: synthetic/local
+tests and independent reviews do not imply integration, live provider/SMTP
+readiness or operational acceptance. Future Codex UI/UX is capture only in
+BACKLOG/ROADMAP/DECISIONS; no new implementation or design document is commissioned.
+
 Preserve server-calculated totals, immutable snapshots/audit/idempotency, exact round
 provenance/blocks, ordinary-only offline writes and EF-08/release/migration contracts.
 Acceptance tests never affect member debt/beverage revenue; real funds/fees still

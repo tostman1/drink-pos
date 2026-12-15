@@ -23,9 +23,13 @@ credential is persisted, and no creation/URL/acknowledgement proves payment.
 cover pre-I/O durability, concurrency, lost responses, immutable replay, replacement
 claim rejection, clock/fence validation, attachment restart and frozen v15 upgrade
 rollback. All-table EF-08 fixtures seed the three companions through the public
-synthetic API and preserve them during isolated restore. Independent review and
-the final full gate remain required. Runtime and live provider execution are absent;
-explicit safe recovery of an UNKNOWN creation is not yet an implemented journey.
+synthetic API and preserve them during isolated restore. Independent Qwen review
+passed 21 tests and 22 adversarial probes with no blockers; all seven reviewed blobs
+match application/test checkpoint `f134ed9`. Its final unprofiled Standard Checks
+passed 952 tests run, 946 passed, zero failed and six platform skips, including
+migration/recovery and served Chromium checks. Runtime and live provider execution
+are absent; explicit safe recovery of an UNKNOWN creation is not yet an implemented
+journey. This scoped review does not approve the later reminder intervention slice.
 
 ## DP-045 additive v15 synthetic credit top-up (frozen candidate contract)
 
@@ -153,6 +157,14 @@ only; scheduling and direct activation still default OFF. There is no SMTP deliv
 retention deletion, provider link or live activation. Retention assessment alone
 never authorizes destruction. The frozen v9 manual synthetic interface remains
 compatible; a prior manual preview identity cannot be repurposed as a policy proposal.
+Later local code adds a separate immutable synthetic-intervention namespace: one
+reason-bearing, explicitly fresh-PIN-confirmed resend per original UNKNOWN recipient,
+with current permission/debt/provider/rule/cooldown revalidation and exact replay.
+Original UNKNOWN and the automatic hold are never removed; unresolved hosted
+creation remains a hold after local reservation release. No real SMTP or automatic
+UNKNOWN retry is authorized. Focused regressions and final full checks pass, but
+independent review of this later intervention/hold slice remains outstanding at
+controlled closure; it is not a delivery-approved change to the frozen v9 contract.
 All-table EF-08 snapshots and isolated new-root restore must preserve v11 allocations,
 original ledger/receipts and all four v12 companions. Populated v11 upgrade, rollback,
 restart, immutable evidence and isolated restore are covered by
