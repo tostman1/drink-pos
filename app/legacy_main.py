@@ -520,6 +520,14 @@ def get_items(conn: sqlite3.Connection, include_archived: bool = False):
     ]
 
 
+def credit_debt_residual(conn, line):
+    try:
+        from app.services.credit_settlement import residual
+    except ImportError:
+        from services.credit_settlement import residual
+    return residual(conn, line)
+
+
 def get_open_lines(conn: sqlite3.Connection, person_id: int | None = None):
     params: list[object] = []
     where = ["ol.quantity > 0"]
@@ -548,7 +556,11 @@ def get_open_lines(conn: sqlite3.Connection, person_id: int | None = None):
         """,
         params,
     ).fetchall()
-    return rows
+    try:
+        from app.services.credit_settlement import residual, allocated
+    except ImportError:
+        from services.credit_settlement import residual, allocated
+    return [dict(row, debt_cents=residual(conn, row), credit_settled_cents=allocated(conn, row["id"])) for row in rows]
 
 
 def serialize_open_line(row: sqlite3.Row) -> dict:
@@ -580,7 +592,8 @@ def serialize_open_line(row: sqlite3.Row) -> dict:
         "unit_purchase_price_eur": round(
             float(row["unit_purchase_price_eur"] if "unit_purchase_price_eur" in row.keys() else 0), 2
         ),
-        "subtotal": round(qty * price, 2),
+        "subtotal": row.get("debt_cents", round(qty * price * 100)) / 100,
+        "credit_settled_cents": row.get("credit_settled_cents", 0),
         "pending_remove": pending,
         "available_for_request": max(0, qty - pending),
         "admin_only": admin_only,
@@ -807,12 +820,19 @@ def archive_member_message_if_completed(conn: sqlite3.Connection, message_id: in
 
 
 def person_total_from_lines(lines: list[sqlite3.Row]) -> float:
-    return round(sum(int(line["quantity"]) * float(line["unit_price_eur"]) for line in lines), 2)
+    return round(
+        sum(
+            row_get(line, "debt_cents", round(int(line["quantity"]) * float(line["unit_price_eur"]) * 100))
+            for line in lines
+        )
+        / 100,
+        2,
+    )
 
 
 def open_lines_payment_revision(lines: list[sqlite3.Row], pending_count: int = 0) -> str:
     parts = [
-        f"{int(line['id'])}:{int(line['quantity'])}:{line['updated_at']}:{int(line['event_open'])}"
+        f"{int(line['id'])}:{int(line['quantity'])}:{line['updated_at']}:{int(line['event_open'])}:{row_get(line, 'credit_settled_cents', 0)}"
         for line in sorted(lines, key=lambda row: int(row["id"]))
     ]
     raw = f"pending:{int(pending_count)}|" + "|".join(parts)
@@ -846,7 +866,9 @@ def make_payment_detail_lines(lines: list[sqlite3.Row]) -> list[dict]:
                 "line_ids": [],
             }
         grouped[key]["quantity"] += qty
-        grouped[key]["subtotal_eur"] = rounded_money(grouped[key]["quantity"] * price)
+        grouped[key]["subtotal_eur"] = rounded_money(
+            grouped[key]["subtotal_eur"] + row_get(line, "debt_cents", round(qty * price * 100)) / 100
+        )
         grouped[key]["line_ids"].append(int(line["id"]))
     return sorted(
         grouped.values(),
@@ -999,6 +1021,14 @@ def current_event_rounds_revision(conn: sqlite3.Connection) -> str:
 
 def payment_revision(conn: sqlite3.Connection, lines: list[sqlite3.Row], pending_count: int = 0) -> str:
     raw = f"{open_lines_payment_revision(lines, pending_count)}|rounds:{current_event_rounds_revision(conn)}"
+    for person_id in sorted({line["person_id"] for line in lines}):
+        policy = conn.execute(
+            "SELECT COALESCE(MAX(id),0) FROM credit_policy_events WHERE person_id=?", (person_id,)
+        ).fetchone()[0]
+        balance_revision = conn.execute(
+            "SELECT COALESCE(MAX(id),0) FROM credit_entries WHERE person_id=?", (person_id,)
+        ).fetchone()[0]
+        raw += f"|credit:{person_id}:{policy}:{balance_revision}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
@@ -1042,6 +1072,7 @@ def build_person_round_deduction_plan(conn: sqlite3.Connection, person_id: int) 
           AND ol.quantity > 0
           AND ol.event_open = 1
           AND COALESCE(ol.admin_only_snapshot, 0) = 0
+          AND NOT EXISTS(SELECT 1 FROM credit_allocations ca WHERE ca.original_order_line_id=ol.id)
           AND ol.item_name_snapshot <> ?
           AND COALESCE(i.name, '') <> ?
         ORDER BY ol.unit_price_eur ASC, ol.consumed_date ASC, ol.created_at ASC, ol.id ASC
@@ -1643,6 +1674,7 @@ def add_order_line(
           AND consumed_date = ?
           AND event_open = 1
           AND quantity > 0
+          AND NOT EXISTS(SELECT 1 FROM credit_allocations ca WHERE ca.original_order_line_id=order_lines.id)
           AND (EXISTS(SELECT 1 FROM booking_sources bs WHERE bs.original_order_line_id=order_lines.id)
                OR EXISTS(SELECT 1 FROM round_units ru WHERE ru.original_order_line_id=order_lines.id))
         ORDER BY id DESC
@@ -1692,6 +1724,11 @@ def add_order_line(
 
 
 def remove_from_order_line(conn: sqlite3.Connection, line_id: int, quantity: int, allow_session_id: int | None = None):
+    try:
+        from app.services.credit_settlement import guard_line
+    except ImportError:
+        from services.credit_settlement import guard_line
+    guard_line(conn, line_id)
     row = conn.execute("SELECT * FROM order_lines WHERE id = ?", (line_id,)).fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Offener Posten nicht gefunden")
@@ -2715,7 +2752,13 @@ def config():
 
 @app.get("/api/people")
 def list_people():
+    try:
+        from .services.credit_ledger import read as read_credit
+    except ImportError:
+        from services.credit_ledger import read as read_credit
+
     with get_conn() as conn:
+        show_credit = setting_bool(conn, "show_person_popup_total", "1")
         people = conn.execute(
             """
             SELECT *
@@ -2757,6 +2800,8 @@ def list_people():
                     "member_message_count": len(member_messages),
                 }
             )
+            if show_credit:
+                result[-1]["credit_balance_cents"] = int(read_credit(conn, person["id"])["balance_cents"])
         return result
 
 
@@ -4533,7 +4578,7 @@ def calculate_cashup_preview(conn: sqlite3.Connection):
     ).fetchall()
     gross_lines = len(rows)
     gross_items = sum(int(row["quantity"]) for row in rows)
-    gross_total = round(sum(int(row["quantity"]) * float(row["unit_price_eur"]) for row in rows), 2)
+    gross_total = round(sum(credit_debt_residual(conn, row) for row in rows) / 100, 2)
     remaining_by_line = {int(row["id"]): int(row["quantity"]) for row in rows}
     for item in auto_rounds.get("deductions", []):
         line_id = int(item["line_id"])
@@ -4543,10 +4588,24 @@ def calculate_cashup_preview(conn: sqlite3.Connection):
         for row in rows
         if remaining_by_line[int(row["id"])] > 0
     ]
+    for detail in details:
+        original = next(row for row in rows if row["id"] == detail["line_id"])
+        settled = round(int(original["quantity"]) * float(original["unit_price_eur"]) * 100) - credit_debt_residual(
+            conn, original
+        )
+        detail["subtotal_eur"] = round(detail["subtotal_eur"] - settled / 100, 2)
+        if detail["subtotal_eur"] < 0:
+            raise HTTPException(409, "Guthabenzuordnung übersteigt Kassensturzposten")
     count_lines = len(details)
     count_items = sum(int(row["quantity"]) for row in details)
     total = round(sum(float(row["subtotal_eur"]) for row in details), 2)
     return {
+        "revision": hashlib.sha256(
+            (
+                payment_revision(conn, get_open_lines(conn), pending_request_count(conn))
+                + str(current_event_start_transaction_id(conn))
+            ).encode()
+        ).hexdigest()[:24],
         "closed_lines": count_lines,
         "closed_items": count_items,
         "total": total,
@@ -4577,6 +4636,11 @@ def admin_cashup(req: CashupRequest):
     with get_conn() as conn:
         require_pin(conn, req.pin)
         conn.execute("BEGIN IMMEDIATE")
+        cashup_payload = req.model_dump(exclude={"pin", "operation_id"})
+        if req.operation_id:
+            previous = correction_service.replay(conn, req.operation_id, "cashup", cashup_payload)
+            if previous is not None:
+                return previous
         ensure_no_active_self_payments(conn)
         if conn.execute(
             "SELECT 1 FROM change_requests cr JOIN order_lines ol ON ol.id=cr.order_line_id WHERE cr.status='PENDING' AND ol.item_name_snapshot=?",
@@ -4584,9 +4648,51 @@ def admin_cashup(req: CashupRequest):
         ).fetchone():
             raise HTTPException(409, "Rundenstornierung wartet auf Entscheidung; vor Kassensturz klären")
         data = calculate_cashup_preview(conn)
+        if req.expected_revision is not None and req.expected_revision != data["revision"]:
+            raise HTTPException(409, "Kassensturz-Vorschau wurde zwischenzeitlich geändert")
         auto_rounds = data.get("auto_rounds", {})
         if data["gross_lines"] or int(auto_rounds.get("rounds_count", 0) or 0) > 0:
             apply_auto_round_deductions(conn, auto_rounds)
+        try:
+            from app.services import credit_settlement, credit_ledger
+        except ImportError:
+            from services import credit_settlement, credit_ledger
+        credit_results = []
+        for member_row in conn.execute(
+            "SELECT DISTINCT person_id FROM order_lines WHERE quantity>0 AND event_open=1 ORDER BY person_id"
+        ).fetchall():
+            person_id = member_row[0]
+            policy_event = credit_settlement.policy(conn, person_id)
+            if not policy_event:
+                continue
+            lines = [
+                line
+                for line in get_open_lines(conn, person_id)
+                if line["event_open"] and line["item_name_snapshot"] != ROUND_ITEM_NAME
+            ]
+            amount = min(
+                credit_ledger.read(conn, person_id)["balance_cents"], sum(line["debt_cents"] for line in lines)
+            )
+            if amount <= 0:
+                continue
+            revision = payment_revision(conn, lines, 0)
+            payload = dict(
+                person_id=person_id,
+                action="settle",
+                amount_cents=amount,
+                expected_revision=revision,
+                expected_balance_cents=credit_ledger.read(conn, person_id)["balance_cents"],
+                confirmed=True,
+                reason="Guthaben beim Kassensturz laut bestätigter Mitgliedseinstellung",
+                operation_id=f"cashup-credit:{person_id}:{revision}:{policy_event['id']}",
+            )
+            credit_results.append(
+                credit_settlement.settle(
+                    conn, payload, lines, revision, authorization="cashup-policy", policy_event=policy_event
+                )
+            )
+        data["credit_settlements"] = credit_results
+        data["credit_used_cents"] = sum(result["amount_cents"] for result in credit_results)
         if data["closed_lines"] or int(auto_rounds.get("rounds_count", 0) or 0) > 0:
             cashup_tx = log_transaction(
                 conn,
@@ -4604,8 +4710,11 @@ def admin_cashup(req: CashupRequest):
                 "UPDATE order_lines SET event_open = 0, updated_at = ? WHERE quantity > 0 AND event_open = 1",
                 (now_text(),),
             )
+        result = {"status": "ok", **data}
+        if req.operation_id:
+            correction_service.receipt(conn, req.operation_id, "cashup", cashup_payload, result)
         conn.commit()
-        return {"status": "ok", **data}
+        return result
 
 
 def pending_request_count(conn: sqlite3.Connection) -> int:
@@ -4712,7 +4821,7 @@ def cancel_round_units(conn, unit_ids, identity, reason, *, request_id=None):
             ensure_no_active_self_payment(conn, deduction["person_id"])
             correction_service.guard_uncertain_payment(conn, deduction["person_id"])
             if conn.execute(
-                "SELECT 1 FROM transactions WHERE person_id=? AND type IN ('PAID_CASH','PAID_SUMUP') AND id>(SELECT transaction_id FROM transaction_items WHERE id=?)",
+                "SELECT 1 FROM transactions WHERE person_id=? AND type IN ('PAID_CASH','PAID_SUMUP','CREDIT_SETTLEMENT') AND id>(SELECT transaction_id FROM transaction_items WHERE id=?)",
                 (deduction["person_id"], deduction["transaction_item_id"]),
             ).fetchone():
                 correction_service.intervention(
@@ -5462,6 +5571,24 @@ async def admin_person_credit(request: Request):
             require_pin(conn, pin)
             if payload.get("action") == "read":
                 result = read(conn, payload.get("person_id"))
+                policy_row = conn.execute(
+                    "SELECT enabled FROM credit_policy_events WHERE person_id=? ORDER BY id DESC LIMIT 1",
+                    (payload.get("person_id"),),
+                ).fetchone()
+                result["auto_use_at_cashup"] = bool(policy_row and policy_row[0])
+            elif payload.get("action") in {"configure_auto_use", "settle"}:
+                try:
+                    from app.services import credit_settlement
+                except ImportError:
+                    from services import credit_settlement
+                conn.execute("BEGIN IMMEDIATE")
+                if payload["action"] == "configure_auto_use":
+                    result = credit_settlement.configure(conn, payload)
+                else:
+                    lines = get_open_lines(conn, payload.get("person_id"))
+                    pending = get_pending_requests_for_person(conn, payload.get("person_id"))
+                    result = credit_settlement.settle(conn, payload, lines, payment_revision(conn, lines, len(pending)))
+                conn.commit()
             else:
                 result = append(conn, payload)
         return JSONResponse(result, headers=headers)
@@ -6536,12 +6663,12 @@ def admin_statistics(req: StatisticsRequest):
         ).fetchall()
         for row in open_rows:
             qty = int(row["quantity"] or 0)
-            total = qty * float(row["unit_price_eur"] or 0)
+            total = credit_debt_residual(conn, row) / 100
             cost = qty * float(row["unit_purchase_price_eur"] or 0)
             open_summary["items"] += qty
             open_summary["total_eur"] += total
             open_summary["cost_eur"] += cost
-            open_summary["profit_eur"] += total - cost
+            open_summary["profit_eur"] += qty * float(row["unit_price_eur"] or 0) - cost
             person_id = int(row["person_id"])
             person = open_people.setdefault(
                 person_id,
@@ -6558,12 +6685,12 @@ def admin_statistics(req: StatisticsRequest):
             person["open_items"] += qty
             person["open_total_eur"] += total
             person["open_cost_eur"] += cost
-            person["open_profit_eur"] += total - cost
+            person["open_profit_eur"] += qty * float(row["unit_price_eur"] or 0) - cost
             if int(row["event_open"] or 0) == 1:
                 event_summary["items"] += qty
                 event_summary["total_eur"] += total
                 event_summary["cost_eur"] += cost
-                event_summary["profit_eur"] += total - cost
+                event_summary["profit_eur"] += qty * float(row["unit_price_eur"] or 0) - cost
 
         rounds = {
             "count": 0,
@@ -6615,8 +6742,30 @@ def admin_statistics(req: StatisticsRequest):
         ]
 
         legacy_corrections = ambiguous_correction_transactions(conn)
+        # Gross manual records and signed adjustments/corrections are separate
+        # all-time ledger movements, not additional sales or verified transfers.
+        credit_movements = dict(
+            conn.execute(
+                "SELECT t.type,SUM(e.amount_cents) FROM credit_entries e "
+                "JOIN transactions t ON t.id=e.transaction_id GROUP BY t.type"
+            ).fetchall()
+        )
         return {
             "consumption_basis": "current-net-corrected",
+            "credit": {
+                "cash_funding_recorded_cents": credit_movements.get("CREDIT_FUNDING_CASH", 0),
+                "card_funding_recorded_cents": credit_movements.get("CREDIT_FUNDING_CARD_RECORDED", 0),
+                "payout_recorded_cents": -credit_movements.get("CREDIT_PAYOUT_RECORDED", 0),
+                "adjustments_cents": credit_movements.get("CREDIT_ADJUSTMENT", 0),
+                "corrections_cents": credit_movements.get("CREDIT_CORRECTION", 0),
+                "consumed_cents": conn.execute(
+                    "SELECT COALESCE(SUM(amount_cents),0) FROM credit_allocations"
+                ).fetchone()[0],
+                "remaining_liability_cents": conn.execute(
+                    "SELECT COALESCE(SUM(amount_cents),0) FROM credit_entries"
+                ).fetchone()[0],
+                "basis": "all-time-ledger-not-additional-beverage-revenue",
+            },
             "historical_correction_coverage": "unverified" if legacy_corrections else "new-source-linked-operations",
             "legacy_ambiguous_correction_transactions": legacy_corrections,
             "period": {**period, "include_admin_items": include_admin_items},
@@ -6767,7 +6916,7 @@ def export_open_lines(req: PinRequest):
                     r["quantity"],
                     decimal_comma(r["unit_price_eur"]),
                     decimal_comma(r["unit_purchase_price_eur"] if "unit_purchase_price_eur" in r.keys() else 0),
-                    decimal_comma(int(r["quantity"]) * float(r["unit_price_eur"])),
+                    decimal_comma(credit_debt_residual(conn, r) / 100),
                     decimal_comma(
                         int(r["quantity"])
                         * float(r["unit_purchase_price_eur"] if "unit_purchase_price_eur" in r.keys() else 0)
@@ -6816,7 +6965,7 @@ def export_item_summary(req: PinRequest):
                 unit_price_eur,
                 unit_purchase_price_eur,
                 SUM(quantity) AS qty,
-                SUM(quantity * unit_price_eur) AS total,
+                SUM(quantity * unit_price_eur - COALESCE((SELECT SUM(ca.amount_cents)/100.0 FROM credit_allocations ca WHERE ca.original_order_line_id=order_lines.id),0)) AS total,
                 SUM(quantity * unit_purchase_price_eur) AS purchase_total,
                 SUM(quantity * (unit_price_eur - unit_purchase_price_eur)) AS profit_total
             FROM order_lines

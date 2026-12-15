@@ -11,20 +11,63 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from contextlib import closing
+from contextlib import closing, nullcontext
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
     from app.services.member_contacts import normalize_email
+    from app.services.reminder_rules import disabled_default_record, evaluate_rule, parse_rule_record
     from app.services.payment_request_store import MAX_CENTS, SOURCE_KEYS, _integer, _json, _moment, _price, _text
 except ImportError:
     from services.member_contacts import normalize_email
+    from services.reminder_rules import disabled_default_record, evaluate_rule, parse_rule_record
     from services.payment_request_store import MAX_CENTS, SOURCE_KEYS, _integer, _json, _moment, _price, _text
 
 MODE = "MANUAL_NO_LINK"
 STATUSES = {"SIMULATED_SUCCESS", "SIMULATED_FAILURE", "UNKNOWN"}
 COOLDOWN_SECONDS = 86400
+
+
+class ReminderConflict(ValueError):
+    """Stale revision or changed operation intent."""
+
+
+def default_configuration():
+    # No owner-approved threshold/time interval is inferred. Inactive nullable
+    # settings require explicit values before activation; no environment overlay.
+    return dict(schema_version=1, revision=0, dispatch_mode="approval", scheduling_enabled=False,
+                direct_dispatch_enabled=False, cooldown_seconds=None, schedule_interval_seconds=None,
+                schedule_timezone="UTC", rule_mode="simple", rule=disabled_default_record())
+
+
+def _configuration_values(record):
+    expected = set(default_configuration()) - {"revision"}
+    if type(record) is not dict or set(record) != expected or type(record["schema_version"]) is not int or record["schema_version"] != 1:
+        raise ValueError("Invalid versioned reminder configuration")
+    if record["dispatch_mode"] not in ("approval", "direct") or record["rule_mode"] not in ("simple", "advanced"):
+        raise ValueError("Invalid dispatch or rule mode")
+    for key in ("scheduling_enabled", "direct_dispatch_enabled"):
+        if type(record[key]) is not bool:
+            raise ValueError("Explicit boolean required")
+    for key, low, high in (("cooldown_seconds", 60, 31536000), ("schedule_interval_seconds", 60, 2592000)):
+        if record[key] is not None:
+            _integer(record[key], low, high)
+    # UTC is portable without installing an external timezone database. This
+    # fixed-interval scheduler never infers local wall-clock/DST schedule policy.
+    if record["schedule_timezone"] != "UTC":
+        raise ValueError("Only explicit UTC interval scheduling supported")
+    rule = parse_rule_record(record["rule"])
+    if record["rule_mode"] == "simple" and rule.root.is_group:
+        raise ValueError("Simple mode requires one numeric condition")
+    if record["direct_dispatch_enabled"] and record["dispatch_mode"] != "direct":
+        raise ValueError("Direct activation requires direct mode")
+    if record["scheduling_enabled"] or record["direct_dispatch_enabled"]:
+        if record["cooldown_seconds"] is None or not rule.enabled:
+            raise ValueError("Activation requires explicit cooldown and enabled rule")
+    if record["scheduling_enabled"] and record["schedule_interval_seconds"] is None:
+        raise ValueError("Scheduling requires explicit interval")
+    return json.loads(_json(record))
 
 
 def _fingerprint(email):
@@ -49,6 +92,158 @@ class SQLiteReminderStore:
         conn.execute("PRAGMA foreign_keys=ON")
         conn.row_factory = sqlite3.Row
         return conn
+
+    @staticmethod
+    def _config(conn):
+        current = default_configuration()
+        for row in conn.execute("SELECT * FROM reminder_policy_events ORDER BY revision"):
+            event = json.loads(row["payload"])
+            values = _configuration_values(event["values"])
+            if row["revision"] != current["revision"] + 1 or event["expected_revision"] != current["revision"]:
+                raise ValueError("Invalid policy revision history")
+            if row["operation_id"] != event["operation_id"] or event["action"] != "configure" or event["actor"] != "admin-pin":
+                raise ValueError("Invalid policy identity")
+            _text(event["reason"])
+            _timestamp(event["at"])
+            current = dict(values, revision=row["revision"])
+        return current
+
+    @staticmethod
+    def _config_view(current):
+        return dict(current, rule_description=parse_rule_record(current["rule"]).description,
+                    synthetic=True, capability="SYNTHETIC_NO_LINK", live_delivery_ready=False,
+                    retention_months_after_settlement=12, retention_deletion_enabled=False,
+                    effective_cooldown_seconds=current["cooldown_seconds"], payment_link=None)
+
+    def configuration(self):
+        with closing(self._connect()) as conn:
+            return self._config_view(self._config(conn))
+
+    def configure(self, *, operation_id, expected_revision, confirmed, reason, values):
+        _text(operation_id)
+        _text(reason)
+        _integer(expected_revision, 0, 2147483647)
+        if confirmed is not True:
+            raise ValueError("Explicit configuration confirmation required")
+        values = _configuration_values(values)
+        inputs = dict(action="configure", operation_id=operation_id, expected_revision=expected_revision,
+                      reason=reason, values=values, actor="admin-pin")
+        with closing(self._connect()) as conn, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            current = self._config(conn)
+            old = conn.execute("SELECT * FROM reminder_policy_events WHERE operation_id=?", (operation_id,)).fetchone()
+            if old:
+                event = json.loads(old["payload"])
+                if {k: event[k] for k in inputs} != inputs:
+                    raise ReminderConflict("Configuration operation conflict")
+                return self._config_view(dict(event["values"], revision=old["revision"]))
+            if current["revision"] != expected_revision:
+                raise ReminderConflict("Stale reminder configuration")
+            event = dict(inputs, at=_moment(self.clock()).isoformat())
+            conn.execute("INSERT INTO reminder_policy_events VALUES(?,?,?)", (expected_revision + 1, operation_id, _json(event)))
+            self.fault("before-commit", conn)
+            return self._config_view(dict(values, revision=expected_revision + 1))
+
+    @staticmethod
+    def _permission(conn, member):
+        current = dict(member_id=member, revision=0, status="missing", purpose="reminder",
+                       legal_basis=None, evidence=None)
+        for row in conn.execute("SELECT * FROM reminder_permission_events WHERE member_id=? ORDER BY revision", (member,)):
+            event = json.loads(row["payload"])
+            if event["member_id"] != member or event["operation_id"] != row["operation_id"] or event["action"] != "permission":
+                raise ValueError("Invalid permission identity")
+            if event["expected_revision"] != current["revision"] or event["actor"] != "admin-pin":
+                raise ValueError("Invalid permission revision")
+            if event["purpose"] != "reminder" or event["status"] not in ("approved", "revoked"):
+                raise ValueError("Invalid permission policy")
+            for key in ("legal_basis", "evidence", "reason"):
+                _text(event[key])
+            _timestamp(event["at"])
+            current = dict(member_id=member, revision=row["revision"], status=event["status"],
+                           purpose=event["purpose"], legal_basis=event["legal_basis"], evidence=event["evidence"])
+        return current
+
+    def permission(self, member_id):
+        _integer(member_id, 1, 2147483647)
+        with closing(self._connect()) as conn:
+            if not conn.execute("SELECT 1 FROM people WHERE id=?", (member_id,)).fetchone():
+                raise ValueError("Unknown member")
+            return self._permission(conn, member_id)
+
+    def set_permission(self, *, operation_id, member_id, expected_revision, confirmed, reason, status,
+                       purpose, legal_basis, evidence):
+        for value in (operation_id, reason, legal_basis, evidence):
+            _text(value)
+            # Minimal coded/reference evidence, not contact values or secrets.
+            if "@" in value or "://" in value:
+                raise ValueError("Contact values and links forbidden in permission evidence")
+        _integer(member_id, 1, 2147483647)
+        _integer(expected_revision, 0, 2147483647)
+        if confirmed is not True or status not in ("approved", "revoked") or purpose != "reminder":
+            raise ValueError("Explicit purpose permission confirmation required")
+        inputs = dict(action="permission", operation_id=operation_id, member_id=member_id,
+                      expected_revision=expected_revision, reason=reason, status=status, purpose=purpose,
+                      legal_basis=legal_basis, evidence=evidence, actor="admin-pin")
+        with closing(self._connect()) as conn, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            current = self._permission(conn, member_id)
+            old = conn.execute("SELECT * FROM reminder_permission_events WHERE operation_id=?", (operation_id,)).fetchone()
+            if old:
+                event = json.loads(old["payload"])
+                if {k: event[k] for k in inputs} != inputs:
+                    raise ReminderConflict("Permission operation conflict")
+                return dict(member_id=member_id, revision=old["revision"], status=status, purpose=purpose,
+                            legal_basis=legal_basis, evidence=evidence)
+            if expected_revision != current["revision"]:
+                raise ReminderConflict("Stale reminder permission")
+            revision = conn.execute("SELECT COALESCE(MAX(revision),0)+1 FROM reminder_permission_events").fetchone()[0]
+            conn.execute("INSERT INTO reminder_permission_events VALUES(?,?,?,?)",
+                         (revision, member_id, operation_id, _json(dict(inputs, at=_moment(self.clock()).isoformat()))))
+            self.fault("before-commit", conn)
+            return dict(member_id=member_id, revision=revision, status=status, purpose=purpose,
+                        legal_basis=legal_basis, evidence=evidence)
+
+    def _policy_snapshot(self, conn, member, config, now):
+        snapshot = self._snapshot(conn, member)
+        permission = self._permission(conn, member)
+        # Only outstanding amount has a proven authoritative source here. Payment
+        # age/overdue policy has no complete evidence and intentionally fails closed.
+        rule = evaluate_rule(parse_rule_record(config["rule"]), {"outstanding_cents": snapshot["amount_cents"]})
+        try:
+            from app.services.payment_request_store import SQLitePaymentRequestStore
+        except ImportError:
+            from services.payment_request_store import SQLitePaymentRequestStore
+        requests = SQLitePaymentRequestStore._validated(conn)
+        claims = [r for r in requests.values() if r["inputs"]["member_id"] == member]
+        provider_hold = bool(claims)
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE name='payment_sessions'").fetchone():
+            # Retained unresolved sessions are a conservative hold. Never infer
+            # provider success from a reminder's synthetic outcome.
+            provider_hold = provider_hold or bool(conn.execute(
+                "SELECT 1 FROM payment_sessions WHERE person_id=? AND status NOT IN ('SUCCESS','FAILED','CANCELLED')", (member,)
+            ).fetchone())
+        attempts = conn.execute("SELECT payload FROM reminder_attempts WHERE member_id=?", (member,)).fetchall()
+        cooldown = config["cooldown_seconds"]
+        unknown = any(json.loads(a[0])["status"] == "UNKNOWN" for a in attempts)
+        cooling = any(cooldown is not None and now < _timestamp(json.loads(a[0])["at"]) + timedelta(seconds=cooldown) for a in attempts)
+        code = snapshot["eligibility"]
+        if code == "ELIGIBLE":
+            if permission["status"] != "approved":
+                code = "MISSING_PERMISSION"
+            elif provider_hold:
+                code = "PROVIDER_HOLD"
+            elif unknown:
+                code = "UNKNOWN_HOLD"
+            elif cooldown is None:
+                code = "COOLDOWN_UNCONFIGURED"
+            elif cooling:
+                code = "COOLDOWN"
+            elif not rule.eligible:
+                code = "RULE_" + rule.code.upper()
+        return dict(snapshot=snapshot, permission_revision=permission["revision"],
+                    rule_result=rule.code, eligibility=code,
+                    request_revision=hashlib.sha256(_json(claims).encode()).hexdigest(),
+                    provider_hold=provider_hold)
 
     @staticmethod
     def _snapshot(conn, member):
@@ -76,10 +271,18 @@ class SQLiteReminderStore:
             _integer(claim["id"], 1, 2147483647)
             _integer(claim["quantity"], 1, MAX_CENTS)
             _price(claim["unit_price_eur"])
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE name='credit_allocations'").fetchone():
+                allocated = conn.execute(
+                    "SELECT COALESCE(SUM(amount_cents),0) FROM credit_allocations WHERE original_order_line_id=?",
+                    (row["id"],),
+                ).fetchone()[0]
+                if allocated:
+                    _integer(allocated, 0, claim["quantity"] * _price(claim["unit_price_eur"]))
+                    claim["credit_settled_cents"] = allocated
             claims.append(claim)
             if len(claims) > 1000:
                 raise ValueError("Reminder debt exceeds bounded snapshot")
-        amount = sum(c["quantity"] * _price(c["unit_price_eur"]) for c in claims)
+        amount = sum(c["quantity"] * _price(c["unit_price_eur"]) - c.get("credit_settled_cents", 0) for c in claims)
         _integer(amount, 0, MAX_CENTS)
         if amount == 0 and eligibility == "ELIGIBLE":
             eligibility = "NO_DEBT"
@@ -92,7 +295,7 @@ class SQLiteReminderStore:
             eligibility=eligibility,
         )
 
-    def preview(self, *, operation_id, member_ids, mode):
+    def preview(self, *, operation_id, member_ids, mode, _conn=None):
         _text(operation_id)
         if mode != MODE:
             raise ValueError("Explicit manual no-link mode required")
@@ -104,8 +307,9 @@ class SQLiteReminderStore:
             raise ValueError("Duplicate reminder member")
         inputs = dict(version=1, mode=MODE, member_ids=sorted(member_ids))
         now = _moment(self.clock())
-        with closing(self._connect()) as conn, conn:
-            conn.execute("BEGIN IMMEDIATE")
+        with closing(self._connect()) if _conn is None else nullcontext(_conn) as conn, conn if _conn is None else nullcontext():
+            if _conn is None:
+                conn.execute("BEGIN IMMEDIATE")
             previews = self._validated(conn)
             if conn.execute("SELECT 1 FROM reminder_confirmations WHERE operation_id=?", (operation_id,)).fetchone():
                 raise ValueError("Reminder operation identity conflict")
@@ -131,7 +335,7 @@ class SQLiteReminderStore:
             self.fault("before-commit", conn)
             return self._view(preview)
 
-    def confirm(self, *, preview_id, operation_id, confirmed, synthetic_outcomes):
+    def confirm(self, *, preview_id, operation_id, confirmed, synthetic_outcomes, _conn=None):
         for value in (preview_id, operation_id):
             _text(value)
         if confirmed is not True:
@@ -148,8 +352,9 @@ class SQLiteReminderStore:
             outcomes={str(m): synthetic_outcomes[m] for m in sorted(synthetic_outcomes)},
         )
         now = _moment(self.clock())
-        with closing(self._connect()) as conn, conn:
-            conn.execute("BEGIN IMMEDIATE")
+        with closing(self._connect()) if _conn is None else nullcontext(_conn) as conn, conn if _conn is None else nullcontext():
+            if _conn is None:
+                conn.execute("BEGIN IMMEDIATE")
             previews = self._validated(conn)
             preview = previews.get(preview_id)
             if preview is None:
@@ -165,6 +370,17 @@ class SQLiteReminderStore:
                 raise ValueError("Reminder already confirmed or operation conflict; no resend")
             if now < _timestamp(preview["created_at"]):
                 raise ValueError("Reminder clock regressed")
+            metadata_row = conn.execute("SELECT payload FROM reminder_proposal_metadata WHERE preview_id=?", (preview_id,)).fetchone()
+            cooldown = COOLDOWN_SECONDS
+            if metadata_row:
+                metadata = json.loads(metadata_row[0])
+                config = self._config(conn)
+                if metadata["configuration"] != config:
+                    raise ReminderConflict("Configuration drift; create and confirm a NEW preview")
+                actual = [self._policy_snapshot(conn, m, config, now) for m in metadata["member_ids"]]
+                if actual != metadata["evidence"] or any(r["eligibility"] != "ELIGIBLE" for r in actual):
+                    raise ReminderConflict("Permission/rule/request/cooldown drift; NEW preview required")
+                cooldown = config["cooldown_seconds"]
             eligible = {r["member_id"] for r in preview["recipients"] if r["eligibility"] == "ELIGIBLE"}
             if set(synthetic_outcomes) != eligible:
                 raise ValueError("Outcomes must match exact eligible preview members")
@@ -175,7 +391,7 @@ class SQLiteReminderStore:
                 for attempt in old["attempts"]:
                     if attempt["member_id"] in eligible and (
                         attempt["status"] == "UNKNOWN"
-                        or now < _timestamp(attempt["at"]) + timedelta(seconds=COOLDOWN_SECONDS)
+                        or now < _timestamp(attempt["at"]) + timedelta(seconds=cooldown)
                     ):
                         raise ValueError("Reminder UNKNOWN hold or synthetic cooldown; no override")
             confirmation = dict(inputs=inputs, at=now.isoformat())
@@ -284,13 +500,19 @@ class SQLiteReminderStore:
                         raise ValueError("Invalid reminder claims")
                     ids, amount = [], 0
                     for c in claims:
-                        if set(c) != SOURCE_KEYS or c["person_id"] != member:
+                        if (
+                            set(c) not in (SOURCE_KEYS, SOURCE_KEYS | {"credit_settled_cents"})
+                            or c["person_id"] != member
+                        ):
                             raise ValueError("Malformed reminder debt claim")
                         _integer(c["person_id"], 1, 2147483647)
                         _integer(c["id"], 1, 2147483647)
                         _integer(c["quantity"], 1, MAX_CENTS)
                         ids.append(c["id"])
-                        amount += c["quantity"] * _price(c["unit_price_eur"])
+                        gross = c["quantity"] * _price(c["unit_price_eur"])
+                        settled = c.get("credit_settled_cents", 0)
+                        _integer(settled, 0, gross)
+                        amount += gross - settled
                     if ids != sorted(set(ids)) or amount != r["amount_cents"]:
                         raise ValueError("Reminder claim total mismatch")
                     if r["eligibility"] == "ELIGIBLE" and not amount or r["eligibility"] == "NO_DEBT" and amount:

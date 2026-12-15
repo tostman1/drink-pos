@@ -60,6 +60,11 @@ def guard_uncertain_payment(conn, person_id):
 
 
 def sources_for_correction(conn, line, quantity):
+    try:
+        from app.services.credit_settlement import guard_line
+    except ImportError:
+        from services.credit_settlement import guard_line
+    guard_line(conn, line["id"])
     sources = conn.execute(
         """SELECT ti.*,bs.consumed_date,
         COALESCE((SELECT -SUM(cti.quantity) FROM correction_details cd

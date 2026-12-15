@@ -17,10 +17,10 @@ a consideration subject to OQ-05/07/PO-ADR-11 and separate owner decisions.
 | --- | --- |
 | Navigation / Product Owner | Task-focused booking, cashier and administration perspectives; no new auth model. Fewer nested settings, complex rules only Advanced. Mockup review decides labels/density; not approved production design. |
 | Private contacts / owner + security | Bounded DP-042 policy approved 2026-12-13 below. Wider retention, consent and reminder use remain open; no contact export approved. |
-| Credit / accounting + independent financial review | Approved zero-opening append-only ledger and explicit allocations below. No automatic debt netting/refund/cash-out. Independently verified opening migration, fee/tax/report and detailed allocation eligibility remain separately gated. |
+| Credit / accounting + independent financial review | Approved zero-opening append-only ledger, explicit allocations and the 2026-12-14 cashup-only credit consumption/partial-settlement addendum below. No general automatic debt netting, refund or cash-out. Independently verified opening migration and fee/tax/report semantics remain separately gated. |
 | Event invoices / accounting + owner | Bounded DP-046 rules approved 2026-12-13 below; validate against financial contracts. Post-close cancellation/refund/credit-note policy remains unapproved. The rejected prototype approves no financial semantics. |
 | Links / provider + security + owner | Recommend durable server landing request with immutable exact claims/revisions and short hosted sessions after safety checks. Serialize/reuse sessions; response-loss lookup by persisted unique reference then GET, never blind recreation. Duplicate reference 409 is not generic idempotency; hosted 30 minutes is not 14 days. Verified callback GET plus bounded fallback; unprocessed deactivation is not atomic cancellation. Token/secure ingress/private DSM, eligibility, actual retention/rates and late/excess allocation remain open; no live requests authorized. |
-| Reminders / owner + security | Manual individual/bulk reminders work with automation off; exact recipient/debt/request/link/expiry/history and delivery/payment preview, warnings, explicit bulk confirmation and private failure-isolated delivery. Attach only with configured VERIFIED ENABLED SumUp, otherwise fail closed or explicitly configured no-link mode. Bounded schedules/rules/follow-up, frozen intent/deduplication/cooldown; ambiguous SMTP is intervention, not blind retry. Decide permissions/eligibility, timezone, consent/templates/privacy and resend override before RL-15. |
+| Reminders / owner + security | Manual individual/bulk reminders work with automation off; exact recipient/debt/request/link/expiry/history and delivery/payment preview, warnings, explicit bulk confirmation and private failure-isolated delivery. Attach only with configured VERIFIED ENABLED SumUp, otherwise fail closed or explicitly configured no-link mode. Bounded schedules/rules/follow-up, frozen intent/deduplication/cooldown; ambiguous SMTP is intervention, not blind retry. 2026-12-14: dispatch modes (both required), permission conjunction, cooldown and post-settlement retention approved below; protected SMTP readiness, legal operational validation and verified SumUp links remain the open queue. |
 | Request validity / owner + provider | Approved default 14 local days and 1–90-day bounds; per-request immutable expiry unaffected by later settings/reminders. Hosted session lifetime differs; public server landing request/short session remains a recommendation. Provider capabilities and safe reuse eligibility require verification. |
 | Reconciliation / security + accounting | Approved default 60-minute central durable scheduler and advanced 5–1440-minute bounds, subject to verified provider limits. Durable lease, idempotent exact allocations and bounded backoff; detailed retry/late-follow-up budget and operator escalation remain gated. No extra distributed infrastructure by default. |
 | Local/remote races / accounting + owner | Exact active claims warn cashier; safe deactivation/reconciliation workflow, no atomic cancellation assumption or blanket club shutdown. UNKNOWN remains financially held; local paid bookings cannot be settled twice. Late/duplicate/excess money held/unapplied, not automatic credit/refund. Accounting correction, chargeback and restoration allocation policy remains open. |
@@ -119,6 +119,83 @@ authority for later sessions.
   concurrent modifications and duplicate finalization.
 - Use minimal existing-UI controls, not comprehensive redesign. Validate against
   financial/recovery contracts; shared migrations/runtime/UI serialize with Track A.
+
+## Bounded functional decisions — owner approved 2026-12-14
+
+Where they differ, these owner decisions supersede the 2026-12-13 scope
+bullets and the open choices in the tables above and in `STATUS.md`/
+`ROADMAP.md` (notably the general no-automatic-netting prohibition, which now
+carries the cashup-only exception below). All other approvals remain binding.
+They approve policy, not implementation, integration, live provider/mail
+execution or acceptance. This section is the normative authority; the other
+documents reference it concisely.
+
+### RL-13 — credit at cashup and existing-debt settlement
+
+- Optional per-member credit auto-use applies **at cashup only**; ordinary
+  booking and tally behavior stay unchanged until then. When enabled, cashup
+  consumes `min(available credit, eligible consumption)`; the unpaid remainder
+  stays ordinary debt and credit never goes negative. A disabled member keeps
+  the existing cashup unless a separately authorized manual settlement applies.
+- This cashup-only exception supersedes the general no-automatic-netting
+  prohibition; it is not a general automatic historical-debt netting, refund or
+  cash-out approval. Round deductions, provenance and named-event behavior are
+  preserved unchanged.
+- Explicit existing-debt partial settlement is approved: oldest eligible
+  booking first with deterministic tie-breaks, exact booking IDs, immutable
+  price/consumption/source, and settlement evidence. Stale, overlapping,
+  already-paid and unresolved-provider claims are rejected. Manual and
+  automatic settlement carry distinct authorization.
+- Cashiers may record cash/card credit deposits, reason-bearing corrections and
+  manual payout records as distinct operations. A manual payout record does not
+  execute or prove a bank/provider transfer. No automatic refund or provider
+  payout; recording card funding must not claim unverified external settlement
+  or double-count beverage revenue.
+- The member popup balance reuses existing amount visibility with server-side
+  privacy; no new member-login architecture and no credit disclosure when the
+  corresponding amount visibility is disabled.
+- Beverage consumption/sales, cash/card credit funding, credit consumption,
+  outstanding debt, remaining credit balance/liability, corrections and payouts
+  remain distinct concepts. Unresolved tax/report semantics stay a
+  narrow gate that does not block unaffected work.
+
+### RL-15 — reminder permission, dispatch, cooldown and retention
+
+- Sending permission is the conjunction of a valid email, documented purpose,
+  legal permission, current debt and cooldown readiness; the supporting record
+  is bounded, private and auditable. A rule match is not permission: contact,
+  debt, permission, cooldown, payment claims and readiness are revalidated
+  immediately before dispatch, and material drift refreshes the preview and
+  requires confirmation again.
+- **Dispatch choice resolved — both modes are required:** approval-based mode
+  is the default; rule matches create a private queue and explicit authorized
+  selected/bulk confirmation precedes sending. Direct mode requires explicit
+  administrator activation and is OFF by default. Scheduling is OFF by
+  default, manual and independent of both modes. Mode changes require
+  server-side administrator authentication and audit.
+- Rules stay in the existing typed, allowlisted, bounded AND/OR builder with
+  simple and advanced modes, German wording and fail-closed evaluation. No
+  mandatory 10 EUR / 30 day defaults. Cooldown is manually configurable,
+  bounded, validated and audited; no 14-day default approval.
+- Bounded restart deduplication and observability. UNKNOWN delivery never
+  auto-resends. An intentional resend requires authorization, a warning and
+  confirmation and creates a new audited attempt.
+- Retention is approved at 12 months **after the associated debt is fully
+  settled**: no financial, provider or reconciliation record deletion;
+  unresolved or held records are retained; legal validation precedes
+  destructive retention. This approves the policy, not its execution.
+- A genuine payment link attaches only for a verified, enabled, valid exact
+  claim with frozen amount/ID/expiry; otherwise the reminder is explicitly
+  no-link. No fabricated link or ambiguous allocation.
+
+### Open queue and exclusions (2026-12-14)
+
+Only these choices remain open: accounting/tax/fee/reporting unknowns;
+protected SMTP secret/recovery operational readiness; verified SumUp receipt
+links/top-up; legal operational permission/retention validation. The reminder
+dispatch choice is NOT open. These decisions authorize no real mail, provider,
+production, deployment, publication, installation or global-configuration
+work.
 
 ## Product operability — explicit owner approval (2026-11-24)
 

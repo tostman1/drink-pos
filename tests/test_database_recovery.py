@@ -314,7 +314,58 @@ class DatabaseRecoveryTests(unittest.TestCase):
                     source_entry_id=original["entry_id"],
                 ),
             )
-        from app.services import events
+        # Populate every v11 companion through the real exact-cent settlement
+        # service; the all-table recovery assertion below remains strict.
+        from app.services import credit_settlement, events
+
+        for _ in range(2):
+            main.add_drink(main.AddDrinkRequest(person_id=person, item_id=item))
+        main.create_round_request(main.RoundRequestIn(person_id=person, quantity=1))
+        with main.get_conn() as conn:
+            unit = conn.execute("SELECT MAX(id) FROM round_units").fetchone()[0]
+        main.deduct_round(main.RoundDeductionRequest(pin="1234", round_unit_id=unit))
+        with main.get_conn() as conn:
+            append(
+                conn,
+                dict(
+                    person_id=person,
+                    amount_cents=37,
+                    reason="Synthetic partial settlement",
+                    operation_id="recovery-partial-fund",
+                    action="adjust",
+                    confirmed=True,
+                ),
+            )
+            conn.execute("BEGIN IMMEDIATE")
+            credit_settlement.configure(
+                conn,
+                dict(
+                    person_id=person,
+                    action="configure_auto_use",
+                    enabled=False,
+                    confirmed=True,
+                    reason="Synthetic policy",
+                    operation_id="recovery-credit-policy",
+                ),
+            )
+            lines = main.get_open_lines(conn, person)
+            revision = main.payment_revision(conn, lines, 0)
+            credit_settlement.settle(
+                conn,
+                dict(
+                    person_id=person,
+                    action="settle",
+                    amount_cents=37,
+                    expected_balance_cents=37,
+                    expected_revision=revision,
+                    confirmed=True,
+                    reason="Synthetic partial settlement",
+                    operation_id="recovery-credit-settle",
+                ),
+                lines,
+                revision,
+            )
+            conn.commit()
 
         with main.get_conn() as conn:
             conn.execute("BEGIN IMMEDIATE")
@@ -468,7 +519,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 41)  # Includes immutable no-mail event close receipts.
+            self.assertEqual(len(tables), 45)  # Includes all four credit settlement companions.
             self.assertEqual(recovered.execute("SELECT count(*) FROM event_end_receipts").fetchone()[0], 1)
             for table in tables:
                 with self.subTest(table=table):

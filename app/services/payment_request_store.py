@@ -81,6 +81,11 @@ class SQLitePaymentRequestStore:
 
     @staticmethod
     def _source(conn, line_id, member_id):
+        if (
+            conn.execute("SELECT 1 FROM sqlite_master WHERE name='credit_allocations'").fetchone()
+            and conn.execute("SELECT 1 FROM credit_allocations WHERE original_order_line_id=?", (line_id,)).fetchone()
+        ):
+            raise ValueError("Partially credit-settled source is not a full-quantity payment claim")
         row = conn.execute("SELECT * FROM order_lines WHERE id=?", (line_id,)).fetchone()
         if row is None or row["person_id"] != member_id:
             raise ValueError("Missing or foreign source booking")

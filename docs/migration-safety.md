@@ -1,5 +1,42 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
+## DP-043 additive v11 credit settlement (candidate)
+
+Current schema is v11, `0011-credit-debt-settlement`, fingerprint
+`33cffad7930f3d8d553425f0073f8a5a7c471ca6941d27c32a8c7763471bc721`.
+Frozen v1–10 DDL, fingerprints, checksums and receipts remain unchanged; v10's
+checksum explicitly binds `V10_SCHEMA`, not the moving current fingerprint.
+Fresh initialization establishes direct v11; exact recognized historical suffixes
+append the four empty companion tables atomically. No historical credit/debt
+inference or original booking/price rewrite. Original RL-06 v2 artifacts unchanged.
+
+Immutable policy events default absent/OFF. Settlement companions classify the
+frozen v4 ledger debit as settlement (not an arbitrary adjustment) with distinct
+manual PIN versus cashup-policy authorization, exact original booking IDs and
+integer-cent allocations. Monetary residual readers subtract allocations once;
+full settlement closes remaining debt quantity without changing original TI.
+Allocation/debit/audit/receipt share the caller's BEGIN IMMEDIATE and commit.
+Replaying a committed operation returns its original response. Adjustment
+compensation of a settlement is prohibited; no refund/payout policy is inferred.
+
+Pending corrections, active/UNKNOWN provider sessions, overlapping local claims,
+stale revisions/balances and ambiguous original-source quantities reject. A line
+with credit allocations cannot merge newer drinks or undergo ordinary correction
+or round removal. Matching, unreversed round deductions are reserved newest-source
+first in immutable companion evidence, leaving the oldest original consumption
+eligible for credit. Snapshot mismatch or incomplete quantities fail closed;
+reserved round sources cannot be automatically restored. Current v8 full-quantity
+claims refuse partially settled lines until exact provider integration. Reminder
+snapshots preserve original quantity and price plus exact allocated cents, and
+validate/revalidate the residual debt rather than inflate the claim. Beverage
+consumption and credit settlement remain distinct;
+credit settlement is not added to paid-cash/card revenue or tax recognition.
+
+Use protected all-table EF-08 snapshots and isolated new-root recovery; credit
+policy, allocations, original ledger and operation receipts must all survive.
+No image-only downgrade, production upgrade, external transfer or device/provider
+acceptance is authorized by this candidate migration.
+
 ## DP-046 additive v10 successful NO-EMAIL finalization
 
 Current schema is v10, `0010-no-mail-event-end-receipts`, fingerprint

@@ -17,7 +17,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = 10
+VERSION = 12
 APPLICATION_ID = 0x44504F53
 # Exact sqlite_master fingerprint of synthetic current baseline at 65d7a869.
 # No custom triggers/indexes/prototype tables, no historical-release claim.
@@ -42,7 +42,9 @@ V6_SCHEMA = "212fb1a4c73cb824a72171195ab53d711dbf10eda10cf775462158c4091c6f67"
 V7_SCHEMA = "67b7c4428b912baeb660ea6f7076cc1d06c071094d48ceb3590885a9c0b3df58"
 V8_SCHEMA = "ab9298fb1a9b84b3a2d239ad8a7a7fed3da01fa800d1f3c0c1da8220d247a3bb"
 V9_SCHEMA = "dd87282477e5fbabbb7398ff06fe01ac075bf8e3ba3e84fdd89929f837c86abd"
-CURRENT_SCHEMA = "651414f35080ee9e26af2e3adff4cac5da334cc9ddd2aa3c1e9d86e05645cddd"
+V10_SCHEMA = "651414f35080ee9e26af2e3adff4cac5da334cc9ddd2aa3c1e9d86e05645cddd"
+V11_SCHEMA = "33cffad7930f3d8d553425f0073f8a5a7c471ca6941d27c32a8c7763471bc721"
+CURRENT_SCHEMA = "fe0915e088568c0d13d025543908939df1e8aa001e19f1a4e5691e44d75ea045"
 TRANSITION_ID = "0002-transaction-integrity"
 try:
     from app.db.transaction_schema import SQL as TRANSACTION_SQL, initialize as initialize_transaction_schema
@@ -116,7 +118,23 @@ try:
 except ImportError:
     from db.event_end_schema import SQL as EVENT_END_SQL, initialize as initialize_event_end_schema
 EVENT_END_CHECKSUM = hashlib.sha256(
-    (EVENT_END_ID + "\n" + V9_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + "\n".join(EVENT_END_SQL)).encode()
+    (EVENT_END_ID + "\n" + V9_SCHEMA + "\n" + V10_SCHEMA + "\n" + "\n".join(EVENT_END_SQL)).encode()
+).hexdigest()
+SETTLEMENT_ID = "0011-credit-debt-settlement"
+try:
+    from app.db.credit_settlement_schema import SQL as SETTLEMENT_SQL, initialize as initialize_settlement_schema
+except ImportError:
+    from db.credit_settlement_schema import SQL as SETTLEMENT_SQL, initialize as initialize_settlement_schema
+SETTLEMENT_CHECKSUM = hashlib.sha256(
+    (SETTLEMENT_ID + "\n" + V10_SCHEMA + "\n" + V11_SCHEMA + "\n" + "\n".join(SETTLEMENT_SQL)).encode()
+).hexdigest()
+REMINDER_POLICY_ID = "0012-private-synthetic-reminder-policy"
+try:
+    from app.db.reminder_policy_schema import SQL as REMINDER_POLICY_SQL, initialize as initialize_reminder_policy_schema
+except ImportError:
+    from db.reminder_policy_schema import SQL as REMINDER_POLICY_SQL, initialize as initialize_reminder_policy_schema
+REMINDER_POLICY_CHECKSUM = hashlib.sha256(
+    (REMINDER_POLICY_ID + "\n" + V11_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + "\n".join(REMINDER_POLICY_SQL)).encode()
 ).hexdigest()
 
 
@@ -131,7 +149,9 @@ def contracts():
         7: (ACCEPTANCE_ID, ACCEPTANCE_CHECKSUM, V7_SCHEMA),
         8: (PAYMENT_REQUEST_ID, PAYMENT_REQUEST_CHECKSUM, V8_SCHEMA),
         9: (REMINDER_ID, REMINDER_CHECKSUM, V9_SCHEMA),
-        10: (EVENT_END_ID, EVENT_END_CHECKSUM, CURRENT_SCHEMA),
+        10: (EVENT_END_ID, EVENT_END_CHECKSUM, V10_SCHEMA),
+        11: (SETTLEMENT_ID, SETTLEMENT_CHECKSUM, V11_SCHEMA),
+        12: (REMINDER_POLICY_ID, REMINDER_POLICY_CHECKSUM, CURRENT_SCHEMA),
     }
 
 
@@ -202,6 +222,8 @@ def inspect_connection(conn: sqlite3.Connection) -> dict:
         V7_SCHEMA,
         V8_SCHEMA,
         V9_SCHEMA,
+        V10_SCHEMA,
+        V11_SCHEMA,
         CURRENT_SCHEMA,
     }:
         return result
@@ -397,6 +419,8 @@ def migrate(
                     8: (initialize_payment_request_schema, "after-payment-request-schema"),
                     9: (initialize_reminder_schema, "after-reminder-schema"),
                     10: (initialize_event_end_schema, "after-event-end-schema"),
+                    11: (initialize_settlement_schema, "after-settlement-schema"),
+                    12: (initialize_reminder_policy_schema, "after-reminder-policy-schema"),
                 }
                 for target in range(source_version + 1, VERSION + 1):
                     extension, stage = extensions[target]

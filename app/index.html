@@ -321,6 +321,7 @@
     <div class="dialog-content">
       <h2 id="dialogName"></h2>
       <div class="dialog-total" id="dialogTotal"></div>
+      <div class="dialog-total" id="dialogCredit" hidden></div>
       <div class="notice-panel" id="personNoticePanel" aria-live="polite"></div>
 
       <div class="panel" id="billPanel">
@@ -2533,6 +2534,10 @@
       const dialogTotal = document.getElementById('dialogTotal');
       dialogTotal.textContent = `Offen: ${money(paymentDueForPerson(currentPerson))}`;
       dialogTotal.style.display = showPersonPopupTotal ? 'block' : 'none';
+      const dialogCredit = document.getElementById('dialogCredit');
+      const showCredit = showPersonPopupTotal && Number.isInteger(currentPerson.credit_balance_cents);
+      dialogCredit.hidden = !showCredit;
+      dialogCredit.textContent = showCredit ? `Guthaben: ${money(currentPerson.credit_balance_cents / 100)}` : '';
       updatePaymentChoiceButtons();
       document.getElementById('billPanel').style.display = adminMode ? 'block' : 'none';
       document.getElementById('adminHistoryPanel').style.display = adminMode ? 'block' : 'none';
@@ -3208,7 +3213,9 @@
     }
 
     function openActionDialog(title, bodyHtml, confirmText, confirmClass, onConfirm, options = {}) {
+      if (pendingCashup) { showStatus('Ungeklärter Kassensturz – zuerst gleichen Vorgang klären.'); return; }
       const dialog = document.getElementById('actionDialog');
+      delete dialog.dataset.cashup;
       document.getElementById('actionTitle').textContent = title;
       document.getElementById('actionBody').innerHTML = bodyHtml;
       const buttons = document.getElementById('actionButtons');
@@ -3458,7 +3465,7 @@
     }
 
     async function toggleAdmin() {
-      if (adminMode) { adminMode = false; adminPin = null; sessionStorage.removeItem('drinkPosAdminPin'); updateAdminUi(); updateDialogInfo(); showStatus('Admin-Modus beendet'); return; }
+      if (adminMode) { discardCashupState(); adminMode = false; adminPin = null; sessionStorage.removeItem('drinkPosAdminPin'); updateAdminUi(); updateDialogInfo(); showStatus('Admin-Modus beendet'); return; }
       const pin = prompt('Admin-PIN eingeben:', adminPin || ''); if (!pin) return;
       try {
         const data = await apiPost('/api/admin-login', { pin });
@@ -3518,7 +3525,7 @@
       const closedPositions = groupLinesForDisplay(preview.details || [], true).length;
       if (!hasRounds) {
         return `
-          <div class="muted">Die aktuelle Strichliste wird geschlossen. Die offenen Rechnungen bleiben unverändert.</div>
+          <div class="muted">Die aktuelle Strichliste wird geschlossen. Bei aktivierter Mitgliedseinstellung wird verfügbares Guthaben mit geeigneten Posten verrechnet; der Rest bleibt offen. Der Server berechnet den tatsächlichen Guthabenverbrauch beim Bestätigen.</div>
           ${lineTableHtml(preview.details || [], true)}
           <div class="action-total"><span>${preview.closed_items} Striche · ${closedPositions} Positionen</span><span>${money(preview.total)}</span></div>
         `;
@@ -3537,7 +3544,7 @@
         <div class="muted">EK abgezogen: ${money(autoRounds.deducted_purchase_eur || 0)} · Ergebnis gegen EK: ${money(autoRounds.profit_vs_purchase_eur || 0)} · Ergebnis gegen VK: ${money(autoRounds.profit_vs_retail_eur || 0)}</div>
       `;
       return `
-        <div class="muted">Bestätigte Runden werden zuerst automatisch von der aktuellen Strichliste abgezogen. Danach wird die Strichliste geschlossen; die offenen Rechnungen bleiben bestehen.</div>
+        <div class="muted">Bestätigte Runden werden zuerst automatisch abgezogen. Danach wird die Strichliste geschlossen. Bei aktivierter Mitgliedseinstellung verrechnet der Server verfügbares Guthaben mit geeigneten Posten; der Rest bleibt offen.</div>
         ${roundsHtml}
         ${deductionsHtml}
         <h3>Nach dem Rundenabzug</h3>
@@ -3547,25 +3554,92 @@
       `;
     }
 
+    let pendingCashup = null;
+    let cashupLifecycle = 0;
+    let cashupPreviewBusy = false;
+    function discardCashupState() {
+      cashupLifecycle += 1;
+      pendingCashup = null;
+      cashupPreviewBusy = false;
+      const dialog = document.getElementById('actionDialog');
+      if (dialog?.dataset.cashup === 'true') {
+        dialog.oncancel = null;
+        delete dialog.dataset.cashup;
+        dialog.close();
+        document.getElementById('actionBody').replaceChildren();
+        document.getElementById('actionButtons').replaceChildren();
+      }
+    }
+    window.addEventListener('pagehide', discardCashupState);
+
+    function lockCashupDialog(pending) {
+      const dialog = document.getElementById('actionDialog');
+      dialog.oncancel = event => { if (pendingCashup) event.preventDefault(); };
+      document.getElementById('actionCancelButton').disabled = !!pending;
+      const button = document.getElementById('actionConfirmButton');
+      button.disabled = !!pending?.busy;
+      button.textContent = pending ? 'Erneut senden (gleiche Vorgangs-ID)' : 'Kassensturz durchführen';
+    }
+
+    async function sendCashup(payload, lifecycle) {
+      if (lifecycle !== cashupLifecycle || !adminMode || !adminPin || pendingCashup?.busy) return false;
+      const replay = !!pendingCashup;
+      const pending = pendingCashup || {payload: Object.freeze({...payload}), body: JSON.stringify(payload), busy: false};
+      pendingCashup = pending;
+      pending.busy = true;
+      lockCashupDialog(pending);
+      const active = () => lifecycle === cashupLifecycle && adminMode && !!adminPin && pendingCashup === pending;
+      try {
+        const res = await fetch('/api/admin/cashup', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: pending.body, cache: 'no-store'});
+        if (!active()) return false;
+        const data = await res.json();
+        if (!active()) return false;
+        if (!res.ok) {
+          if (replay || ![400, 401, 403, 404, 409, 422].includes(res.status) || typeof data.detail !== 'string') throw new Error('Uncertain response');
+          pendingCashup = null;
+          lockCashupDialog(null);
+          document.getElementById('actionConfirmButton').disabled = true;
+          showStatus(data.detail + ' – Vorschau neu laden.');
+          return false;
+        }
+        if (data.status !== 'ok' || !Number.isInteger(data.closed_items) || !Number.isFinite(data.total) || !Number.isInteger(data.credit_used_cents) || data.credit_used_cents < 0) throw new Error('Incomplete response');
+        await loadPeople(true);
+        if (!active()) return false;
+        pendingCashup = null;
+        const roundsText = Number(data.auto_rounds?.rounds_count || 0) > 0 ? ` · ${data.auto_rounds.rounds_count} Runde(n) automatisch` : '';
+        showStatus(`Kassensturz abgeschlossen: ${data.closed_items} Striche · ${money(data.total)}${roundsText} · Guthaben verrechnet: ${money(data.credit_used_cents / 100)}`);
+        document.getElementById('actionDialog').oncancel = null;
+        return true;
+      } catch {
+        if (!active()) return false;
+        pending.busy = false;
+        lockCashupDialog(pending);
+        document.getElementById('actionBody').textContent = 'Ungewisser Kassensturz: möglicherweise bereits gespeichert. Keine neue Abrechnung starten. Zustand prüfen und mit gleicher Vorgangs-ID erneut senden.';
+        showStatus('Ungewisser Kassensturz – gleiche Vorgangs-ID beibehalten');
+        return false;
+      }
+    }
+
     async function cashupEvent() {
       if (!adminMode || !adminPin) { showStatus('Bitte zuerst Admin-Modus aktivieren.'); return; }
+      if (pendingCashup || cashupPreviewBusy || (document.getElementById('actionDialog').open && document.getElementById('actionDialog').dataset.cashup === 'true')) { showStatus('Kassensturz bereits offen – gleichen Vorgang klären.'); return; }
+      const lifecycle = cashupLifecycle;
+      cashupPreviewBusy = true;
       try {
         const preview = await apiPost('/api/admin/cashup-preview', { pin: adminPin });
+        if (lifecycle !== cashupLifecycle || !adminMode || !adminPin) return;
+        if (typeof preview.revision !== 'string' || !preview.revision) throw new Error('Ungültige Kassensturz-Vorschau.');
         const autoRounds = preview.auto_rounds || {};
         if (Number(preview.gross_items ?? preview.closed_items ?? 0) === 0 && Number(autoRounds.rounds_count || 0) === 0) { showStatus('Keine Striche für den Kassensturz vorhanden.'); return; }
-        const body = `
-          <div class="muted">Die aktuelle Strichliste wird geschlossen. Die offenen Rechnungen bleiben unverändert.</div>
-          ${lineTableHtml(preview.details || [], true)}
-          <div class="action-total"><span>${preview.closed_items} Striche · ${preview.closed_lines} Zeilen</span><span>${money(preview.total)}</span></div>
-        `;
         const cashupBody = cashupBodyHtml(preview);
+        const payload = Object.freeze({pin: adminPin, expected_revision: preview.revision, operation_id: makeClientOperationId()});
         openActionDialog('Kassensturz', cashupBody, 'Kassensturz durchführen', 'pay-btn', async () => {
-          const data = await apiPost('/api/admin/cashup', { pin: adminPin });
-          const roundsText = Number(data.auto_rounds?.rounds_count || 0) > 0 ? ` · ${data.auto_rounds.rounds_count} Runde(n) automatisch` : '';
-          showStatus(`Kassensturz abgeschlossen: ${data.closed_items} Striche · ${money(data.total)}${roundsText}`);
-          await loadPeople(true);
+          return sendCashup(payload, lifecycle);
         });
-      } catch (err) { showStatus(err.message); }
+        document.getElementById('actionDialog').dataset.cashup = 'true';
+        lockCashupDialog(null);
+      } catch (err) { if (lifecycle === cashupLifecycle) showStatus(err.message); }
+      finally { if (lifecycle === cashupLifecycle) cashupPreviewBusy = false; }
     }
 
     async function addTestData() {

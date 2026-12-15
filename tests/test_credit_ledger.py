@@ -209,7 +209,9 @@ class CreditLedgerTests(unittest.TestCase):
                 response = client.post("/api/admin/people/credit", json=payload)
                 self.assertEqual(response.status_code, 200, response.text)
                 self.assertEqual(response.headers["cache-control"], "no-store")
-                self.assertEqual(set(response.json()), {"person_id", "currency", "balance_cents", "entries"})
+                self.assertEqual(
+                    set(response.json()), {"person_id", "currency", "balance_cents", "entries", "auto_use_at_cashup"}
+                )
                 before = self.snapshot()
                 for pin in (None, "wrong"):
                     request = dict(

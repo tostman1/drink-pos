@@ -2136,8 +2136,9 @@
 
     // DP-043 private admin credit journey: read balance/history, explicitly
     // confirmed reason-bearing adjustments and exact source-linked
-    // compensation against the existing credit API. No settlement, no debt
-    // netting, no refund/cash-out. Credit data stays out of browser storage,
+    // compensation, cashup policy and explicit partial settlement against the
+    // existing credit API. Manual records never execute transfers or verify card
+    // payments. Credit data stays out of browser storage,
     // logs and caches; a lost response retains its exact operation payload and
     // ID for a safe replay (never a silently minted new operation).
     const CREDIT_API = '/api/admin/people/credit';
@@ -2147,7 +2148,7 @@
     function clearCreditEditors() {
       creditGeneration += 1;
       document.querySelectorAll('[data-credit-editor]').forEach(editor => editor.remove());
-      document.querySelectorAll('[data-credit-amount], [data-credit-reason], [data-credit-correct-reason]').forEach(input => { input.value = ''; });
+      document.querySelectorAll('[data-credit-amount], [data-credit-reason], [data-credit-correct-reason], [data-credit-policy-reason], [data-credit-settle-amount], [data-credit-settle-reason]').forEach(input => { input.value = ''; });
     }
     function discardCreditState() {
       creditLifecycle += 1;
@@ -2166,7 +2167,8 @@
       row.querySelectorAll('[data-credit-pending]').forEach(el => el.remove());
       const pending = pendingCreditOperations.get(personId);
       if (pending) row.appendChild(creditPendingIndicator(personId));
-      row.querySelectorAll('[data-credit-adjust-confirm], [data-credit-compensate], [data-credit-correct-confirm]').forEach(button => { button.disabled = !!pending; });
+      row.querySelectorAll('[data-credit-adjust-confirm], [data-credit-compensate], [data-credit-correct-confirm], [data-credit-policy-confirm], [data-credit-settle-confirm], [data-credit-manual-confirm]').forEach(button => { button.disabled = !!pending; });
+      row.querySelectorAll('[data-credit-auto-use], [data-credit-policy-reason], [data-credit-settle-amount], [data-credit-settle-reason], [data-credit-manual-input]').forEach(input => { input.disabled = !!pending; });
     }
 
     function creditOperationId() {
@@ -2238,7 +2240,15 @@
           showStatus('Guthabenanfrage fehlgeschlagen');
           return null;
         }
-        if (!Number.isInteger(result.entry_id) || !Number.isInteger(result.balance_cents)) throw new Error('Uncertain response');
+        const ledgerResult = result.status === 'ok' && result.person_id === personId && result.currency === 'EUR' && Number.isInteger(result.entry_id) && result.entry_id > 0 && Number.isInteger(result.balance_cents) && result.balance_cents >= 0;
+        const valid = pending.payload.action === 'configure_auto_use'
+          ? result.status === 'ok' && result.person_id === personId && typeof result.auto_use_at_cashup === 'boolean' && result.auto_use_at_cashup === pending.payload.enabled
+          : pending.payload.action === 'settle'
+            ? ledgerResult && result.action === 'settle' && result.amount_cents === pending.payload.amount_cents && Array.isArray(result.allocations) && result.allocations.length > 0
+            : ['fund_cash', 'fund_card', 'payout_record'].includes(pending.payload.action)
+              ? ledgerResult && result.action === pending.payload.action && result.manual_record === true && (pending.payload.action !== 'fund_card' || result.provider_verified === false) && (pending.payload.action !== 'payout_record' || result.transfer_executed === false)
+              : ledgerResult;
+        if (!valid) throw new Error('Uncertain response');
         // Read the current balance, not the replay's original historical result.
         row = creditRow(personId);
         editor = row?.querySelector('[data-credit-editor]');
@@ -2303,7 +2313,7 @@
       note.hidden = true;
       const policy = document.createElement('p');
       policy.className = 'muted';
-      policy.textContent = 'Privates Guthaben (nur Admin). Kein Schuldenausgleich, keine Abrechnung, keine Barauszahlung.';
+      policy.textContent = 'Guthaben: optional beim Kassensturz verwenden oder offene Posten ausdrücklich verrechnen. Geldeingänge und Auszahlungen werden nur manuell gebucht: keine Kartenverifikation, keine automatische Auszahlung oder Überweisung.';
       const balance = document.createElement('div');
       balance.dataset.creditBalance = '';
       balance.textContent = `Guthaben: ${money(data.balance_cents / 100)}`;
@@ -2317,10 +2327,10 @@
         line.className = 'muted';
         const stamp = String(entry.created_at || '').slice(0, 16).replace('T', ' ');
         const sign = entry.amount_cents >= 0 ? '+' : '-';
-        const label = entry.action === 'correct' ? 'Korrektur' : 'Anpassung';
+        const label = ({settle: 'Verrechnung', correct: 'Korrektur', fund_cash: 'Barer Geldeingang', fund_card: 'Karteneingang (manuell)', payout_record: 'Auszahlung (manuell)'})[entry.action] || 'Anpassung';
         const source = entry.source_entry_id ? ` · Ausgleich für Buchung #${entry.source_entry_id}` : '';
         line.textContent = `${stamp} · ${sign}${money(Math.abs(entry.amount_cents) / 100)} · ${label}${source} · ${entry.reason}`;
-        if (entry.action === 'adjust' && !correctedIds.has(entry.id)) {
+        if (['adjust', 'fund_cash', 'fund_card', 'payout_record'].includes(entry.action) && !correctedIds.has(entry.id)) {
           const compensate = document.createElement('button');
           compensate.dataset.creditCompensate = '';
           compensate.textContent = 'Ausgleichen';
@@ -2387,7 +2397,96 @@
         };
         await sendCreditOperation(personId, payload, editor, row);
       };
-      editor.append(note, policy, balance, entries, correct, adjust);
+      const autoUse = document.createElement('input');
+      autoUse.type = 'checkbox';
+      autoUse.dataset.creditAutoUse = '';
+      autoUse.checked = data.auto_use_at_cashup === true;
+      const autoLabel = document.createElement('label');
+      autoLabel.append(autoUse, ' Guthaben beim Kassensturz verwenden (nicht bei Buchungen)');
+      const policyReason = document.createElement('input');
+      policyReason.dataset.creditPolicyReason = '';
+      policyReason.placeholder = 'Begründung für die Einstellung';
+      policyReason.maxLength = 500;
+      policyReason.autocomplete = 'off';
+      const policyConfirm = document.createElement('button');
+      policyConfirm.dataset.creditPolicyConfirm = '';
+      policyConfirm.textContent = 'Guthabenregel bestätigen';
+      policyConfirm.onclick = async () => {
+        if (!adminPin || pendingCreditOperations.has(personId) || !editor.isConnected) return;
+        const reasonText = policyReason.value.trim();
+        if (!reasonText) { note.textContent = 'Begründung ist erforderlich.'; note.hidden = false; return; }
+        const enabled = autoUse.checked;
+        if (!confirm(`Guthaben beim Kassensturz ${enabled ? 'verwenden' : 'nicht verwenden'}? Die Änderung wird protokolliert.`)) return;
+        await sendCreditOperation(personId, {pin: adminPin, person_id: personId, action: 'configure_auto_use', enabled, reason: reasonText, confirmed: true, operation_id: creditOperationId()}, editor, row);
+      };
+      const settleAmount = document.createElement('input');
+      settleAmount.dataset.creditSettleAmount = '';
+      settleAmount.inputMode = 'decimal';
+      settleAmount.placeholder = 'Teilbetrag in EUR, z. B. 0,37';
+      settleAmount.autocomplete = 'off';
+      const settleReason = document.createElement('input');
+      settleReason.dataset.creditSettleReason = '';
+      settleReason.placeholder = 'Begründung für die Verrechnung';
+      settleReason.maxLength = 500;
+      settleReason.autocomplete = 'off';
+      const settleConfirm = document.createElement('button');
+      settleConfirm.dataset.creditSettleConfirm = '';
+      settleConfirm.textContent = 'Teilbetrag verrechnen';
+      settleConfirm.onclick = async () => {
+        if (!adminPin || pendingCreditOperations.has(personId) || !editor.isConnected || settleConfirm.disabled) return;
+        const cents = creditAmountToCents(settleAmount.value);
+        const reasonText = settleReason.value.trim();
+        if (cents === null || cents <= 0 || !reasonText) { note.textContent = 'Positiver Betrag in ganzen Cent und Begründung sind erforderlich.'; note.hidden = false; return; }
+        const lifecycle = creditLifecycle, generation = creditGeneration;
+        settleConfirm.disabled = true;
+        try {
+          const debt = await fetch(`/api/kassa/person/${personId}`, {cache: 'no-store'});
+          if (!debt.ok) throw new Error('Offene Posten konnten nicht geladen werden.');
+          const snapshot = await debt.json();
+          if (lifecycle !== creditLifecycle || generation !== creditGeneration || !adminPin || !editor.isConnected || pendingCreditOperations.has(personId)) return;
+          if (typeof snapshot.revision !== 'string' || !snapshot.revision) throw new Error('Ungültiger Stand der offenen Posten.');
+          if (!confirm(`${money(cents / 100)} Guthaben mit offenen Originalbuchungen verrechnen? Älteste geeignete Posten zuerst; die Verrechnung wird protokolliert.`)) return;
+          await sendCreditOperation(personId, {pin: adminPin, person_id: personId, action: 'settle', amount_cents: cents, reason: reasonText, confirmed: true, expected_balance_cents: data.balance_cents, expected_revision: snapshot.revision, operation_id: creditOperationId()}, editor, row);
+        } catch (err) {
+          if (lifecycle === creditLifecycle && editor.isConnected) { note.textContent = err.message; note.hidden = false; }
+        } finally { if (editor.isConnected) updateCreditControls(personId); }
+      };
+      const manualForms = [
+        ['fund_cash', 'FundCash', 'Barer Geldeingang', 'Barer Geldeingang wird nur gebucht; den tatsächlichen Geldeingang vorher prüfen.'],
+        ['fund_card', 'FundCard', 'Karteneingang (manuell)', 'Karteneingang wird nur manuell gebucht: keine Verifikation durch den Kartenanbieter und keine Kartenzahlung ausgelöst.'],
+        ['payout_record', 'Payout', 'Auszahlung (manuell)', 'Auszahlung wird nur manuell gebucht: keine automatische Auszahlung oder Überweisung. Den tatsächlichen Geldtransfer gesondert prüfen.'],
+      ].map(([action, datasetName, label, warning]) => {
+        const form = document.createElement('div');
+        const heading = document.createElement('p');
+        heading.textContent = `${label}: ${warning}`;
+        const manualAmount = document.createElement('input');
+        manualAmount.dataset[`credit${datasetName}Amount`] = '';
+        manualAmount.dataset.creditManualInput = '';
+        manualAmount.inputMode = 'decimal';
+        manualAmount.autocomplete = 'off';
+        manualAmount.placeholder = 'Positiver Betrag in EUR, z. B. 2,50';
+        const manualReason = document.createElement('input');
+        manualReason.dataset[`credit${datasetName}Reason`] = '';
+        manualReason.dataset.creditManualInput = '';
+        manualReason.maxLength = 500;
+        manualReason.autocomplete = 'off';
+        manualReason.placeholder = 'Begründung für die manuelle Buchung';
+        const manualConfirm = document.createElement('button');
+        manualConfirm.dataset[`credit${datasetName}Confirm`] = '';
+        manualConfirm.dataset.creditManualConfirm = '';
+        manualConfirm.textContent = `${label} bestätigen`;
+        manualConfirm.onclick = async () => {
+          if (!adminPin || pendingCreditOperations.has(personId) || !editor.isConnected || manualConfirm.disabled) return;
+          const cents = creditAmountToCents(manualAmount.value);
+          const reasonText = manualReason.value.trim();
+          if (cents === null || cents <= 0 || !reasonText) { note.textContent = 'Positiver Betrag in ganzen Cent und Begründung sind erforderlich.'; note.hidden = false; return; }
+          if (!confirm(`${label}: ${money(cents / 100)}? ${warning} Die Buchung wird mit Begründung protokolliert.`)) return;
+          await sendCreditOperation(personId, {pin: adminPin, person_id: personId, action, amount_cents: cents, reason: reasonText, confirmed: true, expected_balance_cents: data.balance_cents, operation_id: creditOperationId()}, editor, row);
+        };
+        form.append(heading, manualAmount, manualReason, manualConfirm);
+        return form;
+      });
+      editor.append(note, policy, balance, autoLabel, policyReason, policyConfirm, settleAmount, settleReason, settleConfirm, ...manualForms, entries, correct, adjust);
       updateCreditControls(personId);
     }
 

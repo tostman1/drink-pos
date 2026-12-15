@@ -48,13 +48,15 @@ class EventEndMigrationTests(unittest.TestCase):
                 before = recovery.database_metadata(database)
                 with closing(sqlite3.connect(database)) as conn:
                     receipts = conn.execute("SELECT * FROM schema_migrations").fetchall()
-                self.assertEqual(m.migrate(database)["version"], 10)
+                    self.assertEqual(m.migrate(database)["version"], m.VERSION)
                 after = recovery.database_metadata(database)
                 for table in before["tables"]:
                     if table != "schema_migrations":
                         self.assertEqual(before["tables"][table], after["tables"][table])
                 with closing(sqlite3.connect(database)) as conn:
-                    self.assertEqual(conn.execute("SELECT * FROM schema_migrations").fetchall()[:-1], receipts)
+                    self.assertEqual(
+                        conn.execute("SELECT * FROM schema_migrations").fetchall()[: len(receipts)], receipts
+                    )
                 original = database.read_bytes()
                 m.migrate(database)
                 self.assertEqual(original, database.read_bytes())
