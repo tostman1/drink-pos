@@ -26,7 +26,9 @@ development history is preserved without rewriting reviewed candidates.
 - Freshly fetched `origin/main`: `351c212ef68f7f709349eaaa9a1ad7615cc9f1c5`.
   The owner merged #40 into #39's branch, #39 into #38's branch, then #38 into main.
   The resulting main tree is identical to the reviewed PR #40 `df487e9` tree.
-  Exact resulting-main CI verification is in progress; prior PR CI is not its substitute.
+  Exact resulting-main CI **49636502174**, attempt 1, passed both Python/Node checks
+  and non-publishing container verification at this SHA; publication was intentionally
+  skipped. The deterministic waiter result verified the exact main SHA.
 - For another PC, clone `https://github.com/tostman1/drink-pos.git` and fetch/switch
   `delivery/final-verified-continuation` after verifying its continuation PR checks.
   Read `AGENTS.md` then this checkpoint; required sources, fixtures, scripts and
@@ -53,9 +55,9 @@ its own exact-HEAD checks and normal approval.
 
 | Scope | Integrated main | Reviewed remote/local work | Remaining boundary |
 | --- | --- | --- | --- |
-| RL-13 / DP-043 | Zero-opening append-only ledger, adjustments/compensation and minimal private credit UI | PR #38: optional per-member cashup-only credit use, exact oldest-source partial settlement, residual debt, source/audit/replay conservation, distinct cash/card funding and reason-bearing payout records, popup privacy and separate reporting | Not merged or operationally accepted. Card records are not verified payments; payouts execute no transfer. Ambiguous original sources block the whole cashup. Partially credit-settled full-quantity claims remain fail-closed; consequential fee/tax/report policy stays open. |
-| RL-15 / DP-044 | Bounded rules, private manual individual/bulk synthetic previews/history and minimal simulation controls | PR #38/#39: typed permission/configuration, rule/cooldown conjunction, private proposals, selected atomic batch approval, default-OFF direct/scheduling, restart-safe synthetic worker, durable recipient outcomes and UNKNOWN holds; 36-test non-destructive retention assessment | Real SMTP disabled: protected secrets, independent key recovery, legal sending validation and separate live acceptance missing. No retention deletion or operational acceptance. Later local readiness/hosted holds and deliberate synthetic resend described below. |
-| RL-14 / DP-045 | Local exact NONPAYABLE / NOT_ISSUED claims/reuse/invalidation; existing SumUp Solo integration is separate | PR #40: synthetic v13 fenced reconciliation, v14 exact-source atomic allocation, v15 once-only credit top-up; later local adapter, bounded worker/fairness and v16 durable pre-creation | Hosted services remain synthetic-only and runtime-unwired; no live payable link, authentic provider acceptance or production activation. UNKNOWN/late/unallocatable evidence stays held. No automatic refund/cash-out. |
+| RL-13 / DP-043 | Zero-opening append-only ledger, adjustments/compensation and minimal private credit UI | Owner-merged PR #38: optional per-member cashup-only credit use, exact oldest-source partial settlement, residual debt, source/audit/replay conservation, distinct cash/card funding and reason-bearing payout records, popup privacy and separate reporting | Owner-merged; not operationally accepted. Card records are not verified payments; payouts execute no transfer. Ambiguous original sources block the whole cashup. Partially credit-settled full-quantity claims remain fail-closed; consequential fee/tax/report policy stays open. |
+| RL-15 / DP-044 | Bounded rules, private manual individual/bulk synthetic previews/history and minimal simulation controls | Owner-merged PR #38/#39: typed permission/configuration, rule/cooldown conjunction, private proposals, selected atomic batch approval, default-OFF direct/scheduling, restart-safe synthetic worker, durable recipient outcomes and UNKNOWN holds; 36-test non-destructive retention assessment | Real SMTP disabled: protected secrets, independent key recovery, legal sending validation and separate live acceptance missing. No retention deletion or operational acceptance. Later local readiness/hosted holds and deliberate synthetic resend described below. |
+| RL-14 / DP-045 | Local exact NONPAYABLE / NOT_ISSUED claims/reuse/invalidation; existing SumUp Solo integration is separate | Owner-merged PR #40: synthetic v13 fenced reconciliation, v14 exact-source atomic allocation, v15 once-only credit top-up; later local adapter, bounded worker/fairness and v16 durable pre-creation | Hosted services remain synthetic-only and runtime-unwired; no live payable link, authentic provider acceptance or production activation. UNKNOWN/late/unallocatable evidence stays held. No automatic refund/cash-out. |
 
 Current local schema is **v16**, with all frozen v1–15 identities preserved.
 Owner-integrated main is v15. Exact fingerprints, rollback/EF-08 contracts and
@@ -83,8 +85,11 @@ public synthetic APIs. Never use these fixtures against production state.
   Original UNKNOWN and automatic hold remain immutable. One intervention per
   original recipient; no automatic resend or real SMTP authorization. Focused
   evidence: 7 intervention, 10 policy-store, 9 endpoint and 5 served-browser tests;
-  141 reminder discovery tests passed. **Independent review of this later
-  intervention/hold slice remains outstanding; do not call it delivery-approved.**
+   141 reminder discovery tests passed. Independent Sol review passed 31 focused
+   tests but found three P2 corrections: internal confirmation exemption must be
+   bound to audited intervention, reason evidence must reject contact/secret links,
+   and HTTP-200 UNKNOWN must hold the UI. Empty policy metadata must also fail closed.
+   A bounded correction is active; this slice is not yet delivery-approved.
 - `f134ed9`: v16 irreversible pre-I/O synthetic creation attempt, permanent UNKNOWN
   hold including replacement claims, sanitized result persistence and idempotent
   attachment to the existing central intent. Author: 21 new and 113 existing focused
@@ -98,6 +103,12 @@ public synthetic APIs. Never use these fixtures against production state.
 
 ### Final verification checkpoint
 
+- Final-delivery iteration before the newly identified reminder corrections:
+  **952 run / 946 passed / 0 failed / 6 platform skips**, 403.480 seconds;
+  dependency audit, served Chromium/smoke, migration/recovery and static checks passed.
+  This is not evidence for the active correction delta; a new exact-candidate full
+  gate is required after its independent review. Main reconciliation changed ancestry
+  only, with no application-tree changes.
 - Earlier integrated iteration: **948 run / 942 passed / 0 failed / 6 platform
   skips**, 463.769 seconds, audit/Chromium/migration/recovery passed. This is not
   final-candidate evidence because later tests/holds were added.
