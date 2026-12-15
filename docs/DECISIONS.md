@@ -120,6 +120,34 @@ authority for later sessions.
 - Use minimal existing-UI controls, not comprehensive redesign. Validate against
   financial/recovery contracts; shared migrations/runtime/UI serialize with Track A.
 
+## Future UI business behavior — owner approved 2026-12-15
+
+Documentation capture only; implementation belongs to deferred **RL-07a / DP-041**.
+The actionable views and acceptance criteria live once in
+[BACKLOG.md](BACKLOG.md#future-codex-uiux-tasks--owner-feedback-2026-12-15).
+
+- **RL-12 / DP-046:** percentage discounts at named-event closing are configured
+  per distinct article/product, not per individual booked line. Grouping must
+  preserve immutable original identities and server-calculated totals. Exact
+  grouping/allocation, rounding and reporting require technical review; no new
+  accounting policy or historical rewrite is inferred.
+- **RL-12 / DP-046:** an already authenticated and authorized named-event
+  cancellation does not require an additional free-text reason. Mandatory
+  administrator audit/provenance remains; this does not waive separate financial
+  correction evidence or authorize cancellation of held/settled activity.
+- **DP-041 / DP-046:** adding a manual invoice position automatically updates
+  the authoritative server preview, retaining revision/stale-response/failure
+  safeguards. Cash-up presents outstanding round debt under the paying member's
+  open items rather than a redundant separate table; no records or debt are removed.
+- **RL-13 / DP-043:** the future `/kassa` credit workflow reuses existing secure
+  balance, cash/card funding, explicit settlement and relevant reason-bearing
+  manual payout contracts. No second ledger, payment architecture, new role
+  entitlement, verified-card claim or executed-transfer claim is approved.
+
+Compact credit presentation and reorganized settings/navigation are approved
+future UX goals, not approved new authorization/security policy. No application
+change, mockup, rejected-prototype revival or separate delivery is requested now.
+
 ## Bounded functional decisions — owner approved 2026-12-14
 
 Where they differ, these owner decisions supersede the 2026-12-13 scope
