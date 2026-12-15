@@ -43,16 +43,16 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
 
 ## Current authorized checkpoint / preserved unfinished work
 
-- **Session closed by owner instruction on 2026-12-15. Stop implementation and
-  delegation.** Preserve this local checkpoint; it is not a reviewed delivery,
-  production candidate or permission to resume without current authorization.
+- **Development resumed with explicit owner authorization on 2026-12-15.**
+  RL-13/RL-15 local integration is in progress; this is not an independently
+  reviewed delivery or operationally accepted production candidate.
 - Recovery location: branch `feature/cashup-credit-reminder-policy`, worktree
   `C:\Users\fritz\AppData\Local\Temp\opencode\drink-pos-workflow-20261214`.
   The local preservation commit is titled
   `wip: preserve credit continuation and unfinished reminder v12 checkpoint`,
   directly based on `e877c0ff6afd756221694f27ac6e443fb4dae03f` (PR #37).
-  Recover its exact SHA with `git log -1 --format=%H` on this branch; the final
-  closure report records the SHA. No continuation push, PR, CI or merge.
+  Preservation SHA: `4758bdf`. Startup fetch confirmed unchanged `origin/main`
+  at the exact baseline above. No continuation push, PR, CI or merge.
 - **RL-13 implemented with targeted GREEN evidence, not independently reviewed
   or integrated:** cashup-only optional member credit, exact-cent partial
   oldest-source settlement, residual debt, immutable replay/audit, round-source
@@ -67,21 +67,40 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   passed; credit profile 63 passed; browser profile 28 passed plus smoke; financial/
   reporting/runner contracts 99 passed. Earlier meaningful REDs covered settlement,
   funding and served UI. These results do not verify the final mixed checkpoint.
-- **RL-15 unfinished/unverified:** agent stopped on network DNS failure
-  `ENOTFOUND ai-hub.intranet.imt.ch`. Partial configuration/permission persistence
-  and preview-policy changes remain in `app/services/reminder_store.py`; new
-  `app/db/reminder_policy_schema.py` and draft v12 migration wiring are preserved.
-  Three `tests/test_reminder_dispatch.py` regressions were RED for the absent
-  private configuration endpoint. No completed scheduler, both-mode dispatch,
-  reminder UI integration or post-change GREEN evidence. Never infer live readiness.
+- **Resumed RL-15 foundation:** private fresh-PIN configuration and permission
+  endpoints, typed immutable policy/permission revisions, permission-aware bulk
+  proposals, pre-confirmation drift rejection and durable concurrent/restart-safe
+  UTC scheduling slots. Permission evidence stays server-only. Synthetic outcomes
+  remain recipient-specific; UNKNOWN stays held without resend. Scheduling and
+  direct activation default OFF. Direct execution is explicitly held; automatic
+  wakeup, both-mode dispatch, retention assessment and policy UI remain unfinished.
+- Current local iteration evidence: credit and migration Standard Checks profiles
+  passed; 64 reminder tests passed (including served Chromium), then 15 combined
+  store/policy tests passed after malformed-evidence and manual/policy identity
+  RED/GREEN regressions. Recovery fixtures now populate all companion tables:
+  database recovery 4 passed, application recovery 26 run / 25 passed / one skip;
+  independent recovery 22 run / 21 passed / one skip with the correct pinned age
+   PATH; release safety 14 passed. Earlier full/static failures were repaired.
+   The full unprofiled Standard Checks now passed: 745 run / 739 passed / six
+   platform skips, dependency audit with no known vulnerabilities, Chromium smoke,
+   static/catalog checks and diff checks. Test runtime: 425.846 seconds. Skips,
+   deprecation warnings and manual/container/device acceptance remain evidence gaps.
+- Cost-aware allocation: coordinator Sol owns shared financial/runtime integration;
+  Qwen completed the bounded v12 migration regression task (one session with
+  focused follow-ups; four tests passed in 2.7 seconds, no source edits). The
+  coordinator reviewed that test delta; a separate read-only Qwen task now reviews
+  financial/runtime implementation it did not author. Existing models/configuration
+  unchanged. No measured cost/latency
+  comparison or paid-usage reduction is available.
 - **Migration risk:** v11 credit fingerprint
   `33cffad7930f3d8d553425f0073f8a5a7c471ca6941d27c32a8c7763471bc721`
   was tested before the partial reminder work. Current v12 fingerprint declaration
   `fe0915e088568c0d13d025543908939df1e8aa001e19f1a4e5691e44d75ea045`
-  is unverified. Reconcile schema initialization, contract/checksum mapping,
-  release identity and populated upgrade/recovery before trusting this checkpoint.
+   now passes the focused migration profile and full integration gate; independent
+   migration review remains required before delivery.
   Preserve frozen v1–11 history; do not run against production state.
-- Preservation inventory (41 files before this checkpoint update):
+- Original preservation inventory (41 files; current delta additionally includes
+  policy-store and migration regressions and recovery-fixture repairs):
   - RL-13 source/UI: `app/admin.html`, `app/index.html`, `app/service-worker.js`,
     `app/models/requests.py`, `app/services/credit_ledger.py`,
     `app/services/credit_settlement.py`, `app/db/credit_settlement_schema.py`,
@@ -103,15 +122,15 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   - Approved-policy/checkpoint docs: `docs/DECISIONS.md`, `REQUIREMENTS.md`,
     `ROADMAP.md`, `STATUS.md`, `product-operability.md`, `requirements.json`,
     `migration-safety.md`, `standard-checks.md`.
-- All eight previously untracked source/test files are intentional session work
+- All eight previously untracked source/test files were intentional session work
   and included in the preservation commit. One complete snapshot is used because
   RL-13 and unfinished RL-15 share files; it is explicitly WIP, not a GREEN commit.
-  The last full gate remains PR #37's 690 / 684 / six skips, not this continuation.
-  No closure full checks, new independent review, CI, PR, audit or live operations.
-- First action after renewed authorization: inspect the preservation commit and
-  reconcile the partial RL-15/v12 delta against tested v11 credit work, then run
-  focused migration/reminder regressions. Final full checks, independent high-risk
-  review and exact-HEAD candidate/main CI remain mandatory before delivery.
+   The resumed local integration now has the 745 / 739 / six-skip full gate above.
+  No new independent review, CI, PR or live operations yet.
+- Next: review the exact bounded financial/migration/runtime diff independently,
+   checkpoint verified work, then continue synthetic dispatch,
+  retention and RL-14 provider capability/receipt integration. Exact-HEAD
+  candidate/main CI and normal review/approval gates remain mandatory for delivery.
 - Preserved without change: `feature/rl13-functional-credit-controls`
   (unchanged at `68b32703300e24e5df3d7b43977f5e27c7bb4ba7`, no implementation
   delta) and `feature/functional-credit-reminders`. Worktree preservation is in

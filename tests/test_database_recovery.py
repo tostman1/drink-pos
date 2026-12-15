@@ -440,7 +440,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         requests.invalidate(
             "recovery-local-intent", operation_id="recovery-local-invalidate", reason="Synthetic recovery intent"
         )
-        from app.services.reminder_store import MODE, SQLiteReminderStore
+        from app.services.reminder_store import MODE, SQLiteReminderStore, default_configuration
 
         with sqlite_conn(database) as conn:
             conn.execute(
@@ -449,6 +449,39 @@ class DatabaseRecoveryTests(unittest.TestCase):
                 (line[1], "synthetic-recovery@example.org"),
             )
         reminders = SQLiteReminderStore(database)
+        policy = default_configuration()
+        policy.pop("revision")
+        policy.update(
+            scheduling_enabled=True,
+            cooldown_seconds=60,
+            schedule_interval_seconds=60,
+            rule=dict(
+                schema_version=1,
+                rule_id="recovery-debt",
+                enabled=True,
+                root=dict(field="outstanding_cents", op="gte", value=1),
+            ),
+        )
+        reminders.configure(
+            operation_id="recovery-policy",
+            expected_revision=0,
+            confirmed=True,
+            reason="Synthetic recovery policy",
+            values=policy,
+        )
+        reminders.set_permission(
+            operation_id="recovery-permission",
+            member_id=line[1],
+            expected_revision=0,
+            confirmed=True,
+            reason="Synthetic recovery permission",
+            status="approved",
+            purpose="reminder",
+            legal_basis="synthetic-record",
+            evidence="recovery-record",
+        )
+        reminders.propose(operation_id="recovery-policy-preview", member_ids=[line[1]])
+        reminders.schedule()
         reminders.preview(operation_id="recovery-reminder-preview", member_ids=[line[1]], mode=MODE)
         reminders.confirm(
             preview_id="recovery-reminder-preview",
@@ -519,7 +552,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 45)  # Includes all four credit settlement companions.
+            self.assertEqual(len(tables), 49)  # Includes credit settlement and reminder policy companions.
             self.assertEqual(recovered.execute("SELECT count(*) FROM event_end_receipts").fetchone()[0], 1)
             for table in tables:
                 with self.subTest(table=table):

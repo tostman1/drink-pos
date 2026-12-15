@@ -48,6 +48,42 @@ class ReminderDispatchTests(unittest.TestCase):
         self.assertEqual(current.json()["dispatch_mode"], "approval")
         self.assertFalse(current.json()["scheduling_enabled"])
 
+    def test_policy_actions_are_private_and_schedule_defaults_off(self):
+        for action in ("schedule", "permission_read"):
+            fields = dict(member_id=100) if action == "permission_read" else {}
+            response = self.client.post(
+                "/api/admin/reminders/synthetic", json=dict(action=action, pin="incorrect", **fields)
+            )
+            self.assertEqual(response.status_code, 403, response.text)
+            self.assertEqual(response.headers.get("cache-control"), "no-store")
+        response = self.client.post("/api/admin/reminders/synthetic", json=dict(action="schedule", pin=backend.PIN))
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json(), {"scheduled": False, "proposals": []})
+        self.assertEqual(response.headers.get("cache-control"), "no-store")
+
+    def test_permission_write_requires_confirmation_and_does_not_expose_evidence(self):
+        person, _ = self.fixture.first_person_and_item()
+        payload = dict(
+            action="permission",
+            pin=backend.PIN,
+            operation_id="permission-api",
+            member_id=person["id"],
+            expected_revision=0,
+            confirmed=False,
+            reason="Synthetic permission",
+            status="approved",
+            purpose="reminder",
+            legal_basis="owner-recorded",
+            evidence="record-private-123",
+        )
+        response = self.client.post("/api/admin/reminders/synthetic", json=payload)
+        self.assertEqual(response.status_code, 400, response.text)
+        payload["confirmed"] = True
+        response = self.client.post("/api/admin/reminders/synthetic", json=payload)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertNotIn("record-private-123", response.text)
+        self.assertEqual(response.headers.get("cache-control"), "no-store")
+
 
 if __name__ == "__main__":
     unittest.main()

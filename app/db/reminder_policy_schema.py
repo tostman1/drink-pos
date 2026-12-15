@@ -1,6 +1,11 @@
 """DP-044 v12 additive immutable private SYNTHETIC policy evidence."""
 
-TABLES = ("reminder_policy_events", "reminder_permission_events", "reminder_proposal_metadata", "reminder_schedule_slots")
+TABLES = (
+    "reminder_policy_events",
+    "reminder_permission_events",
+    "reminder_proposal_metadata",
+    "reminder_schedule_slots",
+)
 SQL = (
     """CREATE TABLE IF NOT EXISTS reminder_policy_events (
         revision INTEGER PRIMARY KEY CHECK(typeof(revision)='integer' AND revision>0),
@@ -20,7 +25,8 @@ SQL = (
     *tuple(
         f"""CREATE TRIGGER IF NOT EXISTS {table}_{action.lower()} BEFORE {action} ON {table}
         BEGIN SELECT RAISE(ABORT,'immutable reminder policy evidence'); END"""
-        for table in TABLES for action in ("UPDATE", "DELETE")
+        for table in TABLES
+        for action in ("UPDATE", "DELETE")
     ),
     *tuple(
         f"""CREATE TRIGGER IF NOT EXISTS {table}_replace BEFORE INSERT ON {table}

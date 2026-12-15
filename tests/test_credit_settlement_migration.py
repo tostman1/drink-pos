@@ -64,13 +64,15 @@ class CreditSettlementMigrationTests(unittest.TestCase):
             with self.assertRaises(sqlite3.OperationalError):
                 m.migrate(database, fault=fault)
             self.assertEqual(recovery.database_metadata(database), original)
-        self.assertEqual(m.migrate(database)["version"], 11)
+        self.assertEqual(m.migrate(database)["version"], m.VERSION)
         after = recovery.database_metadata(database)
         for table in original["tables"]:
             if table != "schema_migrations":
                 self.assertEqual(original["tables"][table], after["tables"][table])
         with closing(sqlite3.connect(database)) as conn:
-            self.assertEqual(conn.execute("SELECT * FROM schema_migrations").fetchall()[:-1], receipts)
+            self.assertEqual(
+                conn.execute("SELECT * FROM schema_migrations WHERE target_version<=10").fetchall(), receipts
+            )
             conn.row_factory = sqlite3.Row
             credit_ledger.append(
                 conn,

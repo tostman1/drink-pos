@@ -201,7 +201,10 @@ class CreditLedgerTests(unittest.TestCase):
     def test_served_both_imports_auth_fresh_pin_and_no_contacts(self):
         from fastapi.testclient import TestClient
 
-        for module in (self.main, importlib.import_module("app.main")):
+        # Earlier full-suite cases may retain app.main with a disposed fixture DB.
+        # Reassemble both import modes against this test's current environment.
+        packaged = importlib.reload(importlib.import_module("app.main"))
+        for module in (self.main, packaged):
             with self.subTest(module=module.__name__):
                 # Both assembled runtime modes register the actual handler.
                 client = TestClient(module.app)

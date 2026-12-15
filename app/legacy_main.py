@@ -5475,6 +5475,61 @@ async def admin_person_contact(request: Request):
         )
 
 
+@app.post("/api/admin/reminders/configuration")
+async def admin_reminder_configuration(request: Request):
+    """Fresh PIN-only private policy settings; no live transport capability."""
+    headers = {"Cache-Control": "no-store"}
+    try:
+        raw = await request.body()
+        if len(raw) > 16384:
+            raise ValueError("Oversized policy request")
+        payload = json.loads(raw)
+        if type(payload) is not dict:
+            raise ValueError("Invalid policy request")
+        with get_conn() as conn:
+            pin = payload.get("pin")
+            if not isinstance(pin, str):
+                raise HTTPException(403, "PIN erforderlich")
+            require_pin(conn, pin)
+        try:
+            from app.services.reminder_store import SQLiteReminderStore, ReminderConflict
+        except ImportError:
+            from services.reminder_store import SQLiteReminderStore, ReminderConflict
+        store = SQLiteReminderStore(Path(DB_PATH))
+        if payload.get("action") == "read" and set(payload) == {"action", "pin"}:
+            result = store.configuration()
+        elif payload.get("action") == "configure" and set(payload) == {
+            "action",
+            "pin",
+            "operation_id",
+            "expected_revision",
+            "confirmed",
+            "reason",
+            "values",
+        }:
+            try:
+                result = store.configure(**{k: v for k, v in payload.items() if k not in {"action", "pin"}})
+            except ReminderConflict:
+                return JSONResponse(
+                    {"detail": "Erinnerungseinstellungen wurden geändert; erneut prüfen"},
+                    status_code=409,
+                    headers=headers,
+                )
+        else:
+            raise ValueError("Invalid policy action")
+        return JSONResponse(result, headers=headers)
+    except HTTPException as exc:
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=headers)
+    except (ValueError, UnicodeDecodeError):
+        return JSONResponse(
+            {"detail": "Erinnerungseinstellungen sind ungültig oder nicht bestätigt"}, status_code=400, headers=headers
+        )
+    except Exception:
+        return JSONResponse(
+            {"detail": "Erinnerungseinstellungen konnten nicht verarbeitet werden"}, status_code=500, headers=headers
+        )
+
+
 @app.post("/api/admin/reminders/synthetic")
 async def admin_synthetic_reminder(request: Request):
     """Online PIN-only manual no-link synthetic evidence, never SMTP or scheduler."""
@@ -5502,6 +5557,22 @@ async def admin_synthetic_reminder(request: Request):
         action = payload.get("action")
         fields = {
             "preview": {"action", "pin", "operation_id", "member_ids", "mode"},
+            "propose": {"action", "pin", "operation_id", "member_ids"},
+            "schedule": {"action", "pin"},
+            "permission_read": {"action", "pin", "member_id"},
+            "permission": {
+                "action",
+                "pin",
+                "operation_id",
+                "member_id",
+                "expected_revision",
+                "confirmed",
+                "reason",
+                "status",
+                "purpose",
+                "legal_basis",
+                "evidence",
+            },
             "confirm": {"action", "pin", "operation_id", "preview_id", "confirmed", "synthetic_outcomes"},
             "read": {"action", "pin", "preview_id"},
         }
@@ -5511,6 +5582,14 @@ async def admin_synthetic_reminder(request: Request):
             result = store.preview(
                 operation_id=payload["operation_id"], member_ids=payload["member_ids"], mode=payload["mode"]
             )
+        elif action == "propose":
+            result = store.propose(operation_id=payload["operation_id"], member_ids=payload["member_ids"])
+        elif action == "schedule":
+            result = store.schedule()
+        elif action == "permission_read":
+            result = store.permission(payload["member_id"])
+        elif action == "permission":
+            result = store.set_permission(**{k: v for k, v in payload.items() if k not in {"action", "pin"}})
         elif action == "confirm":
             outcomes = payload["synthetic_outcomes"]
             if not isinstance(outcomes, dict) or any(
@@ -5530,6 +5609,8 @@ async def admin_synthetic_reminder(request: Request):
             )
         else:
             result = store.read(payload["preview_id"])
+        if action in {"permission", "permission_read"}:
+            result = {k: result[k] for k in ("member_id", "revision", "status", "purpose")}
         return JSONResponse(result, headers=headers)
     except HTTPException as exc:
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=headers)

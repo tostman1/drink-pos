@@ -130,7 +130,10 @@ SETTLEMENT_CHECKSUM = hashlib.sha256(
 ).hexdigest()
 REMINDER_POLICY_ID = "0012-private-synthetic-reminder-policy"
 try:
-    from app.db.reminder_policy_schema import SQL as REMINDER_POLICY_SQL, initialize as initialize_reminder_policy_schema
+    from app.db.reminder_policy_schema import (
+        SQL as REMINDER_POLICY_SQL,
+        initialize as initialize_reminder_policy_schema,
+    )
 except ImportError:
     from db.reminder_policy_schema import SQL as REMINDER_POLICY_SQL, initialize as initialize_reminder_policy_schema
 REMINDER_POLICY_CHECKSUM = hashlib.sha256(
