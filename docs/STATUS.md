@@ -56,7 +56,7 @@ its own exact-HEAD checks and normal approval.
 
 | Scope | Integrated main | Reviewed remote/local work | Remaining boundary |
 | --- | --- | --- | --- |
-| RL-13 / DP-043 | Zero-opening append-only ledger, adjustments/compensation and minimal private credit UI | Owner-merged PR #38: optional per-member cashup-only credit use, exact oldest-source partial settlement, residual debt, source/audit/replay conservation, distinct cash/card funding and reason-bearing payout records, popup privacy and separate reporting | Owner-merged; not operationally accepted. Card records are not verified payments; payouts execute no transfer. Ambiguous original sources block the whole cashup. Partially credit-settled full-quantity claims remain fail-closed; consequential fee/tax/report policy stays open. |
+| RL-13 / DP-043 | Owner-merged PR #38: append-only ledger, optional per-member cashup-only credit use, exact oldest-source partial settlement, residual debt, source/audit/replay conservation, distinct funding/payout records, popup privacy and separate reporting | No additional credit-ledger implementation in the continuation | Not operationally accepted. Card records are not verified payments; payouts execute no transfer. Ambiguous original sources block the whole cashup. Partially credit-settled full-quantity claims remain fail-closed; consequential fee/tax/report policy stays open. |
 | RL-15 / DP-044 | Bounded rules, private manual individual/bulk synthetic previews/history and minimal simulation controls | Owner-merged PR #38/#39: typed permission/configuration, rule/cooldown conjunction, private proposals, selected atomic batch approval, default-OFF direct/scheduling, restart-safe synthetic worker, durable recipient outcomes and UNKNOWN holds; 36-test non-destructive retention assessment | Real SMTP disabled: protected secrets, independent key recovery, legal sending validation and separate live acceptance missing. No retention deletion or operational acceptance. Later local readiness/hosted holds and deliberate synthetic resend described below. |
 | RL-14 / DP-045 | Local exact NONPAYABLE / NOT_ISSUED claims/reuse/invalidation; existing SumUp Solo integration is separate | Owner-merged PR #40: synthetic v13 fenced reconciliation, v14 exact-source atomic allocation, v15 once-only credit top-up; later local adapter, bounded worker/fairness and v16 durable pre-creation | Hosted services remain synthetic-only and runtime-unwired; no live payable link, authentic provider acceptance or production activation. UNKNOWN/late/unallocatable evidence stays held. No automatic refund/cash-out. |
 
@@ -91,9 +91,14 @@ public synthetic APIs. Never use these fixtures against production state.
   UI defects plus falsy policy metadata. Qwen corrected reason/metadata/UI guards.
   The final exemption requires an immutable audit row sealed before confirmation
   in the same transaction, not registry membership alone. A pre-existing-policy
-  forgery regression failed before this fix; all 11 intervention tests now pass.
-  Current focused suites contain 11 policy, 9 endpoint and 6 served-browser tests;
-  renewed independent review and the exact committed full gate are pending.
+  forgery regression failed before this fix. Further regressions close advancing-clock,
+  incomplete-seal and unrelated confirmation-operation gaps: the complete sealed view,
+  one attempt timestamp and exact deterministic confirmation identity are required.
+  Independent Sol review approved the scoped corrections with no remaining blockers:
+  **40 focused tests** (14 intervention, 11 policy, 9 endpoint, 6 served-browser)
+  and original forgery/wall-clock/cleanup probes passed. Reviewed source/test blobs
+  match `e87f4fa`. The exact committed full gate remains pending; this scoped review
+  is not merge authorization or operational acceptance.
   Cache v119 matches browser assertions; actual installed-PWA acceptance remains open.
 - `f134ed9`: v16 irreversible pre-I/O synthetic creation attempt, permanent UNKNOWN
   hold including replacement claims, sanitized result persistence and idempotent
@@ -103,8 +108,8 @@ public synthetic APIs. Never use these fixtures against production state.
   21 tests and 22 adversarial probes passed; all seven reviewed blobs were verified
   identical to `f134ed9`. Frozen v1–15 contracts, additive v16, pre-I/O durability,
   permanent UNKNOWN, sanitized persistence and restart attachment were checked.
-   This review is scoped to v16, not the separately reviewed reminder correction
-   slice above, and does not establish live authenticity or operational acceptance.
+  This review is scoped to v16, not the separately reviewed reminder correction
+  slice above, and does not establish live authenticity or operational acceptance.
 
 ### Final verification checkpoint
 
