@@ -198,13 +198,19 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   it already supersedes PR #38's v116. Actual installed-device acceptance is open.
   Batch rollback coverage now fails the second sorted proposal after the first
   succeeds, proving prior work is rolled back; all five batch tests pass.
-  Final committed-candidate verification
-  and a new exact-HEAD PR CI cycle remain required before remote delivery.
+   Corrected committed candidate `04678375b8c0a05069152e49121e20d6ff0c91ad`
+   passed the full unprofiled gate: 809 run / 803 passed / zero failures / six
+   platform skips; audit, Chromium smoke and migration/recovery checks passed.
+   [PR #39](https://github.com/tostman1/drink-pos/pull/39) is stacked on unchanged
+   PR #38. Exact-candidate CI run `49539968856`, attempt 1, passed both Python/Node
+   jobs and non-publishing container verification; publication intentionally skipped.
+   PR #39 is mergeable/CLEAN but has no recorded approval. Neither PR was merged.
 - PR #38 refreshed unchanged: exact candidate CI remains valid, mergeable/CLEAN,
   no unresolved review threads, no repository protection rules, but no recorded
   approval. Normal approval remains the precise merge blocker; no merge performed.
-- Next: verify the corrected committed candidate and deliver coherent synthetic
-  dispatch and RL-14 durable provider reconciliation/receipt integration. Preserve
+- Next: RL-14 durable provider reconciliation/receipt integration on separate local
+   branch `feature/rl14-synthetic-reconciliation`; Qwen owns synthetic evidence
+   fixtures/tests while coordinator owns financial integration. Preserve
   PR #38's reviewed candidate while approval is pending; do not bypass review gates.
   Exact-HEAD candidate/main CI remains mandatory for any subsequent remote delivery.
 - Preserved without change: `feature/rl13-functional-credit-controls`
