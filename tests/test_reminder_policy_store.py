@@ -101,6 +101,50 @@ class ReminderPolicyStoreTests(unittest.TestCase):
         )
         return hosted
 
+    def test_unknown_creation_after_local_release_still_holds_reminder(self):
+        from app.services.hosted_creation import SQLiteHostedCreationStore
+        from app.services.payment_request_store import SQLitePaymentRequestStore
+        from app.services.sumup import SumUpConfig, SyntheticHostedCheckoutTransport
+
+        self.configure()
+        self.permit()
+        requests = SQLitePaymentRequestStore(self.fixture.path, clock=lambda: self.fixture.now)
+        requests.create(
+            operation_id="creation-request",
+            member_id=100,
+            order_line_ids=(100,),
+            config_revision="revision",
+            provider="sumup",
+            merchant_code="merchant",
+        )
+
+        class UncertainTransport(SyntheticHostedCheckoutTransport):
+            def create_checkout(self, payload):
+                raise TimeoutError("Synthetic uncertain creation")
+
+        creation = SQLiteHostedCreationStore(
+            self.fixture.path,
+            cfg=SumUpConfig("https://unused.invalid", "SYNTHETIC_ONLY", "merchant"),
+            transport=UncertainTransport(),
+            reconciliation=SQLiteHostedReconciliationStore(
+                self.fixture.path, lookup=hosted_fixture.Lookup(), clock=lambda: self.fixture.now
+            ),
+            clock=lambda: self.fixture.now,
+        )
+        self.assertEqual(
+            creation.issue_synthetic(
+                operation_id="uncertain-creation",
+                request_id="creation-request",
+                config_revision="revision",
+                checkout_reference="creation-reference",
+                owner="worker",
+            )["state"],
+            "UNKNOWN",
+        )
+        requests.invalidate("creation-request", operation_id="release", reason="Synthetic local release")
+        proposal = self.store.propose(operation_id="after-release", member_ids=[100])
+        self.assertEqual(proposal["recipients"][0]["eligibility"], "PROVIDER_HOLD")
+
     def test_funded_hosted_topup_no_longer_blocks_ordinary_debt_reminder(self):
         self.configure()
         self.permit()

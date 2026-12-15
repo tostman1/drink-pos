@@ -306,6 +306,14 @@ class SQLiteReminderStore:
         # Hosted evidence may remain unresolved after its local reservation was
         # invalidated. Neither that release nor a synthetic lookup proves payment.
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if {"hosted_creation_attempts", "hosted_allocations"} <= tables:
+            provider_hold = provider_hold or bool(
+                conn.execute(
+                    "SELECT 1 FROM hosted_creation_attempts c JOIN local_payment_requests r ON r.request_id=c.request_id "
+                    "WHERE r.member_id=? AND NOT EXISTS(SELECT 1 FROM hosted_allocations a WHERE a.intent_id=c.operation_id)",
+                    (member,),
+                ).fetchone()
+            )
         if {"hosted_provider_intents", "hosted_allocations"} <= tables:
             provider_hold = provider_hold or bool(
                 conn.execute(
