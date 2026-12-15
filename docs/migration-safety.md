@@ -20,7 +20,8 @@ history remain unchanged. UNKNOWN, late SOURCE_DRIFT and ambiguous historical pa
 attribution reject without financial writes; no source identity is invented.
 These are disposable synthetic allocations, not authentic live-payment proof.
 Self-top-up, payable links, provider activation and runtime financial callers remain
-unimplemented. Independent allocation review is pending.
+unimplemented. Independent allocation review at `8dbf052` passed without blockers;
+synthetic evidence still does not close operational/provider acceptance.
 
 `tests/test_hosted_allocation.py` and `tests/test_hosted_allocation_migration.py`
 cover conservation, replay, concurrency, fault rollback and frozen migration receipts.

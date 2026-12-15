@@ -7,10 +7,17 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
 ## Current local allocation checkpoint
 
 - Branch `feature/rl14-synthetic-reconciliation`; v14 exact synthetic debt allocation
-  is locally implemented, runtime-unwired and awaiting independent Qwen review.
+  is locally implemented, runtime-unwired and independently reviewed by Qwen.
   Sol owns the financial/schema slice; coordinator independently checked the
   transaction boundary, exact source totals, replay and reservation release, and
   repaired current-version and all-table recovery regressions without weakening them.
+- Independent review of the seven Sol-authored allocation/schema files at `8dbf052`
+  passed with no blockers: 14 allocation, 3 allocation migration, 19 reconciliation
+  and 7 supplementary frozen-migration tests passed. Frozen v13 identity was also
+  independently reconstructed from the v14 rowset. Informational limitations:
+  unmigrated databases reject via rollback rather than a normalized error; operation
+  receipt timestamps retain the existing wall-clock convention; direct administrative
+  SQL is not an authorized application writer. Broader writer races remain a gap.
 - New full unprofiled Standard Checks: **857 run / 851 passed / 0 failed / 6
   platform skips**, 313.086 seconds. Dependency audit found no known vulnerabilities;
   served Chromium regressions and smoke passed without page errors. Migration and
