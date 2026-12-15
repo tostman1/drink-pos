@@ -1,5 +1,18 @@
 # SumUp Solo Self-Checkout
 
+## Aktuelle synthetische zentrale Abgleiche
+
+`SQLiteHostedReconciliationStore.reconcile_pending(owner=..., limit=1..100)`
+bearbeitet einen begrenzten Durchlauf über bestehende Schuld- und Aufladeabsichten.
+Die Auswahl erfolgt anhand des ältesten letzten Zustands; aktive, nicht abgelaufene
+Leases und abschließende Zustände werden übersprungen. Jeder Lookup verwendet die
+bestehende dauerhafte Lease/Fencing-Logik. Ein fehlerhafter Vorgang verhindert nicht
+die Bearbeitung anderer Vorgänge; Statuszähler enthalten keine Providerantworten.
+UNKNOWN erlaubt späteren **lesenden Abgleich**, niemals eine erneute Erstellung,
+angenommenes Zahlungsversagen oder automatische Erstattung. Der Durchlauf erstellt
+keine Zahlung und bucht weder Schuld noch Guthaben. Er bleibt synthetisch und ist
+noch nicht als öffentlicher oder produktiver Laufzeitdienst freigegeben.
+
 Die Mitglieder-Selbstzahlung läuft über die normale Listenansicht. Name antippen, offene Posten prüfen und unten `Kartenzahlung starten` öffnen. `/self-pay` bleibt als Test- und Fallbackseite erhalten.
 
 Der SumUp API Key liegt nur auf dem Server. Das Frontend bekommt nur öffentliche Statusinformationen und startet keine direkte SumUp-API-Anfrage.
@@ -64,6 +77,33 @@ Deactivation uses DELETE and cannot deactivate an already processed checkout; re
 late reconciliation after local invalidation or a cancellation attempt. Documentation
 does not establish rate limits, guaranteed URL lifetime or atomic cancellation, and
 does not authorize a live call or implement RL-14.
+
+The local synthetic creation/deactivation interface now uses an explicit trusted
+in-process capability, never a default live transport. Its exact EUR-cent request
+includes immutable reference, merchant and aware UTC expiry. One create/delete call
+only is permitted per invocation; UNKNOWN, timeout and 409 are never retried.
+Official top-level `hosted_checkout_url` is validated when present: HTTPS on exactly
+`checkout.sumup.com`, no credentials/explicit port/fragment/whitespace, bounded
+length, no configured-secret reflection. The 4096-character bound is local safety,
+not a provider limit. Creation and deletion acknowledgement are not payment,
+failure, expiry or claim-release proof. Raw responses remain server-only/unwired,
+not browser/log/receipt-safe. The subsequent v16 synthetic creation store durably
+fixes the original local claim, configuration, amount, reference and expiry before
+its one outbound call. A committed attempt permanently prevents recreation after
+an uncertain response, including replacement claims. Sanitized acknowledged results
+are retained before restart-safe attachment to the existing central debt intent;
+no link is exposed while attachment or current claim eligibility is unresolved.
+UNKNOWN provider recovery is still an explicit unfinished intervention journey.
+Neither this synthetic interface nor a creation acknowledgement establishes payment,
+authentic live evidence, production readiness or permission to issue real links.
+
+Central synthetic tick fairness uses durable reconciliation lease epochs before
+observation time, so a failing old candidate cannot monopolize a bounded prefix.
+An otherwise unleased failed observation records only fenced LEASED/UNKNOWN
+evidence; active owners, terminal receipts, source claims and financial holds stay
+untouched. This is scheduling progress, never payment-creation retry or proof of
+failure. A damaged database which cannot retain that evidence still requires
+operator repair; its financial fence is not bypassed.
 
 The local RL-14 read-only continuation adds checkout lookup by exact provider ID
 and [authoritative transaction lookup](https://developer.sumup.com/api/transactions/get/index.md)

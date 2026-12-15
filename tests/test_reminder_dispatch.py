@@ -27,10 +27,44 @@ class ReminderDispatchTests(unittest.TestCase):
         self.assertFalse(data["direct_dispatch_enabled"])
         self.assertFalse(data["live_delivery_ready"])
 
+    def test_live_readiness_exposes_exact_blockers_without_credentials(self):
+        response = self.request(action="read")
+        self.assertEqual(response.status_code, 200, response.text)
+        readiness = response.json()["live_readiness"]
+        self.assertFalse(readiness["ready"])
+        self.assertFalse(readiness["sending_enabled"])
+        self.assertEqual(
+            [blocker["code"] for blocker in readiness["blockers"]],
+            ["PROTECTED_SMTP_SECRETS", "INDEPENDENT_SECRET_RECOVERY", "LEGAL_SENDING_VALIDATION", "LIVE_ACCEPTANCE"],
+        )
+        self.assertTrue(
+            all(type(blocker["message"]) is str and blocker["message"] for blocker in readiness["blockers"])
+        )
+        self.assertNotIn("password", response.text.lower())
+        self.assertNotIn("api_key", response.text.lower())
+        self.assertEqual(response.headers.get("cache-control"), "no-store")
+
     def test_private_configuration_requires_server_verified_pin(self):
         response = self.client.post("/api/admin/reminders/configuration", json=dict(action="read", pin="incorrect"))
         self.assertEqual(response.status_code, 403, response.text)
         self.assertEqual(response.headers.get("cache-control"), "no-store")
+
+    def test_intentional_resend_requires_fresh_pin_and_exact_confirmed_fields(self):
+        fields = dict(
+            action="intentional_resend",
+            operation_id="intervention",
+            preview_id="unknown",
+            member_id=100,
+            confirmed=True,
+            reason="Authorized review",
+            outcome="SIMULATED_SUCCESS",
+        )
+        denied = self.client.post("/api/admin/reminders/synthetic", json=dict(pin="incorrect", **fields))
+        self.assertEqual(denied.status_code, 403)
+        self.assertEqual(denied.headers.get("cache-control"), "no-store")
+        missing = self.client.post("/api/admin/reminders/synthetic", json=dict(pin=backend.PIN, **fields))
+        self.assertEqual(missing.status_code, 400)
+        self.assertEqual(missing.headers.get("cache-control"), "no-store")
 
     def test_mode_change_without_explicit_confirmation_is_rejected(self):
         response = self.request(

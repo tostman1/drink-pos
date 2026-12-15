@@ -28,6 +28,7 @@ MIGRATION_INPUTS = (
     "db/hosted_reconciliation_schema.py",
     "db/hosted_allocation_schema.py",
     "db/hosted_topup_schema.py",
+    "db/hosted_creation_schema.py",
     "db/connection.py",
     "config.py",
     "utils/helpers.py",

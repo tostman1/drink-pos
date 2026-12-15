@@ -1889,6 +1889,13 @@
         if (!response.ok) throw new Error();
         const heading = document.createElement('h3');
         heading.textContent = 'Nur Simulation – keine E-Mail, keine Löschung';
+        const readiness = document.createElement('ul');
+        readiness.setAttribute('aria-label', 'Blocker für echten E-Mail-Versand');
+        for (const blocker of configuration.live_readiness?.blockers || []) {
+          const entry = document.createElement('li');
+          entry.textContent = blocker.message;
+          readiness.appendChild(entry);
+        }
         const editor = document.createElement('textarea');
         editor.setAttribute('aria-label', 'Versionierte Erinnerungsregeln');
         // Seed only the exact versioned configuration contract: the read view
@@ -1903,6 +1910,17 @@
         const note = document.createElement('p');
         note.textContent = 'Regeln als JSON bearbeiten. Zeitwerte in Sekunden. Automatik und Direktmodus sind standardmäßig aus. Zustimmung wird separat geprüft.';
         const status = document.createElement('p'); status.setAttribute('role','status');
+        // A 200 result can still carry a held UNKNOWN attempt (resend result,
+        // nested batch results, direct-schedule proposals). Reads such as
+        // 'list' keep UNKNOWN attempts as display input for the resend
+        // control; only result-producing actions enter the held gate.
+        const heldActions = new Set(['intentional_resend', 'dispatch_batch', 'schedule']);
+        const heldResult = (data) => {
+          const held = (node) => Array.isArray(node) && node.some(a => a && a.status === 'UNKNOWN');
+          if (data == null || typeof data !== 'object') return false;
+          if (Array.isArray(data)) return data.some(view => view && typeof view === 'object' && held(view.attempts));
+          return held(data.attempts) || (Array.isArray(data.proposals) && data.proposals.some(view => view && typeof view === 'object' && held(view.attempts)));
+        };
         const operate = async (endpoint, payload) => {
           if (!adminPin || lifecycle !== reminderLifecycle || policyBusy || policyUncertain) return null;
           const pin = prompt('Admin-PIN für diese Aktion erneut eingeben:');
@@ -1914,6 +1932,11 @@
             if (!adminPin || lifecycle !== reminderLifecycle) return null;
             if (res.status >= 500) throw new Error();
             if (!res.ok) { status.textContent = 'Aktion abgelehnt. Regeln, Zustimmung und aktuelle Vorschau prüfen.'; return null; }
+            if (heldActions.has(payload.action) && heldResult(data)) {
+              policyUncertain = true;
+              status.textContent = 'Ergebnis ungewiss – serverseitig gesperrt. Vorgang prüfen; keine neue Versandoperation starten.';
+              return null;
+            }
             status.textContent = 'Synthetische Aktion protokolliert. Keine E-Mail gesendet.';
             return data;
           } catch { if (lifecycle === reminderLifecycle) { policyUncertain = true; status.textContent = 'Ergebnis ungewiss. Vorgang prüfen; keine neue Versandoperation starten.'; } return null; }
@@ -1938,6 +1961,17 @@
             select.disabled = proposal.confirmed || !proposal.recipients.some(r=>r.eligibility==='ELIGIBLE');
             label.append(select, document.createTextNode(`${proposal.preview_id} · ${proposal.confirmed ? 'protokolliert' : 'Vorschlag'} · ${proposal.recipients.map(r=>`#${r.member_id}: ${r.eligibility}`).join(', ')}`));
             proposals.append(label, document.createElement('br'));
+            for (const attempt of proposal.attempts.filter(a=>a.status==='UNKNOWN')) {
+              const resend = document.createElement('button');
+              resend.textContent = `Ungewisses Ergebnis #${attempt.member_id} prüfen und bewusst erneut simulieren`;
+              resend.onclick = async () => {
+                const reason = prompt('Grund des bewussten Eingriffs (keine Kontaktdaten):');
+                if (!reason || !confirm('Der frühere Ausgang bleibt UNGEWISS. Genau einen neuen synthetischen Versuch ausdrücklich freigeben? Kein echter Versand; automatische Sperre bleibt erhalten.')) return;
+                await operate(REMINDER_API, {action:'intentional_resend', operation_id:creditOperationId(),
+                  preview_id:proposal.preview_id, member_id:attempt.member_id, confirmed:true, reason, outcome:'SIMULATED_SUCCESS'});
+              };
+              proposals.append(resend, document.createElement('br'));
+            }
           }
         };
         const approve = document.createElement('button'); approve.textContent='Ausgewählte Vorschläge simulieren';
@@ -1962,7 +1996,7 @@
             expected_revision:current.revision, confirmed:true, reason:'Admin-Zustimmungsnachweis',
             status:approved?'approved':'revoked', purpose:'reminder', legal_basis:legal, evidence});
         };
-        host.append(heading, note, editor, save, permission, load, tick, proposals, approve, status);
+        host.append(heading, readiness, note, editor, save, permission, load, tick, proposals, approve, status);
       } catch { if (adminPin && lifecycle === reminderLifecycle) host.textContent = 'Erinnerungseinstellungen nicht verfügbar'; }
       finally { policyBusy = false; }
     }
