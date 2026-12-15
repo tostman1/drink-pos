@@ -303,6 +303,8 @@ class HostedCheckoutCreationTests(unittest.TestCase):
             "https://checkout.sumup.com/pay/checkout-1#fragment",
             "https://checkout.sumup.com/pay/checkout-1?api_key=abc",
             "https://checkout.sumup.com/pay/checkout-1?state=" + _API_KEY,
+            "https://checkout.sumup.com/pay/checkout-1?%2574oken=abc",
+            "https://checkout.sumup.com/pay/checkout-1?%252561uth=abc",
         ):
             with self.subTest(url=url):
                 response = self.response | {"hosted_checkout_url": url}
@@ -400,6 +402,38 @@ class HostedCheckoutUrlAllowlistTests(unittest.TestCase):
                     sumup.validate_hosted_checkout_url(url)
                 # Fixed message: no raw URL or secret echo.
                 self.assertEqual(caught.exception.message, "Hosted-Checkout-URL ist nicht zulaessig.")
+
+    def test_repeatedly_encoded_credential_name_keys_rejected_at_every_decode_level(self):
+        # parse_qsl percent-decodes only once, so e.g. %2574oken arrives as
+        # %74oken and passes a single-decode marker check, while any further
+        # decoder reaches the credential name token. The denylist must hold at
+        # every bounded percent-decoded level of the query key.
+        for url in (
+            "https://checkout.sumup.com/checkout/checkout-1?%2574oken=abc",
+            "https://checkout.sumup.com/checkout/checkout-1?%2561uth=abc",
+            "https://checkout.sumup.com/checkout/checkout-1?%2573ecret=abc",
+            "https://checkout.sumup.com/checkout/checkout-1?%2570assword=abc",
+            "https://checkout.sumup.com/checkout/checkout-1?%252574oken=abc",
+            "https://checkout.sumup.com/checkout/checkout-1?%252561uth=abc",
+            "https://checkout.sumup.com/checkout/checkout-1?t%256fken=abc",
+            "https://checkout.sumup.com/checkout/checkout-1?aut%2568=abc",
+            "https://checkout.sumup.com/checkout/checkout-1?%2554OKEN=abc",
+            # Beyond the bounded decode rounds the key stays ambiguous and is
+            # rejected by the fixed-point rule, not by the marker denylist.
+            "https://checkout.sumup.com/checkout/checkout-1?%2525252574oken=abc",
+        ):
+            with self.subTest(url=url):
+                with self.assertRaises(sumup.SumUpError) as caught:
+                    sumup.validate_hosted_checkout_url(url)
+                self.assertEqual(caught.exception.message, "Hosted-Checkout-URL ist nicht zulaessig.")
+        # A repeatedly encoded benign key (locale) must stay accepted: the
+        # denylist targets credential names, not arbitrary percent sequences.
+        self.assertEqual(
+            sumup.validate_hosted_checkout_url(
+                "https://checkout.sumup.com/checkout/checkout-1?lo%2563ale=de", secrets=(_API_KEY,)
+            ),
+            "https://checkout.sumup.com/checkout/checkout-1?lo%2563ale=de",
+        )
 
     def test_percent_encoded_secret_reflection_rejected_in_query_and_path(self):
         # A configured key with characters that percent-encoding must escape;

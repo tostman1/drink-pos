@@ -422,9 +422,10 @@ def validate_hosted_checkout_url(value: object, *, secrets: tuple = ()) -> str:
     HTTPS on exactly ``checkout.sumup.com`` (hostnames are case-insensitive), no
     credentials, no percent-encoded host confusion, no explicit port (including
     an empty port after the delimiter), no fragment, no backslash, whitespace or
-    control characters, no credential-looking query parameter and none of the
-    given configured secrets reflected anywhere in the URL, whether raw or at
-    any bounded percent-decoded level of the path, query and query values.
+    control characters, no credential-looking query key at any bounded
+    percent-decoded level of the key and none of the given configured secrets
+    reflected anywhere in the URL, whether raw or at any bounded percent-decoded
+    level of the path, query and query values.
     Malformed or ambiguous parser forms are rejected with the same fixed,
     echo-free error as everything else, so an unsafe URL can never be used or
     followed.
@@ -449,6 +450,18 @@ def validate_hosted_checkout_url(value: object, *, secrets: tuple = ()) -> str:
             reject()
         for level in levels:
             check_decoded_text(level)
+
+    def check_query_key(key: str) -> None:
+        # The credential denylist must hold at every bounded percent-decoded
+        # level of the key, not only after parse_qsl's single decode, so an
+        # encoded credential name can never survive a further downstream decode.
+        levels = _hosted_url_decode_levels(key)
+        if levels is None:
+            reject()
+        for level in levels:
+            check_decoded_text(level)
+            if any(marker in level.casefold() for marker in _QUERY_CREDENTIAL_MARKERS):
+                reject()
 
     if type(value) is not str or len(value) > _HOSTED_CHECKOUT_URL_MAX_LENGTH:
         reject()
@@ -477,10 +490,8 @@ def validate_hosted_checkout_url(value: object, *, secrets: tuple = ()) -> str:
     check_component(parts.path)
     check_component(parts.query)
     for key, val in urllib.parse.parse_qsl(parts.query, keep_blank_values=True):
-        if any(marker in key.casefold() for marker in _QUERY_CREDENTIAL_MARKERS):
-            reject()
-        for text in (key, val):
-            check_component(text)
+        check_query_key(key)
+        check_component(val)
     return value
 
 

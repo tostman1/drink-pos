@@ -67,7 +67,11 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
   repeatedly encoded credential query names. The clock regression has a meaningful
   RED (durable bytes changed) followed by GREEN: failure recording now reuses full
   identity/history/fence validation under the reserved transaction before writes.
-  Forty-one reconciliation tests pass; Qwen owns the bounded query-name correction.
+  Forty-one reconciliation tests pass. Qwen's query-name correction now checks the
+  existing credential denylist at every bounded decoded key level. Its new direct
+  and response-level REDs are GREEN: 65 adapter/transport/evidence tests passed.
+  Coordinator reviewed the returned diff; Sol is independently verifying both
+  corrections before final delivery evidence is collected.
   A full gate was launched at committed `66a2609`; later worktree repairs mean its
   result is iteration evidence only, not exact-HEAD delivery verification.
   That overlapping run passed **919 run / 913 passed / 0 failed / 6 platform
