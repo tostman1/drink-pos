@@ -411,11 +411,7 @@ class SQLiteReminderStore:
             return self._view(previews[operation_id])
 
     def schedule(self):
-        """Run one durable UTC interval slot; approval only, never SMTP.
-
-        Direct mode cannot silently invent recipient outcomes. It remains held
-        for an explicit synthetic dispatch operation rather than enabling mail.
-        """
+        """Run one durable UTC interval slot; deterministic synthetic transport only."""
         with closing(self._connect()) as conn, conn:
             conn.execute("BEGIN IMMEDIATE")
             config = self._config(conn)
@@ -439,16 +435,89 @@ class SQLiteReminderStore:
                 self.propose(operation_id=f"{key}:{i // 100}", member_ids=members[i : i + 100], _conn=conn)
                 for i in range(0, len(members), 100)
             ]
+            direct = config["dispatch_mode"] == "direct" and config["direct_dispatch_enabled"]
+            eligible_ids = [
+                p["preview_id"] for p in proposals if any(r["eligibility"] == "ELIGIBLE" for r in p["recipients"])
+            ]
+            if direct and eligible_ids:
+                dispatched = self.dispatch_batch(
+                    preview_ids=eligible_ids, operation_id=f"direct:{key}", confirmed=True, _conn=conn
+                )
+                updates = {p["preview_id"]: p for p in dispatched}
+                proposals = [updates.get(p["preview_id"], p) for p in proposals]
             result = dict(
                 scheduled=True,
                 proposals=proposals,
                 dispatch_mode=config["dispatch_mode"],
-                direct_dispatch_held=config["dispatch_mode"] == "direct",
+                direct_dispatch_held=config["dispatch_mode"] == "direct" and not direct,
                 real_delivery=False,
             )
             conn.execute("INSERT INTO reminder_schedule_slots VALUES(?,?)", (key, _json(result)))
             self.fault("before-commit", conn)
             return result
+
+    def list_proposals(self):
+        """Private bounded policy proposal list for administrator approval."""
+        with closing(self._connect()) as conn:
+            conn.execute("BEGIN")
+            previews = self._validated(conn)
+            return [self._view(p) for p in list(previews.values())[-100:] if p.get("policy_metadata")]
+
+    def dispatch_batch(self, *, preview_ids, operation_id, confirmed, outcome="SIMULATED_SUCCESS", _conn=None):
+        """Atomic selected batch intent and deterministic synthetic outcomes; never an SMTP adapter.
+
+        Batch receipts use the existing immutable slot evidence table with a
+        separate namespace. Replays return the original outcome, including UNKNOWN.
+        No external side effect occurs, so all intent/outcome writes commit together.
+        """
+        _text(operation_id)
+        if confirmed is not True or type(outcome) is not str or outcome not in STATUSES:
+            raise ValueError("Explicit synthetic batch approval required")
+        if not isinstance(preview_ids, list) or not 1 <= len(preview_ids) <= 100:
+            raise ValueError("Bounded selected proposals required")
+        for identity in preview_ids:
+            _text(identity)
+        if len(set(preview_ids)) != len(preview_ids):
+            raise ValueError("Duplicate selected proposal")
+        inputs = dict(preview_ids=sorted(preview_ids), outcome=outcome)
+        key = "synthetic-batch:" + hashlib.sha256(operation_id.encode()).hexdigest()
+        with (
+            closing(self._connect()) if _conn is None else nullcontext(_conn) as conn,
+            conn if _conn is None else nullcontext(),
+        ):
+            if _conn is None:
+                conn.execute("BEGIN IMMEDIATE")
+            previous = conn.execute("SELECT payload FROM reminder_schedule_slots WHERE slot_key=?", (key,)).fetchone()
+            if previous:
+                receipt = json.loads(previous[0])
+                if type(receipt) is not dict or set(receipt) != {"inputs", "results"} or receipt["inputs"] != inputs:
+                    raise ReminderConflict("Synthetic batch identity conflict")
+                current = self._validated(conn)
+                if receipt["results"] != [self._view(current[p]) for p in inputs["preview_ids"]]:
+                    raise ReminderConflict("Malformed synthetic batch receipt")
+                return receipt["results"]
+            previews = self._validated(conn)
+            results = []
+            for index, identity in enumerate(inputs["preview_ids"]):
+                p = previews.get(identity)
+                if p is None or not p.get("policy_metadata"):
+                    raise ValueError("Policy proposal required")
+                view = self._view(p)
+                outcomes = {r["member_id"]: outcome for r in view["recipients"] if r["eligibility"] == "ELIGIBLE"}
+                results.append(
+                    self.confirm(
+                        preview_id=identity,
+                        operation_id=f"batch:{hashlib.sha256(operation_id.encode()).hexdigest()}:{index}",
+                        confirmed=True,
+                        synthetic_outcomes=outcomes,
+                        _conn=conn,
+                    )
+                )
+            conn.execute(
+                "INSERT INTO reminder_schedule_slots VALUES(?,?)", (key, _json(dict(inputs=inputs, results=results)))
+            )
+            self.fault("before-commit", conn)
+            return results
 
     def preview(self, *, operation_id, member_ids, mode, _conn=None):
         _text(operation_id)

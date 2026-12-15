@@ -511,7 +511,7 @@ class ServedEventControlsBrowserTests(unittest.TestCase):
                 ],
             )
             cache_names = page.evaluate("async () => (await caches.keys())")
-            self.assertIn("drink-pos-shell-v116", cache_names)
+            self.assertIn("drink-pos-shell-v117", cache_names)
         finally:
             context.close()
 

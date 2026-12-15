@@ -10,6 +10,10 @@ Plans are not standing authorization. Completed evidence resides in Git/PR recei
 Keep the served vanilla PWA and minimal usable existing-UI access. The old mockup
 is rejected/discarded, not a foundation to preserve. Comprehensive RL-07a/RL-07b
 GUI/UX awaits a dedicated Codex commission. Functional RL-07b does not wait for it.
+Deferred **RL-07a / DP-041** includes the numbered
+[future Codex UI/UX tasks](BACKLOG.md#future-codex-uiux-tasks--owner-feedback-2026-12-15)
+for named-event, cash-up, credit, settings and `/kassa` workflows, linked to
+RL-12 / DP-046 and RL-13 / DP-043. Capture is not immediate UI implementation.
 Dedicated RL-09/10 GUIs are deferred; existing financial, authorization, migration,
 restart and recovery safety is mandatory for every new writer. RL-11 is future
 real operational acceptance, not a substitute for individual feature acceptance.

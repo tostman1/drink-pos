@@ -626,6 +626,16 @@ policy, not execution. A genuine payment link attaches only for a verified,
 enabled, valid exact claim with frozen amount/ID/expiry; otherwise the reminder
 is explicitly no-link, with no fabricated link or ambiguous allocation.
 
+**Local non-destructive retention foundation (not operational acceptance).**
+`app/services/reminder_retention.py` assesses a review deadline 12 calendar months
+after authoritative full settlement, at the same UTC time with end-of-month
+clamping. Unsettled/unknown debt, missing/future settlement evidence, any financial,
+provider, reconciliation or legal hold (including unknown holds), and absent
+explicit legal validation never grant review eligibility. This pure assessment
+does not infer settlement from credit balance, last-reminder dates or callbacks;
+it has no database, network, scheduler or deletion capability. Runtime evidence
+integration and any legally approved retention execution remain separate work.
+
 **Manual reminders (available even while automatic scheduling is disabled).**
 Single-recipient and bulk sending from the member detail and debt views, German
 wording with EUR decimal-comma amounts. Before sending, each recipient shows a

@@ -386,7 +386,7 @@ class ServedCreditControlsBrowserTests(unittest.TestCase):
             # while the private credit data must stay out of every one of them.
             storage = self._storage_snapshot(page)
             self.assertEqual(storage["session"].get("drinkPosAdminPin"), PIN)
-            self.assertIn("drink-pos-shell-v116", storage["cacheNames"])
+            self.assertIn("drink-pos-shell-v117", storage["cacheNames"])
 
             # --- Confirmed adjustment: integer cents, reason, durable ID, expected balance. ---
             with page.expect_response(self._credit_write_response) as saved:
