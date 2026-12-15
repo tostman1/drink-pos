@@ -97,7 +97,7 @@ public synthetic APIs. Never use these fixtures against production state.
   Independent Sol review approved the scoped corrections with no remaining blockers:
   **40 focused tests** (14 intervention, 11 policy, 9 endpoint, 6 served-browser)
   and original forgery/wall-clock/cleanup probes passed. Reviewed source/test blobs
-  match `e87f4fa`. The exact committed full gate remains pending; this scoped review
+   match `e87f4fa`. The exact committed full gate passed at `aaf8e55`; this scoped review
   is not merge authorization or operational acceptance.
   Cache v119 matches browser assertions; actual installed-PWA acceptance remains open.
 - `f134ed9`: v16 irreversible pre-I/O synthetic creation attempt, permanent UNKNOWN
@@ -113,6 +113,14 @@ public synthetic APIs. Never use these fixtures against production state.
 
 ### Final verification checkpoint
 
+- Final corrected application/test candidate `aaf8e559261bdbaed39969eb2cd1a3aae160e3c3`:
+  **961 run / 955 passed / 0 failed / 6 platform skips**, 496.273 seconds.
+  Complete unprofiled Standard Checks exited successfully; strict dependency audit
+  found no known vulnerabilities, served Chromium regressions/smoke had no page
+  errors, and migration/recovery, Ruff/format/syntax/catalog/diff checks passed.
+  Subsequent delivery documentation does not change application or test blobs.
+  The earlier execution-timeout result is not counted as a completed gate.
+  Remote continuation CI and normal approval must be checked independently.
 - Final-delivery iteration before the newly identified reminder corrections:
   **952 run / 946 passed / 0 failed / 6 platform skips**, 403.480 seconds;
   dependency audit, served Chromium/smoke, migration/recovery and static checks passed.
