@@ -7,6 +7,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 
 _RESPONSE_LIMIT_BYTES = 1024 * 1024
 
@@ -30,6 +31,74 @@ class SumUpError(Exception):
         self.message = message
         self.status_code = status_code
         self.raw_response = raw_response or {}
+
+
+@dataclass(frozen=True)
+class HostedReceipt:
+    """Verified exact provider evidence only; not a debt/credit allocation."""
+
+    checkout_id: str
+    checkout_reference: str
+    transaction_id: str
+    merchant_code: str
+    amount_cents: int
+    currency: str
+
+
+def verify_hosted_receipt(
+    checkout: dict,
+    transaction: dict,
+    *,
+    checkout_id: str,
+    checkout_reference: str,
+    merchant_code: str,
+    amount_cents: int,
+    currency: str,
+) -> HostedReceipt:
+    """Require exact successful lookup evidence; uncertainty never proves failure.
+
+    Caller supplies an immutable server-owned intent and the authoritative transaction
+    fetched by the checkout's transaction_id. No network, replay or financial writes.
+    """
+
+    def reject():
+        raise SumUpError("unknown", "SumUp Zahlungsnachweis ist nicht eindeutig.")
+
+    if type(checkout) is not dict or type(transaction) is not dict:
+        reject()
+    if type(amount_cents) is not int or not 1 <= amount_cents <= 2147483647 or currency != "EUR":
+        reject()
+    for identity in (checkout_id, checkout_reference, merchant_code):
+        _hosted_identity(identity)
+    if len(checkout_reference) > 64:
+        reject()
+    expected = dict(
+        id=checkout_id,
+        checkout_reference=checkout_reference,
+        merchant_code=merchant_code,
+        currency=currency,
+        status="PAID",
+    )
+    if any(type(checkout.get(key)) is not str or checkout[key] != value for key, value in expected.items()):
+        reject()
+    transaction_id = _hosted_identity(checkout.get("transaction_id"))
+    expected_transaction = dict(id=transaction_id, merchant_code=merchant_code, currency=currency, status="SUCCESSFUL")
+    if any(
+        type(transaction.get(key)) is not str or transaction[key] != value
+        for key, value in expected_transaction.items()
+    ):
+        reject()
+    for record in (checkout, transaction):
+        value = record.get("amount")
+        if type(value) not in (int, float):
+            reject()
+        try:
+            cents = Decimal(str(value)) * 100
+            if not cents.is_finite() or cents != Decimal(amount_cents):
+                reject()
+        except (InvalidOperation, ValueError, OverflowError):
+            reject()
+    return HostedReceipt(checkout_id, checkout_reference, transaction_id, merchant_code, amount_cents, currency)
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):

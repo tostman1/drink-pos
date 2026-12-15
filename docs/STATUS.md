@@ -44,8 +44,8 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
 ## Current authorized checkpoint / preserved unfinished work
 
 - **Development resumed with explicit owner authorization on 2026-12-15.**
-  RL-13/RL-15 local integration is in progress; this is not an independently
-  reviewed delivery or operationally accepted production candidate.
+  RL-13/RL-15 local integration is independently reviewed with full local test
+  evidence; it is not remotely integrated or operationally accepted.
 - Recovery location: branch `feature/cashup-credit-reminder-policy`, worktree
   `C:\Users\fritz\AppData\Local\Temp\opencode\drink-pos-workflow-20261214`.
   The local preservation commit is titled
@@ -53,8 +53,8 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   directly based on `e877c0ff6afd756221694f27ac6e443fb4dae03f` (PR #37).
   Preservation SHA: `4758bdf`. Startup fetch confirmed unchanged `origin/main`
   at the exact baseline above. No continuation push, PR, CI or merge.
-- **RL-13 implemented with targeted GREEN evidence, not independently reviewed
-  to completion or integrated:** cashup-only optional member credit, exact-cent partial
+- **RL-13 implemented and independently reviewed, not integrated or operationally
+   accepted:** cashup-only optional member credit, exact-cent partial
   oldest-source settlement, residual debt, immutable replay/audit, round-source
   attribution, populated v10→v11 recovery, cash/card funding and manual payout
   records, popup server-side visibility and German controls. Card records do not
@@ -118,8 +118,10 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   `33cffad7930f3d8d553425f0073f8a5a7c471ca6941d27c32a8c7763471bc721`
   was tested before the partial reminder work. Current v12 fingerprint declaration
   `fe0915e088568c0d13d025543908939df1e8aa001e19f1a4e5691e44d75ea045`
-   now passes the focused migration profile and full integration gate; independent
-   migration review remains required before delivery.
+    now passes the focused migration profile and full integration gate. Independent
+    financial/runtime review covered migration chaining and immutability; the
+    coordinator separately reviewed Qwen's migration-test delta. Exact-candidate
+    container rehearsal and CI remain required before integration.
   Preserve frozen v1–11 history; do not run against production state.
 - Original preservation inventory (41 files; current delta additionally includes
   policy-store and migration regressions and recovery-fixture repairs):
@@ -150,8 +152,8 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
    The resumed local integration now has the 745 / 739 / six-skip full gate above.
   Financial/reminder independent review is complete; the newer verifier review is
   in progress. No new CI, PR or live operations yet.
-- Next: review the exact bounded financial/migration/runtime diff independently,
-   checkpoint verified work, then continue synthetic dispatch,
+- Next: close the newer verifier review, checkpoint the tested candidate and
+   deliver one coherent PR with exact-HEAD CI, then continue synthetic dispatch,
   retention and RL-14 provider capability/receipt integration. Exact-HEAD
   candidate/main CI and normal review/approval gates remain mandatory for delivery.
 - Preserved without change: `feature/rl13-functional-credit-controls`

@@ -75,6 +75,17 @@ no checkout, infer no paid/failure decision, allocate no receipt and change no d
 or credit. Exact ownership/amount/merchant/currency verification and durable leased
 reconciliation remain unfinished.
 
+The local pure `verify_hosted_receipt` continuation binds a server-owned immutable
+intent to exact checkout ID/reference, merchant, EUR cents and PAID status plus an
+authoritative transaction with the checkout's exact transaction ID, merchant,
+amount/currency and SUCCESSFUL status. Numeric major-unit amounts are compared with
+Decimal without rounding; missing, non-finite, fractional-cent, refunded or
+mismatched evidence rejects. It returns an immutable evidence object only: no
+network call, paid flag, allocation, credit posting or durable deduplication.
+This is not a routed reconciliation service or proof that the caller supplied
+authentic lookup data; durable provider identity, leases, late/duplicate holds and
+atomic allocation remain required before payable links or self-top-up.
+
 ## Transport safety boundary
 
 The transport increment rejects redirects rather than forwarding credentials or

@@ -1,4 +1,4 @@
-"""DP-043/RL-14 read-only lookup contracts; no live requests or allocation."""
+"""DP-045/RL-14 read-only lookup contracts; no live requests or allocation."""
 
 import unittest
 from unittest import mock
