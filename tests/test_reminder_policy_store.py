@@ -7,6 +7,8 @@ from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
 
 import test_reminder_store as fixture_module
+import test_hosted_reconciliation as hosted_fixture
+from app.services.hosted_reconciliation import SQLiteHostedReconciliationStore
 from app.services.reminder_store import SQLiteReminderStore, default_configuration
 
 
@@ -72,6 +74,84 @@ class ReminderPolicyStoreTests(unittest.TestCase):
         permission = self.permit()
         self.store.propose(operation_id="proposal", member_ids=[100])
         self.permit(revision=permission["revision"], status="revoked", operation="revoke")
+        with self.assertRaises(ValueError):
+            self.store.confirm(
+                preview_id="proposal",
+                operation_id="confirm",
+                confirmed=True,
+                synthetic_outcomes={100: "SIMULATED_SUCCESS"},
+            )
+        self.assertEqual(self.store.read("proposal")["attempts"], [])
+
+    def bind_unresolved_topup(self):
+        hosted = SQLiteHostedReconciliationStore(
+            self.fixture.path, lookup=hosted_fixture.Lookup(), clock=lambda: self.fixture.now
+        )
+        hosted.bind_synthetic_topup(
+            intent_id="held-topup",
+            operation_id="held-funding",
+            member_id=100,
+            provider="sumup",
+            config_revision="revision",
+            merchant_code="merchant",
+            checkout_id="held-checkout",
+            checkout_reference="held-reference",
+            amount_cents=500,
+            currency="EUR",
+        )
+        return hosted
+
+    def test_funded_hosted_topup_no_longer_blocks_ordinary_debt_reminder(self):
+        self.configure()
+        self.permit()
+        hosted = self.bind_unresolved_topup()
+        hosted.lookup.fixture.queue_checkout(
+            "held-checkout",
+            dict(
+                id="held-checkout",
+                checkout_reference="held-reference",
+                merchant_code="merchant",
+                amount=5.0,
+                currency="EUR",
+                status="PAID",
+                transaction_id="held-transaction",
+            ),
+        )
+        hosted.lookup.fixture.queue_transaction(
+            "held-transaction",
+            dict(
+                id="held-transaction",
+                merchant_code="merchant",
+                amount=5.0,
+                currency="EUR",
+                status="SUCCESSFUL",
+            ),
+        )
+        hosted.reconcile("held-topup", owner="worker")
+        hosted.fund_synthetic_topup(
+            "held-topup",
+            operation_id="held-funding",
+            member_id=100,
+            amount_cents=500,
+            provider_transaction_id="held-transaction",
+        )
+        preview = self.store.propose(operation_id="proposal", member_ids=[100])
+        self.assertEqual(preview["recipients"][0]["eligibility"], "ELIGIBLE")
+        self.assertGreater(preview["recipients"][0]["amount_cents"], 0)
+
+    def test_unresolved_hosted_topup_blocks_reminder_without_delivery(self):
+        self.configure()
+        self.permit()
+        self.bind_unresolved_topup()
+        preview = self.store.propose(operation_id="proposal", member_ids=[100])
+        self.assertEqual(preview["recipients"][0]["eligibility"], "PROVIDER_HOLD")
+        self.assertEqual(preview["attempts"], [])
+
+    def test_hosted_hold_added_after_proposal_rejects_confirmation_atomically(self):
+        self.configure()
+        self.permit()
+        self.store.propose(operation_id="proposal", member_ids=[100])
+        self.bind_unresolved_topup()
         with self.assertRaises(ValueError):
             self.store.confirm(
                 preview_id="proposal",

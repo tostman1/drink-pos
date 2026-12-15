@@ -303,6 +303,25 @@ class SQLiteReminderStore:
         requests = SQLitePaymentRequestStore._validated(conn)
         claims = [r for r in requests.values() if r["inputs"]["member_id"] == member]
         provider_hold = any(r["history"][-1]["state"] == "ACTIVE" for r in claims)
+        # Hosted evidence may remain unresolved after its local reservation was
+        # invalidated. Neither that release nor a synthetic lookup proves payment.
+        tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if {"hosted_provider_intents", "hosted_allocations"} <= tables:
+            provider_hold = provider_hold or bool(
+                conn.execute(
+                    "SELECT 1 FROM hosted_provider_intents i JOIN local_payment_requests r ON r.request_id=i.request_id "
+                    "WHERE r.member_id=? AND NOT EXISTS(SELECT 1 FROM hosted_allocations a WHERE a.intent_id=i.intent_id)",
+                    (member,),
+                ).fetchone()
+            )
+        if {"hosted_topup_intents", "hosted_topup_fundings"} <= tables:
+            provider_hold = provider_hold or bool(
+                conn.execute(
+                    "SELECT 1 FROM hosted_topup_intents i WHERE i.member_id=? "
+                    "AND NOT EXISTS(SELECT 1 FROM hosted_topup_fundings f WHERE f.intent_id=i.intent_id)",
+                    (member,),
+                ).fetchone()
+            )
         if conn.execute("SELECT 1 FROM sqlite_master WHERE name='payment_sessions'").fetchone():
             # Retained unresolved sessions are a conservative hold. Never infer
             # provider success from a reminder's synthetic outcome.

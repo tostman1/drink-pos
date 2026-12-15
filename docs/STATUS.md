@@ -34,6 +34,11 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
   reconciliation, and no tick creates, allocates or funds payments. Six new focused
   tests cover restart, concurrency, UNKNOWN, bounds, failure and clean drain;
   37 reconciliation tests passed. Independent review/full gate are still pending.
+- Reminder proposals and confirmation now also hold unresolved hosted debt/top-up
+  intents, including evidence retained after a local reservation release. Two RED
+  regressions exposed a missing hosted hold; nine policy-store tests now pass,
+  including atomic drift rejection and normal eligibility after exact top-up
+  funding. No credit balance is substituted for outstanding beverage debt.
 
 ## Reviewed top-up integration evidence
 
