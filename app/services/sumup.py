@@ -208,6 +208,39 @@ def get_transaction(cfg: SumUpConfig, client_transaction_id: str) -> dict | None
         raise
 
 
+def _hosted_identity(value: object) -> str:
+    if (
+        type(value) is not str
+        or not 1 <= len(value) <= 128
+        or value.strip() != value
+        or any(ord(character) < 32 or ord(character) == 127 for character in value)
+    ):
+        raise SumUpError("api_error", "Ungueltige SumUp Referenz.")
+    return value
+
+
+def get_hosted_checkout(cfg: SumUpConfig, checkout_id: str) -> dict:
+    """Read only; PAID is not authoritative receipt/allocation evidence.
+
+    Missing or uncertain results propagate unchanged and never authorize a new
+    checkout, release a claim, or prove cancellation. No retry is performed.
+    """
+    identity = urllib.parse.quote(_hosted_identity(checkout_id), safe="")
+    return _request(cfg, "GET", f"/v0.1/checkouts/{identity}", timeout=min(15, max(5, cfg.timeout_seconds)))
+
+
+def get_hosted_transaction(cfg: SumUpConfig, transaction_id: str) -> dict:
+    """Retrieve the authoritative transaction by its id, not a reader client id.
+
+    This raw server-only response still requires exact merchant/currency/amount
+    and checkout ownership verification before any financial writer may use it.
+    """
+    query = urllib.parse.urlencode({"id": _hosted_identity(transaction_id)})
+    merchant = urllib.parse.quote(_hosted_identity(cfg.merchant_code), safe="")
+    path = f"/v2.1/merchants/{merchant}/transactions?{query}"
+    return _request(cfg, "GET", path, timeout=min(15, max(5, cfg.timeout_seconds)))
+
+
 def _amount_to_cents(value: object) -> int | None:
     try:
         return int(round(float(value) * 100))

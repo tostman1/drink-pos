@@ -85,6 +85,11 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
    platform skips, dependency audit with no known vulnerabilities, Chromium smoke,
    static/catalog checks and diff checks. Test runtime: 425.846 seconds. Skips,
    deprecation warnings and manual/container/device acceptance remain evidence gaps.
+- Local tested integration checkpoint: `d2449e7` (based on preservation `4758bdf`),
+   no remote delivery. Subsequent RL-14 read-only helpers reuse the existing SumUp
+   transport for exact checkout/transaction-ID lookup; three new RED/GREEN tests
+   and all 16 existing transport tests passed. No checkout creation, routing,
+   activation, receipt allocation or self-top-up is implemented by these helpers.
 - Cost-aware allocation: coordinator Sol owns shared financial/runtime integration;
   Qwen completed the bounded v12 migration regression task (one session with
   focused follow-ups; four tests passed in 2.7 seconds, no source edits). The

@@ -65,6 +65,16 @@ late reconciliation after local invalidation or a cancellation attempt. Document
 does not establish rate limits, guaranteed URL lifetime or atomic cancellation, and
 does not authorize a live call or implement RL-14.
 
+The local RL-14 read-only continuation adds checkout lookup by exact provider ID
+and [authoritative transaction lookup](https://developer.sumup.com/api/transactions/get/index.md)
+by transaction `id` using the existing bounded, redirect-free transport. Public
+transaction documentation was checked on 2026-12-15 without credentials. Synthetic
+tests verify encoded identities, pre-request validation and single-call propagation
+of missing/uncertain results. These helpers are not routed or activated: they create
+no checkout, infer no paid/failure decision, allocate no receipt and change no debt
+or credit. Exact ownership/amount/merchant/currency verification and durable leased
+reconciliation remain unfinished.
+
 ## Transport safety boundary
 
 The transport increment rejects redirects rather than forwarding credentials or
