@@ -86,6 +86,14 @@ This is not a routed reconciliation service or proof that the caller supplied
 authentic lookup data; durable provider identity, leases, late/duplicate holds and
 atomic allocation remain required before payable links or self-top-up.
 
+The subsequent local synthetic fixture increment exercises the real verifier with
+queued lookup-only evidence: UNKNOWN followed by late exact success, identical
+duplicate receipts, mismatches and fixture restart with original identities. Nine
+deterministic tests passed independently. Fixture snapshots are in-memory test
+state, not durable application receipts or permission to retry provider creation.
+Migration-backed leased reconciliation is the next implementation slice; financial
+allocation and verified self-top-up remain separate unfinished integration gates.
+
 ## Transport safety boundary
 
 The transport increment rejects redirects rather than forwarding credentials or

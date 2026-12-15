@@ -212,7 +212,11 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
    branch `feature/rl14-synthetic-reconciliation`; Qwen owns synthetic evidence
    fixtures/tests while coordinator owns financial integration. Preserve
   PR #38's reviewed candidate while approval is pending; do not bypass review gates.
-  Exact-HEAD candidate/main CI remains mandatory for any subsequent remote delivery.
+   Exact-HEAD candidate/main CI remains mandatory for any subsequent remote delivery.
+   Qwen's lookup-only fixture and nine real-verifier evidence tests completed and
+   passed coordinator review/rerun (0.005 s). No allocation or durable DB state is
+   claimed. Sol owns the next bounded additive migration/leased reconciliation
+   foundation; financial allocation/self-top-up and independent review follow.
 - Preserved without change: `feature/rl13-functional-credit-controls`
   (unchanged at `68b32703300e24e5df3d7b43977f5e27c7bb4ba7`, no implementation
   delta) and `feature/functional-credit-reminders`. Worktree preservation is in
