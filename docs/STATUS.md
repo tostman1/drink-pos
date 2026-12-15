@@ -52,7 +52,8 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   `wip: preserve credit continuation and unfinished reminder v12 checkpoint`,
   directly based on `e877c0ff6afd756221694f27ac6e443fb4dae03f` (PR #37).
   Preservation SHA: `4758bdf`. Startup fetch confirmed unchanged `origin/main`
-  at the exact baseline above. No continuation push, PR, CI or merge.
+  at the exact baseline above. The reviewed candidate is now pushed as PR #38;
+  it has not been merged.
 - **RL-13 implemented and independently reviewed, not integrated or operationally
    accepted:** cashup-only optional member credit, exact-cent partial
   oldest-source settlement, residual debt, immutable replay/audit, round-source
@@ -75,7 +76,8 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   UTC scheduling slots. Permission evidence stays server-only. Synthetic outcomes
   remain recipient-specific; UNKNOWN stays held without resend. Scheduling and
   direct activation default OFF. Direct execution is explicitly held; automatic
-  wakeup, both-mode dispatch, retention assessment and policy UI remain unfinished.
+  wakeup, both-mode dispatch and policy UI remain unfinished. A subsequent pure
+  retention assessment is under local review; no deletion or runtime integration.
 - Current local iteration evidence: credit and migration Standard Checks profiles
   passed; 64 reminder tests passed (including served Chromium), then 15 combined
   store/policy tests passed after malformed-evidence and manual/policy identity
@@ -88,7 +90,7 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
    static/catalog checks and diff checks. Test runtime: 425.846 seconds. Skips,
    deprecation warnings and manual/container/device acceptance remain evidence gaps.
 - Local tested integration checkpoint: `d2449e7` (based on preservation `4758bdf`),
-   no remote delivery. Subsequent RL-14 read-only helpers reuse the existing SumUp
+   preceding remote delivery. Subsequent RL-14 read-only helpers reuse the existing SumUp
    transport for exact checkout/transaction-ID lookup; three new RED/GREEN tests
    and all 16 existing transport tests passed. No checkout creation, routing,
    activation, receipt allocation or self-top-up is implemented by these helpers.
@@ -154,12 +156,32 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   RL-13 and unfinished RL-15 share files; it is explicitly WIP, not a GREEN commit.
    The resumed local integration now has the 745 / 739 / six-skip full gate above.
    Financial/reminder and pure verifier independent reviews are complete.
-   No new CI, PR or live operations yet. Local Docker is unavailable; mandatory
-   non-publishing container CI and actual device/PWA acceptance remain separate.
-- Next: verify the committed candidate and
-   deliver one coherent PR with exact-HEAD CI, then continue synthetic dispatch,
-  retention and RL-14 provider capability/receipt integration. Exact-HEAD
-  candidate/main CI and normal review/approval gates remain mandatory for delivery.
+    PR #38 now has exact-candidate CI; no merge or live operations. Local Docker is
+    unavailable; actual device/PWA acceptance remains separate from container CI.
+- **Remote delivery checkpoint:** [PR #38](https://github.com/tostman1/drink-pos/pull/38),
+  candidate `152918e95786901cb29d962cef2601673632c87a`, remains open pending normal
+  approval. Full unprofiled Standard Checks at that exact committed candidate:
+  **751 run / 745 passed / six platform skips**, 256.219 seconds; strict dependency
+  audit, served Chromium smoke and static/catalog/diff checks passed.
+  [CI 49499720590](https://github.com/tostman1/drink-pos/actions/runs/49499720590),
+  attempt 1, passed both Python/Node jobs and non-publishing container verification.
+  Only explicit owner-triggered publication was intentionally skipped. The single
+  exact-SHA deterministic waiter succeeded; green CI is not merge approval.
+- **Next local RL-15 slice (not part of PR #38):** Qwen authored a pure,
+  non-destructive 12-calendar-month retention assessment with UTC/leap-day
+  boundaries, authoritative full-settlement inputs, explicit/unknown financial,
+  provider, reconciliation and legal holds, and explicit legal validation.
+  Coordinator independently read the source/tests and ran all 34 original tests
+  successfully. Qwen's bounded same-session follow-up was blocked by gateway DNS
+  `ENOTFOUND`, not a model step limit or product defect; no restart was attempted.
+  Sol added two failing boundary regressions (four UTC overflow errors and one
+  unrepresentable-year assertion) and normalized unsupported ranges to generic
+  `ValueError` without shortening the retention deadline. All 36 tests now pass.
+  Review eligibility never authorizes deletion; no schema, writer or live operation.
+- Next: finish and checkpoint the retention assessment, then continue synthetic
+  dispatch and RL-14 durable provider reconciliation/receipt integration. Preserve
+  PR #38's reviewed candidate while approval is pending; do not bypass review gates.
+  Exact-HEAD candidate/main CI remains mandatory for any subsequent remote delivery.
 - Preserved without change: `feature/rl13-functional-credit-controls`
   (unchanged at `68b32703300e24e5df3d7b43977f5e27c7bb4ba7`, no implementation
   delta) and `feature/functional-credit-reminders`. Worktree preservation is in
