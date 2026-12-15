@@ -80,6 +80,24 @@ class HostedReconciliationWorkerTests(unittest.TestCase):
         self.assertEqual(self.fixture.counts(), (1, 0, 0))
         self.assertEqual(self.fixture.lookup.fixture.call_count, 2)
 
+    def test_clock_regression_does_not_append_invalid_failure_history(self):
+        initial = self.fixture.base.now
+
+        def uncertain_lookup(checkout_id):
+            self.fixture.base.now = initial + timedelta(seconds=10)
+            raise ValueError("synthetic uncertain lookup")
+
+        with patch.object(self.fixture.lookup, "lookup_checkout", side_effect=uncertain_lookup):
+            self.assertEqual(self.fixture.store.reconcile("intent", owner="first")["state"], "UNKNOWN")
+        before = self.fixture.path.read_bytes()
+        self.fixture.base.now = initial + timedelta(seconds=5)
+        self.assertEqual(self.fixture.store.reconcile_pending(owner="central", limit=1)["failed"], 1)
+        self.assertEqual(self.fixture.path.read_bytes(), before)
+        self.fixture.base.now = initial + timedelta(seconds=11)
+        self.assertEqual(self.fixture.store.read("intent")["state"], "UNKNOWN")
+        self.fixture.exact()
+        self.assertEqual(self.fixture.store.reconcile_pending(owner="restart", limit=1)["verified"], 1)
+
     def test_failure_is_secret_free_and_does_not_manufacture_payment(self):
         with patch.object(self.fixture.store, "reconcile", side_effect=ValueError("secret provider payload")):
             result = self.fixture.store.reconcile_pending(owner="central", limit=1)

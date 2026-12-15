@@ -788,14 +788,13 @@ class SQLiteHostedReconciliationStore:
         now = self._now()
         with closing(self._connect(intent_id)) as conn, conn:
             conn.execute("BEGIN IMMEDIATE")
-            lease = conn.execute(
-                "SELECT * FROM hosted_reconciliation_leases WHERE intent_id=?", (intent_id,)
-            ).fetchone()
-            event = conn.execute(
-                "SELECT state FROM hosted_reconciliation_events WHERE intent_id=? ORDER BY sequence DESC LIMIT 1",
-                (intent_id,),
-            ).fetchone()
-            if not lease or not event or event[0] in ("VERIFIED_HELD", "INTERVENTION"):
+            # Failure isolation cannot authorize appending to malformed history
+            # or writing timestamps earlier than the last completed observation.
+            # Reuse the authoritative identity/history/fence validation before
+            # making any scheduling-only write under this same reserved lock.
+            view = self._read(conn, intent_id, now)
+            lease = view["lease"]
+            if view["receipt"] or view["state"] == "INTERVENTION":
                 return
             if lease["active"] and now < datetime.fromisoformat(lease["expires_at"]):
                 return

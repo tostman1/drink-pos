@@ -62,8 +62,15 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
 - Qwen's consolidated URL correction is complete: raw and bounded decoded
   path/query/value secret reflection rejects, including nested percent encoding;
   explicit empty-port delimiters reject. Thirty-three creation/deactivation tests
-  pass independently. Sol is re-reviewing both URL and fairness corrections;
-  no reviewed remote candidate has changed.
+  pass independently. Renewed Sol review ran 61 focused tests and identified two
+  remaining P2 cases: failure evidence written during clock regression, and
+  repeatedly encoded credential query names. The clock regression has a meaningful
+  RED (durable bytes changed) followed by GREEN: failure recording now reuses full
+  identity/history/fence validation under the reserved transaction before writes.
+  Forty-one reconciliation tests pass; Qwen owns the bounded query-name correction.
+  A full gate is running on preceding committed `66a2609`, not these new repairs.
+  No reviewed remote candidate has changed; final independent verification remains
+  required before any delivery of the continuation.
 
 ## Reviewed top-up integration evidence
 
