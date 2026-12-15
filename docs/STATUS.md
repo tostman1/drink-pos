@@ -4,31 +4,37 @@ Read root `AGENTS.md` first, then this checkpoint and affected ROADMAP,
 REQUIREMENTS/catalog, DECISIONS and technical contracts. This is evidence, not
 standing execution or merge authorization.
 
-## Controlled development closure — 2026-12-15
+## Final GitHub delivery — 2026-12-15
 
-The owner has stopped new development. No Codex brief, prompt, specification,
-mockup, new UI package or new handoff file is commissioned. The already active
-bounded verification/review has finished; results are preserved and development
-is stopped. Resuming implementation requires a new owner commission.
+The owner authorized final review, verification and remote preservation of existing
+work, plus integration only through normal approval gates. No new feature, Codex
+brief, prompt, specification, mockup or GUI redesign is commissioned. The existing
+development history is preserved without rewriting reviewed candidates.
 
 ### Authoritative checkout and preservation
 
 - Repository: `tostman1/drink-pos`.
 - Worktree: `C:\Users\fritz\AppData\Local\Temp\opencode\drink-pos-workflow-20261214`.
-- Branch: `feature/rl14-synthetic-reconciliation`.
+- Delivery branch: `delivery/final-verified-continuation`; original local branch
+  `feature/rl14-synthetic-reconciliation` remains preserved at `dbcbf3a`.
 - Final application/test checkpoint: `f134ed9b6ee485097f7bbfbe55c55c99b8cc3eae`.
   Later closure commits change documentation only; obtain their exact HEAD with Git.
-- The worktree was clean at closure refresh. All later local work is committed;
-  the remote branch remains at PR #40's unchanged `df487e9` candidate. No later
-  local checkpoint has remote CI or a new PR.
-- Freshly fetched `origin/main`: `e877c0ff6afd756221694f27ac6e443fb4dae03f`
-  (PR #37). Existing resulting-main CI **49297456229**, attempt 1, was refreshed:
-  exact SHA, both Python/Node checks and non-publishing container verification pass.
-  Publication was intentionally skipped. No new merge or resulting-main CI occurred.
-- Start a future authorized session in this worktree, not the unrelated original
-  checkout or the stale local `main` in the governance worktree. Refresh Git first.
+- Fourteen preserved commits beyond PR #40 are included without squash/rebase in
+  the continuation delivery branch. PR #40's remote branch stays at `df487e9`.
+  The owner merged the dependency stack; the continuation now targets main.
+  Later continuation work is not integrated or production-ready.
+- Freshly fetched `origin/main`: `351c212ef68f7f709349eaaa9a1ad7615cc9f1c5`.
+  The owner merged #40 into #39's branch, #39 into #38's branch, then #38 into main.
+  The resulting main tree is identical to the reviewed PR #40 `df487e9` tree.
+  Exact resulting-main CI verification is in progress; prior PR CI is not its substitute.
+- For another PC, clone `https://github.com/tostman1/drink-pos.git` and fetch/switch
+  `delivery/final-verified-continuation` after verifying its continuation PR checks.
+  Read `AGENTS.md` then this checkpoint; required sources, fixtures, scripts and
+  contracts are tracked. No OpenCode worktree or external test log is required to
+  understand or reproduce repository checks; install the documented non-secret
+  Python/Node/Chromium/age prerequisites in `standard-checks.md`.
 
-### Unchanged PR dependency stack
+### Owner-integrated PR dependency stack
 
 | PR | Exact reviewed remote candidate | Base | Exact successful CI |
 | --- | --- | --- | --- |
@@ -36,12 +42,12 @@ is stopped. Resuming implementation requires a new owner commission.
 | [#39](https://github.com/tostman1/drink-pos/pull/39) | `04678375b8c0a05069152e49121e20d6ff0c91ad` | PR #38 branch | `49539968856` |
 | [#40](https://github.com/tostman1/drink-pos/pull/40) | `df487e94df196fe1b27b5b8f2932407d197e459a` | PR #39 branch | `49570804761` |
 
-Closure refresh: all OPEN / MERGEABLE / CLEAN; no review threads and no recorded
-external PR approvals. All three mandatory checks pass at each exact candidate;
-only explicit owner-triggered publication is intentionally skipped. Main protection
-returns “Branch not protected” and rulesets are empty; that does not replace normal
-approval. **Missing normal external approval blocks integration.** No candidates,
-bases, branches or successful workflows were rewritten/rerun to bypass this gate.
+Final delivery refresh after the owner's action: all three PRs are MERGED. Merge
+commits are #40 `ebf9896`, #39 `11636bb` and #38 `351c212`; their branch heads include
+the nested merge commits. The table retains the independently reviewed candidate
+SHAs and exact successful candidate CI, not the later merge heads. No bypass or
+direct main push was performed by this delivery session. The continuation requires
+its own exact-HEAD checks and normal approval.
 
 ### Functional classification
 
@@ -52,7 +58,7 @@ bases, branches or successful workflows were rewritten/rerun to bypass this gate
 | RL-14 / DP-045 | Local exact NONPAYABLE / NOT_ISSUED claims/reuse/invalidation; existing SumUp Solo integration is separate | PR #40: synthetic v13 fenced reconciliation, v14 exact-source atomic allocation, v15 once-only credit top-up; later local adapter, bounded worker/fairness and v16 durable pre-creation | Hosted services remain synthetic-only and runtime-unwired; no live payable link, authentic provider acceptance or production activation. UNKNOWN/late/unallocatable evidence stays held. No automatic refund/cash-out. |
 
 Current local schema is **v16**, with all frozen v1–15 identities preserved.
-Integrated main remains v10. Exact fingerprints, rollback/EF-08 contracts and
+Owner-integrated main is v15. Exact fingerprints, rollback/EF-08 contracts and
 synthetic limitations are in `migration-safety.md`; provider interfaces are in
 `self-payment-sumup.md`. Current recovery fixtures preserve all 63 tables through
 public synthetic APIs. Never use these fixtures against production state.
@@ -82,13 +88,13 @@ public synthetic APIs. Never use these fixtures against production state.
 - `f134ed9`: v16 irreversible pre-I/O synthetic creation attempt, permanent UNKNOWN
   hold including replacement claims, sanitized result persistence and idempotent
   attachment to the existing central intent. Author: 21 new and 113 existing focused
-   tests passed. Coordinator: database recovery 4 and application recovery 26 tests
-   passed (one platform skip). Independent Qwen review completed with **no blockers**:
-   21 tests and 22 adversarial probes passed; all seven reviewed blobs were verified
-   identical to `f134ed9`. Frozen v1–15 contracts, additive v16, pre-I/O durability,
-   permanent UNKNOWN, sanitized persistence and restart attachment were checked.
-   This approval excludes the later coordinator-authored reminder intervention/hold
-   slice above and does not establish live authenticity or operational acceptance.
+  tests passed. Coordinator: database recovery 4 and application recovery 26 tests
+  passed (one platform skip). Independent Qwen review completed with **no blockers**:
+  21 tests and 22 adversarial probes passed; all seven reviewed blobs were verified
+  identical to `f134ed9`. Frozen v1–15 contracts, additive v16, pre-I/O durability,
+  permanent UNKNOWN, sanitized persistence and restart attachment were checked.
+  This approval excludes the later coordinator-authored reminder intervention/hold
+  slice above and does not establish live authenticity or operational acceptance.
 
 ### Final verification checkpoint
 

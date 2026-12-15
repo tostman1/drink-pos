@@ -7,10 +7,10 @@ Plans are not standing authorization. Completed evidence resides in Git/PR recei
 
 ## Next functional direction
 
-**Controlled closure (2026-12-15):** development is stopped. STATUS owns the exact
-local/remote checkpoints, outstanding review and approval gates. The packages below
-are future work, not current execution authorization; Codex tools/commission remain
-the owner's separate prerequisite. No new brief, mockup or implementation is requested.
+**Final delivery (2026-12-15):** only review, verification and authorized integration
+of preserved work are in scope. STATUS owns exact local/remote checkpoints and
+approval gates. Packages below remain future work; Codex tools/redesign commission
+are separate prerequisites. No new brief, mockup or feature is requested.
 
 Keep the served vanilla PWA and minimal usable existing-UI access. The old mockup
 is rejected/discarded, not a foundation to preserve. Comprehensive RL-07a/RL-07b
