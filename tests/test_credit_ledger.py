@@ -201,7 +201,10 @@ class CreditLedgerTests(unittest.TestCase):
     def test_served_both_imports_auth_fresh_pin_and_no_contacts(self):
         from fastapi.testclient import TestClient
 
-        for module in (self.main, importlib.import_module("app.main")):
+        # Earlier full-suite cases may retain app.main with a disposed fixture DB.
+        # Reassemble both import modes against this test's current environment.
+        packaged = importlib.reload(importlib.import_module("app.main"))
+        for module in (self.main, packaged):
             with self.subTest(module=module.__name__):
                 # Both assembled runtime modes register the actual handler.
                 client = TestClient(module.app)
@@ -209,7 +212,9 @@ class CreditLedgerTests(unittest.TestCase):
                 response = client.post("/api/admin/people/credit", json=payload)
                 self.assertEqual(response.status_code, 200, response.text)
                 self.assertEqual(response.headers["cache-control"], "no-store")
-                self.assertEqual(set(response.json()), {"person_id", "currency", "balance_cents", "entries"})
+                self.assertEqual(
+                    set(response.json()), {"person_id", "currency", "balance_cents", "entries", "auto_use_at_cashup"}
+                )
                 before = self.snapshot()
                 for pin in (None, "wrong"):
                     request = dict(

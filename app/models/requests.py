@@ -20,6 +20,9 @@ class PinRequest(BaseModel):
 class CashupRequest(PinRequest):
     """Request to preview or execute a cashup."""
 
+    operation_id: str | None = None
+    expected_revision: str | None = None
+
 
 class AddDrinkRequest(PositiveIdModel):
     person_id: int

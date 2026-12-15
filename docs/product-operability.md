@@ -529,8 +529,10 @@ Authorized administrators maintain optional email with bounded syntax/length,
 normalization policy, readable validation and duplicate handling chosen explicitly.
 Public booking/member views never expose private contacts, including APIs, exports,
 search results, logs and shared-device browser state. Define purpose/access,
-retention/deletion, correction audit without unnecessary contact copies, and whether
-reminders require additional consent/legal basis with the owner. Preserve financial
+retention/deletion and correction audit without unnecessary contact copies;
+reminder permission is owner-approved 2026-12-14 as valid email + documented
+purpose + legal permission + current debt + cooldown readiness (DECISIONS,
+normative). Preserve financial
 history on member rename/deactivation; contact deletion must not erase ledger history.
 
 ## DP-043 — personal credit and auditable ledger
@@ -540,15 +542,31 @@ history on member rename/deactivation; contact deletion must not erase ledger hi
 Show credit separately from outstanding debt, consumption and payment settlement.
 The owner-approved initial policy is an append-only auditable ledger with zero
 opening credit for existing members unless a separately authorized migration supplies
-independently verified opening balances. Balances must remain non-negative; credit
-use requires an explicitly authorized settlement, never automatic historical-debt
-netting. Authorized administrative adjustments require a reason and immutable audit;
-corrections use compensating entries. Automatic refunds and cash-out are not approved.
-Review affected allocation, fees/tax and report semantics before implementing those
-operations. Derive balances from auditable entries; never
+independently verified opening balances. Balances must remain non-negative. Owner-approved 2026-12-14 (DECISIONS,
+normative): optional per-member credit consumption applies at cashup only and
+consumes the minimum of available credit and eligible consumption, leaving the
+unpaid remainder as ordinary debt; a disabled member keeps the existing cashup
+unless a separately authorized manual settlement applies. This cashup-only
+exception supersedes the general no-automatic-netting prohibition; ordinary
+booking and tally stay unchanged, and no general historical netting, refund or
+cash-out is approved. Explicit existing-debt partial settlement is approved:
+oldest eligible booking first with deterministic tie-breaks, exact booking IDs,
+immutable price/consumption/source and settlement evidence; stale, overlapping,
+paid and unresolved-provider claims are rejected; manual and automatic
+settlement carry distinct authorization. Authorized administrative adjustments
+require a reason and immutable audit; corrections use compensating entries.
+Automatic refunds and cash-out are not approved. Fee/tax and report semantics
+remain a narrow gate for the affected operations. Derive balances from auditable entries; never
 overwrite historical snapshots or infer credit from old paid consumption. Each
 verified top-up/settlement/allocation/reversal is idempotent and serialized; no double
 credit or double debt settlement across retries, concurrency, recovery or late events.
+
+Cash/card credit deposits, reason-bearing corrections and manual payout records
+are separately approved operations under the 2026-12-14 decision; a manual
+payout record neither executes nor proves an external transfer. Funding must not
+double-count beverage revenue or claim unverified card settlement. Member popup
+credit uses the existing amount-visibility mechanism with equivalent server-side
+privacy; disabling that visibility must suppress the credit disclosure itself.
 Test reconciliation/conservation and safe migration on disposable
 state; broader historical adoption FH-05/OQ-06 remains open.
 
@@ -558,19 +576,22 @@ It does not implement credit settlement, provider-funded top-up, cash-out or ref
 and it must not alter member debt, consumption or historical payment snapshots.
 Automated migration/recovery and concurrency evidence does not close PO-V18.
 
-Minimal individual administrator controls may expose that existing ledger: private
-balance/history reads, explicitly confirmed reason-bearing adjustments and linked
-compensation. Uncertain writes must retain their exact operation identity for retry;
-changing visible inputs must not silently create another adjustment. These controls
-do not authorize settlement, inferred credit, refunds or cash-out. Device/PWA and
+Minimal individual administrator controls expose that existing ledger
+(integrated via PR #37): private balance/history reads, explicitly confirmed
+reason-bearing adjustments and linked compensation. Uncertain writes must retain
+their exact operation identity for retry; changing visible inputs must not
+silently create another adjustment. These controls do not implement the
+owner-approved cashup settlement; inferred credit, refunds and cash-out remain
+unapproved. Device/PWA and
 operator acceptance remain separate from synthetic browser evidence.
 
 ## DP-044 — manual and automatic reminders and bounded rules
 
 ### PO-V19 — planned acceptance: reminder rules and delivery
 
-Partially implemented (RL-15): bounded rules, manual no-link synthetic previews and
-attempt history are integrated; live delivery, scheduling and verified links remain
+Partially implemented (RL-15): bounded rules, manual no-link synthetic
+previews, attempt history and minimal individual/bulk simulation controls are
+integrated (PR #37); live delivery, scheduling and verified links remain
 planned. The catalog/STATUS distinguish local UI evidence from integration.
 Reminders cover ordinary member debt only; they
 are online-only, sent by authorized administrators, and change nothing about the
@@ -582,6 +603,38 @@ claims and contact fingerprints, not contact copies or message bodies; material
 contact/debt drift requires a new preview. Explicit bulk confirmation and isolated
 recipient outcomes remain mandatory. Synthetic results are not delivered email,
 consent evidence, operational cooldown approval or PO-V19 acceptance.
+
+**Owner-approved 2026-12-14 dispatch, permission, cooldown and retention policy
+(DECISIONS, normative).** Sending permission is the conjunction of a valid email,
+documented purpose, legal permission, current debt and cooldown readiness,
+retained as a bounded, private, auditable record. A rule match is not permission:
+contact, debt, permission, cooldown, payment claims and readiness are revalidated
+immediately before dispatch; material drift refreshes the preview and requires
+confirmation again. Both dispatch modes are required: approval-based mode is the
+default and creates a private queue that needs explicit authorized selected/bulk
+confirmation before sending; direct mode requires explicit administrator
+activation and is OFF by default. Scheduling is OFF by default, manual and
+independent of both modes; mode changes need server-side administrator
+authentication and audit. Cooldown is manually configurable, bounded, validated
+and audited, with no mandatory 10 EUR / 30 day or 14 day defaults. Bounded restart
+deduplication and observability apply; UNKNOWN delivery never auto-resends, and an
+intentional resend is authorized with a warning and confirmation as a new audited
+attempt. Retention is 12 months after the associated debt is fully settled: no
+financial, provider or reconciliation record deletion, unresolved or held records
+retained, and legal validation before destructive retention; the approval is
+policy, not execution. A genuine payment link attaches only for a verified,
+enabled, valid exact claim with frozen amount/ID/expiry; otherwise the reminder
+is explicitly no-link, with no fabricated link or ambiguous allocation.
+
+**Local non-destructive retention foundation (not operational acceptance).**
+`app/services/reminder_retention.py` assesses a review deadline 12 calendar months
+after authoritative full settlement, at the same UTC time with end-of-month
+clamping. Unsettled/unknown debt, missing/future settlement evidence, any financial,
+provider, reconciliation or legal hold (including unknown holds), and absent
+explicit legal validation never grant review eligibility. This pure assessment
+does not infer settlement from credit balance, last-reminder dates or callbacks;
+it has no database, network, scheduler or deletion capability. Runtime evidence
+integration and any legally approved retention execution remain separate work.
 
 **Manual reminders (available even while automatic scheduling is disabled).**
 Single-recipient and bulk sending from the member detail and debt views, German
@@ -610,8 +663,10 @@ bounded input; never arbitrary evaluation or SQL. Unknown fields, invalid rules
 or unavailable financial evidence fail closed. Version rules, freeze intended
 debt/contact/template/request identities, deduplicate scheduled runs and delivery
 attempts, audit preview/approval/suppression/error, handle retries without
-duplicate mail, and report failures to administrators. Define SMTP
-ambiguous-delivery handling, cooldown clock and consent/access with owner.
+duplicate mail, and report failures to administrators. The owner-approved
+2026-12-14 policy above (DECISIONS, normative) governs dispatch modes,
+permission, cooldown clock and retention; protected SMTP operational readiness
+and legal operational permission/retention validation remain the open queue.
 
 The initial rule-engine implementation is deliberately narrower than delivery:
 versioned AND/OR groups over nonnegative outstanding cents, days since payment
@@ -648,6 +703,14 @@ checkout calls: required-link sending fails closed, explicitly selected no-link 
 is clearly previewed. Preview drift requires reconfirmation; ambiguous SMTP produces
 one UNKNOWN attempt with no automatic resend. Exercise bounded rules, follow-up limit,
 restart deduplication and late payment without duplicate delivery or financial mutation.
+Approval-based mode holds every queue item until explicit selected/bulk confirmation;
+direct mode stays OFF until explicit administrator activation, and mode changes are
+server-audited. Material drift between preview and dispatch revalidates contact, debt,
+permission, cooldown, payment claims and readiness and requires reconfirmation.
+Retention eligibility begins 12 months after the associated debt is fully settled;
+unresolved or financially held evidence remains retained. This is the approved
+policy, not evidence of an implemented deletion procedure. Destructive enforcement
+requires legal validation and never touches financial/provider/reconciliation records.
 
 ## DP-045 — payment links, reconciliation and self-top-up
 
@@ -747,10 +810,11 @@ retain bounded late checks/callback handling and explicit escalation/reconciliat
 access under an approved retention budget.
 
 **Exact booking allocation.** Payments allocate to the exact frozen
-booking/revision, never to "the debt" abstractly. Worked example (planned
-semantics to finalize in RL-13/RL-14): original booking 25 EUR plus a later
-booking 8 EUR (33 EUR total); a verified 25 EUR payment allocates to the original
-booking, leaving the later 8 EUR outstanding. No booking is ever deleted or
+booking/revision, never to "the debt" abstractly. Worked example (consistent
+with the owner-approved 2026-12-14 partial-settlement semantics in DECISIONS):
+original booking 25 EUR plus a later booking 8 EUR (33 EUR total); a verified
+25 EUR payment claiming the original frozen booking allocates only to that booking, leaving the
+later 8 EUR outstanding. No booking is ever deleted or
 rewritten; remainders stay booking-bound and every allocation is source-linked
 and auditable.
 

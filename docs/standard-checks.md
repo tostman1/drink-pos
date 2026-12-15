@@ -236,10 +236,10 @@ targeted pass is iteration evidence only.
 | Profile | Test modules |
 | --- | --- |
 | `quick` | test_backend, test_build_info, test_ci_wait, test_documentation_contracts, test_foundation_contracts, test_messages, test_modular_imports, test_payments, test_requirement_lifecycle, test_runtime_contracts, test_standard_checks, test_sumup_transport |
-| `credit` | test_credit_controls_browser, test_credit_ledger, test_credit_migration (needs Playwright Chromium) |
+| `credit` | test_credit_controls_browser, test_credit_funding, test_credit_journeys_browser, test_credit_ledger, test_credit_migration, test_credit_settlement, test_credit_settlement_migration (needs Playwright Chromium) |
 | `reminders` | test_reminder_controls_browser, test_reminder_migration, test_reminder_rules, test_reminder_store (needs Playwright Chromium) |
-| `browser` | test_browser_privacy, test_credit_controls_browser, test_event_controls_browser, test_reminder_controls_browser, plus `browser_smoke.py` (needs Playwright Chromium) |
-| `migration` | test_acceptance_migration, test_contact_migration, test_credit_migration, test_event_end_migration, test_event_manual_migration, test_event_quantity_migration, test_migration_contract, test_migration_rehearsal, test_payment_request_migration, test_reminder_migration, test_upgrade_migrations, test_versioned_runtime |
+| `browser` | test_browser_privacy, test_credit_controls_browser, test_credit_journeys_browser, test_event_controls_browser, test_reminder_controls_browser, plus `browser_smoke.py` (needs Playwright Chromium) |
+| `migration` | test_acceptance_migration, test_contact_migration, test_credit_migration, test_credit_settlement_migration, test_event_end_migration, test_event_manual_migration, test_event_quantity_migration, test_migration_contract, test_migration_rehearsal, test_payment_request_migration, test_reminder_migration, test_upgrade_migrations, test_versioned_runtime |
 | `full` | identical to the un-profiled gate |
 
 ```powershell

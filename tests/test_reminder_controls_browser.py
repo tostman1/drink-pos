@@ -336,7 +336,7 @@ class ServedReminderControlsBrowserTests(unittest.TestCase):
             # private contact must stay out of every one of them.
             storage = self._storage_snapshot(page)
             self.assertEqual(storage["session"].get("drinkPosAdminPin"), PIN)
-            self.assertIn("drink-pos-shell-v114", storage["cacheNames"])
+            self.assertIn("drink-pos-shell-v117", storage["cacheNames"])
             for store in (storage["local"], storage["session"]):
                 for key, value in store.items():
                     self.assertNotIn(ELIGIBLE_MARKER, key)

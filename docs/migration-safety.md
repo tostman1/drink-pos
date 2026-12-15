@@ -1,8 +1,181 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
+## DP-045 additive v15 synthetic credit top-up (local candidate)
+
+Current local schema v15 is `0015-synthetic-hosted-topup`, fingerprint
+`e8a23236022e8c5240fbe737dc1c457f5a23453e439a907f89dfd99ea0f2f303`.
+Frozen v1–14 contracts remain unchanged. Five strictly additive companions retain
+top-up intents, leases, events, receipts and funding markers. Release identity
+includes `db/hosted_topup_schema.py`; no historical debt request or permission is
+fabricated for a credit top-up.
+
+`bind_synthetic_topup` fixes the member, positive EUR cents, provider/configuration,
+checkout/reference and funding operation identity. The existing central reconcile
+algorithm routes by purpose, commits a durable fenced lease before bounded injected
+lookups outside SQLite transactions, and retains uncertain evidence without funding.
+Cross-purpose identity and merchant/transaction collision guards prevent a debt
+receipt or another member's receipt from becoming top-up credit.
+
+`fund_synthetic_topup` atomically posts through the existing fund_card ledger writer,
+funding marker, audit and operation receipt under BEGIN IMMEDIATE. Exact replay
+returns the original result before later balance or hold changes. UNKNOWN, mismatched
+evidence and unresolved financial holds cannot authorize funding. The result keeps
+`synthetic_only=True` and `provider_verified=False`; no beverage revenue, consumption,
+named-event or live-provider effect is created. Runtime wiring remains absent.
+
+The top-up and migration tests cover exact funding, immutable targets, collisions,
+lease fencing, restart, concurrent funding and financial/evidence rollback. All-table
+EF-08 fixtures contain synthetic funded top-up evidence through these public APIs.
+Independent Qwen review at `b19a722` passed without blockers, including frozen
+contracts, cross-purpose collisions and atomic funding. Final exact-candidate
+verification remains required; this does not establish authentic live-payment
+proof or operational acceptance.
+
+## DP-045 additive v14 exact synthetic allocation (frozen candidate contract)
+
+The frozen allocation schema v14 is `0014-synthetic-hosted-allocation`, fingerprint
+`21a121adb4278b60960819540ee4550b17d6bf9e2729ec4fba20c575f0171cf5`.
+Frozen v1–13 contracts remain unchanged. Two strictly additive companions,
+`hosted_allocations` and `hosted_allocation_sources`, bind original booking sources,
+verified-held synthetic receipts, existing payment details and operation receipts.
+Release identity includes `db/hosted_allocation_schema.py`; fault rollback preserves
+schema, financial rows, source evidence and reservation history atomically.
+
+Explicit `allocate_synthetic_receipt` remains test-only and runtime-unwired. Under
+BEGIN IMMEDIATE it verifies the exact active unexpired local claim, held receipt,
+integer-cent source totals and absence of competing credit/correction/round/provider
+effects. It writes existing PAID_SUMUP financial evidence, immutable source allocation
+and exact replay receipt, closes only the claimed quantities and invalidates the
+original local reservation together. Original CONSUME and NONPAYABLE / NOT_ISSUED
+history remain unchanged. UNKNOWN, late SOURCE_DRIFT and ambiguous historical payment
+attribution reject without financial writes; no source identity is invented.
+These are disposable synthetic allocations, not authentic live-payment proof.
+Self-top-up, payable links, provider activation and runtime financial callers remain
+unimplemented. Independent allocation review at `8dbf052` passed without blockers;
+synthetic evidence still does not close operational/provider acceptance.
+
+`tests/test_hosted_allocation.py` and `tests/test_hosted_allocation_migration.py`
+cover conservation, replay, concurrency, fault rollback and frozen migration receipts.
+All-table EF-08 recovery fixtures now contain exact synthetic allocation evidence as
+well as verified-held late receipts; restores preserve both new companion tables.
+
+## DP-045 additive v13 synthetic hosted reconciliation (frozen candidate contract)
+
+The frozen reconciliation schema is v13, `0013-synthetic-hosted-reconciliation`,
+fingerprint `31303328d0d5e19e1a73b39f53c51523cd485f902662311cbe787c7e1c16052d`.
+Frozen v1–12 contracts and receipts remain unchanged. Fresh establishment uses
+v13; recognized historical states append the four companions atomically:
+`hosted_provider_intents`, `hosted_reconciliation_leases`,
+`hosted_reconciliation_events` and `hosted_verified_receipts`. No provider intent,
+receipt or success is inferred from old debt. Release identity includes
+`db/hosted_reconciliation_schema.py`. Pre-commit faults roll back DDL, data and
+receipts together; unknown or tampered historical identities reject before writes.
+
+Explicit synthetic intents reference existing immutable local request IDs and bind
+their exact payload hash, merchant, configuration revision, checkout/reference,
+EUR amount and provider. Original NONPAYABLE / NOT_ISSUED history stays intact.
+Only an explicit in-process synthetic lookup capability is accepted. Each pass
+commits a fenced lease before at most two lookup calls outside SQLite transactions,
+then revalidates owner, epoch, expiry and identities before committing evidence.
+Expired/stale owners cannot publish receipts. UNKNOWN, cancellation and 404 never
+prove failure or release claims. Exact verified evidence remains held; late,
+invalidated or drifted source evidence is marked SOURCE_DRIFT. Merchant/transaction
+collisions require intervention. No financial allocation, credit funding, live
+issuance, runtime activation or second payment architecture is implemented here.
+
+`tests/test_hosted_reconciliation.py` and
+`tests/test_hosted_reconciliation_migration.py` cover fenced concurrency, restart,
+immutable receipts, collision/uncertainty and migration rollback. All-table EF-08
+recovery fixtures include a verified-held late receipt against an invalidated local
+request; snapshots/isolated restores preserve all four companions. These synthetic
+checks do not authorize production migrations, payable links or live charges.
+
+## DP-044 additive v12 private synthetic reminder policy (frozen candidate contract)
+
+The frozen reminder-policy schema is v12,
+`0012-private-synthetic-reminder-policy`, fingerprint
+`fe0915e088568c0d13d025543908939df1e8aa001e19f1a4e5691e44d75ea045`.
+Frozen v1–11 DDL, checksums, fingerprints and receipt tuples remain unchanged.
+Fresh initialization establishes direct v12; exact recognized historical suffixes
+append the four empty companions under the existing strict migration transaction:
+`reminder_policy_events`, `reminder_permission_events`,
+`reminder_proposal_metadata` and `reminder_schedule_slots`. No prior recipient
+permission, policy activation, delivery or scheduling slot is inferred.
+Release identity includes `db/reminder_policy_schema.py` alongside the v11 module.
+Pre-commit faults roll back schema, data and receipt metadata together; altered
+historical receipts reject before writes. Original RL-06 v2 artifacts stay unchanged.
+
+Policy and permission changes are immutable typed revision events with confirmed
+operation identities; server endpoints require fresh PIN verification and no-store
+responses. Permission evidence remains server-only. Scheduling and direct activation
+default OFF. Policy proposals bind configuration, permission, contact, exact residual
+ordinary debt, claims, cooldown and rule evidence. Confirmation revalidates these
+bindings under BEGIN IMMEDIATE; drift rejects rather than rewriting a proposal.
+Unchanged ineligible bulk recipients are suppressed individually. Durable UTC slot
+identities deduplicate concurrent/restarted synthetic scheduling calls. UNKNOWN
+recipient outcomes remain held, never automatically retried.
+
+The subsequent local dispatch increment reuses these unchanged tables for atomic
+selected-batch receipts and recipient-specific synthetic intents/outcomes. Batch
+identities use a separate hashed namespace in the immutable scheduling evidence;
+exact replay returns the original outcomes, including UNKNOWN. Permission, debt,
+configuration and contact drift reject the whole batch before commit. A sequential
+application-lifecycle worker delegates slot decisions to the store and drains on
+shutdown. Explicitly enabled direct mode executes deterministic synthetic outcomes
+only; scheduling and direct activation still default OFF. There is no SMTP delivery,
+retention deletion, provider link or live activation. Retention assessment alone
+never authorizes destruction. The frozen v9 manual synthetic interface remains
+compatible; a prior manual preview identity cannot be repurposed as a policy proposal.
+All-table EF-08 snapshots and isolated new-root restore must preserve v11 allocations,
+original ledger/receipts and all four v12 companions. Populated v11 upgrade, rollback,
+restart, immutable evidence and isolated restore are covered by
+`tests/test_reminder_policy_migration.py`; policy drift and tamper rejection by
+`tests/test_reminder_policy_store.py`. These tests do not authorize historical
+production upgrades, image-only downgrade, real email or operational acceptance.
+
+## DP-043 additive v11 credit settlement (candidate)
+
+The frozen v11 credit schema is `0011-credit-debt-settlement`, fingerprint
+`33cffad7930f3d8d553425f0073f8a5a7c471ca6941d27c32a8c7763471bc721`.
+Frozen v1–10 DDL, fingerprints, checksums and receipts remain unchanged; v10's
+checksum explicitly binds `V10_SCHEMA`, not the moving current fingerprint.
+Fresh initialization establishes direct v11; exact recognized historical suffixes
+append the four empty companion tables atomically. No historical credit/debt
+inference or original booking/price rewrite. Original RL-06 v2 artifacts unchanged.
+
+Immutable policy events default absent/OFF. Settlement companions classify the
+frozen v4 ledger debit as settlement (not an arbitrary adjustment) with distinct
+manual PIN versus cashup-policy authorization, exact original booking IDs and
+integer-cent allocations. Monetary residual readers subtract allocations once;
+full settlement closes remaining debt quantity without changing original TI.
+Allocation/debit/audit/receipt share the caller's BEGIN IMMEDIATE and commit.
+Replaying a committed operation returns its original response. Adjustment
+compensation of a settlement is prohibited; no refund/payout policy is inferred.
+
+Pending corrections, active/UNKNOWN provider sessions, overlapping local claims,
+stale revisions/balances and ambiguous original-source quantities reject. A line
+with ambiguous attribution for an auto-use member blocks and rolls back the entire
+cashup transaction, including other members, until administrator reconciliation;
+it is not silently skipped. Automatic use defaults OFF. A line
+with credit allocations cannot merge newer drinks or undergo ordinary correction
+or round removal. Matching, unreversed round deductions are reserved newest-source
+first in immutable companion evidence, leaving the oldest original consumption
+eligible for credit. Snapshot mismatch or incomplete quantities fail closed;
+reserved round sources cannot be automatically restored. Current v8 full-quantity
+claims refuse partially settled lines until exact provider integration. Reminder
+snapshots preserve original quantity and price plus exact allocated cents, and
+validate/revalidate the residual debt rather than inflate the claim. Beverage
+consumption and credit settlement remain distinct;
+credit settlement is not added to paid-cash/card revenue or tax recognition.
+
+Use protected all-table EF-08 snapshots and isolated new-root recovery; credit
+policy, allocations, original ledger and operation receipts must all survive.
+No image-only downgrade, production upgrade, external transfer or device/provider
+acceptance is authorized by this candidate migration.
+
 ## DP-046 additive v10 successful NO-EMAIL finalization
 
-Current schema is v10, `0010-no-mail-event-end-receipts`, fingerprint
+The frozen v10 schema is `0010-no-mail-event-end-receipts`, fingerprint
 `651414f35080ee9e26af2e3adff4cac5da334cc9ddd2aa3c1e9d86e05645cddd`.
 Frozen v1–9 literal DDL, fingerprints, checksums and receipt tuples remain unchanged.
 Fresh state establishes direct v10; exact historical suffixes append v10 under the

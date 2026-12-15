@@ -21,9 +21,18 @@ business rules. Agent instructions are English; product UI remains German.
 - Delegate only with explicit current user authorization. Prefer
   `implementer-qwen` for bounded inventory, mechanical changes, routine code,
   tests and docs; use Sol for difficult diagnosis and high-risk independent review.
-- Give bounded context, explicit ownership, exclusions and acceptance criteria,
-  not whole-repository reading lists. At most one active subagent and one writer
+- Give a complete bounded task contract upfront: goal, owned files, interfaces,
+  invariants, acceptance tests, verification scope and stopping condition, not
+  whole-repository reading lists. At most one active subagent and one writer
   per shared file; branches do not remove schema/financial/integration dependencies.
+- Both implementers execute autonomously. Never edit their active owned files;
+  read-only findings wait for completion. No routine mid-task requirements, test
+  suggestions or progress requests; interrupt only for safety/security, destructive
+  action, ownership conflict, an invalid fundamental assumption or a safe-progress
+  blocker. Review the returned diff/evidence, then send one consolidated bounded
+  correction task if needed. Preserve useful step-limited work and continue with
+  concise context where appropriate; do not automatically switch models. Give
+  low-marginal-cost Qwen room to finish before spending on repeated intervention.
 
 ## Permissions and repository safety
 

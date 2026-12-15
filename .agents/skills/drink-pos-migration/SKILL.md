@@ -33,8 +33,8 @@ repository root; check `$LASTEXITCODE` after each dependent PowerShell step.
    if ($LASTEXITCODE -ne 0) { Write-Error "Regression still failing or errored"; exit 1 }
    ```
 
-3. Iterate with the targeted migration profile (all 12 migration/versioned
-   runtime modules), then the full gate before remote delivery:
+3. Iterate with the targeted migration profile (current migration/versioned
+   runtime modules listed in standard-checks.md), then the full gate before remote delivery:
 
    ```powershell
    python scripts\standard_checks.py --profile migration

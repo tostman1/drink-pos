@@ -118,7 +118,15 @@ class StandardCheckProfileTests(unittest.TestCase):
         self.assertEqual(set(PROFILE_MODULES), {"quick", "credit", "reminders", "browser", "migration"})
         self.assertEqual(
             PROFILE_MODULES["credit"],
-            ["test_credit_controls_browser.py", "test_credit_ledger.py", "test_credit_migration.py"],
+            [
+                "test_credit_controls_browser.py",
+                "test_credit_funding.py",
+                "test_credit_journeys_browser.py",
+                "test_credit_ledger.py",
+                "test_credit_migration.py",
+                "test_credit_settlement.py",
+                "test_credit_settlement_migration.py",
+            ],
         )
         self.assertEqual(
             PROFILE_MODULES["reminders"],
@@ -134,11 +142,12 @@ class StandardCheckProfileTests(unittest.TestCase):
             [
                 "test_browser_privacy.py",
                 "test_credit_controls_browser.py",
+                "test_credit_journeys_browser.py",
                 "test_event_controls_browser.py",
                 "test_reminder_controls_browser.py",
             ],
         )
-        self.assertEqual(len(PROFILE_MODULES["migration"]), 12)
+        self.assertEqual(len(PROFILE_MODULES["migration"]), 13)
         self.assertIn("test_credit_migration.py", PROFILE_MODULES["migration"])
         self.assertIn("test_versioned_runtime.py", PROFILE_MODULES["migration"])
         tests = Path(__file__).resolve().parent
@@ -178,7 +187,7 @@ class StandardCheckProfileTests(unittest.TestCase):
         stages = build_stages("browser", "node", None)
         names = [name for name, _ in stages]
         regression_names = [name for name in names if name.startswith("regression-")]
-        self.assertEqual(len(regression_names), 4)
+        self.assertEqual(len(regression_names), 5)
         self.assertGreater(names.index("browser-smoke"), max(names.index(name) for name in regression_names))
         self.assertIn([sys.executable, "scripts/browser_smoke.py"], [command for _, command in stages])
         for profile in PROFILE_MODULES:

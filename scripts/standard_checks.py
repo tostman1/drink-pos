@@ -31,8 +31,12 @@ PROFILE_MODULES: dict[str, list[str]] = {
     ],
     "credit": [
         "test_credit_controls_browser.py",
+        "test_credit_funding.py",
+        "test_credit_journeys_browser.py",
         "test_credit_ledger.py",
         "test_credit_migration.py",
+        "test_credit_settlement.py",
+        "test_credit_settlement_migration.py",
     ],
     "reminders": [
         "test_reminder_controls_browser.py",
@@ -43,6 +47,7 @@ PROFILE_MODULES: dict[str, list[str]] = {
     "browser": [
         "test_browser_privacy.py",
         "test_credit_controls_browser.py",
+        "test_credit_journeys_browser.py",
         "test_event_controls_browser.py",
         "test_reminder_controls_browser.py",
     ],
@@ -50,6 +55,7 @@ PROFILE_MODULES: dict[str, list[str]] = {
         "test_acceptance_migration.py",
         "test_contact_migration.py",
         "test_credit_migration.py",
+        "test_credit_settlement_migration.py",
         "test_event_end_migration.py",
         "test_event_manual_migration.py",
         "test_event_quantity_migration.py",

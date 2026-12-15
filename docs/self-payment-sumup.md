@@ -65,6 +65,62 @@ late reconciliation after local invalidation or a cancellation attempt. Document
 does not establish rate limits, guaranteed URL lifetime or atomic cancellation, and
 does not authorize a live call or implement RL-14.
 
+The local RL-14 read-only continuation adds checkout lookup by exact provider ID
+and [authoritative transaction lookup](https://developer.sumup.com/api/transactions/get/index.md)
+by transaction `id` using the existing bounded, redirect-free transport. Public
+transaction documentation was checked on 2026-12-15 without credentials. Synthetic
+tests verify encoded identities, pre-request validation and single-call propagation
+of missing/uncertain results. These helpers are not routed or activated: they create
+no checkout, infer no paid/failure decision, allocate no receipt and change no debt
+or credit. Exact ownership/amount/merchant/currency verification and durable leased
+reconciliation remain unfinished.
+
+The local pure `verify_hosted_receipt` continuation binds a server-owned immutable
+intent to exact checkout ID/reference, merchant, EUR cents and PAID status plus an
+authoritative transaction with the checkout's exact transaction ID, merchant,
+amount/currency and SUCCESSFUL status. Numeric major-unit amounts are compared with
+Decimal without rounding; missing, non-finite, fractional-cent, refunded or
+mismatched evidence rejects. It returns an immutable evidence object only: no
+network call, paid flag, allocation, credit posting or durable deduplication.
+This is not a routed reconciliation service or proof that the caller supplied
+authentic lookup data; durable provider identity, leases, late/duplicate holds and
+atomic allocation remain required before payable links or self-top-up. The
+subsequent synthetic-only implementation below does not establish live authenticity.
+
+The subsequent local synthetic fixture increment exercises the real verifier with
+queued lookup-only evidence: UNKNOWN followed by late exact success, identical
+duplicate receipts, mismatches and fixture restart with original identities. Nine
+deterministic tests passed independently. Fixture snapshots are in-memory test
+state, not durable application receipts or permission to retry provider creation.
+The subsequent v13/v14 local implementation uses migration-backed central leased
+reconciliation and exact-source synthetic debt allocation. It is not routed or
+activated for live use.
+
+## Local synthetic reconciliation and allocation
+
+The independently reviewed v13 foundation binds immutable provider identities to
+existing local debt claims. It commits a fenced lease before bounded injected
+lookups outside the database transaction, then revalidates ownership and expiry
+before retaining evidence. UNKNOWN, missing responses, cancellation and late/source
+drift remain held; an exact receipt alone does not mark debt paid. Merchant and
+provider-transaction identity collisions require intervention.
+
+The independently reviewed v14 allocation API explicitly consumes an exact held
+synthetic receipt against its still-active, unexpired local reservation. One
+transaction validates original CONSUME source attribution and competing writers,
+writes existing PAID_SUMUP details plus immutable source allocations and replay
+evidence, closes only claimed quantities, and releases the reservation. Original
+consumption and historical NONPAYABLE/NOT_ISSUED request evidence remain unchanged.
+Matching historical payments without exact source attribution reject rather than
+inventing ownership. Fault, restart, concurrent duplicate and isolated recovery
+tests exercise this boundary; see [migration safety](migration-safety.md).
+
+These APIs require an explicit in-process synthetic lookup capability and have no
+runtime routes, provider creation calls or live activation. Synthetic receipt
+evidence is not authentic live-payment proof. Credit self-top-up is the next local
+integration slice; protected provider configuration, all-writer operational
+acceptance and payable links remain separate gates.
+
 ## Transport safety boundary
 
 The transport increment rejects redirects rather than forwarding credentials or

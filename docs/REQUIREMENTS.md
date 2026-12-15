@@ -47,8 +47,8 @@ authorization; live operations and final acceptance remain separate.
 | DP-040 | Real DSM/mobile/installed-PWA/offline/financial/operator independent recovery acceptance | PO-V15; RL-11 |
 | DP-041 | Task-focused German member/cashier/admin UX; responsive long-list and error workflows | PO-V16; RL-07a/07b, cross-package GUI, final RL-11 |
 | DP-042 | Consolidated member master data with private validated email and authorized audit/access | PO-V17; RL-07b |
-| DP-043 | Auditable individual credit ledger distinct from debt, consumption, settlement, refunds and adjustments | PO-V18; RL-13 |
-| DP-044 | Manual individual/bulk reminders with automation off; private exact-amount/link/expiry/status preview, confirmation, cooldown/deduplication and isolated delivery; bounded automatic rules | PO-V19; RL-15 |
+| DP-043 | Auditable individual credit ledger distinct from debt, consumption, settlement, refunds and adjustments; owner-approved cashup-only optional credit consumption and explicit partial settlement (DECISIONS 2026-12-14) | PO-V18; RL-13 |
+| DP-044 | Manual individual/bulk reminders with automation off; private exact-amount/link/expiry/status preview, confirmation, cooldown/deduplication and isolated delivery; bounded automatic rules; owner-approved dispatch modes (both required), permission conjunction and post-settlement retention (DECISIONS 2026-12-14) | PO-V19; RL-15 |
 | DP-045 | Durable exact-booking/revision requests and self-top-up; immutable identity/amount/expiry, safe reuse and server once-only reconciliation; distinct local/provider expiry, settlement and late/unapplied funds | PO-V20; RL-14 |
 | DP-046 | Extend named-event invoice with source-linked quantity adjustments, additive manual lines and discounts | PO-V21; RL-12 |
 
@@ -60,8 +60,9 @@ and promotion consistency while preserving the 25-ID baseline. Supplemental revi
 still checks specification/dependency consistency. DP-033 has partial regression
 evidence for production fake-provider rejection and safe transport; full PO-V08
 remains pending. DP-035–037/042–046 now have integrated partial functional evidence
-in the catalog (acceptance store/policy, contacts, credit ledger, synthetic reminders,
-local nonpayable claims and event billing). This is not package completion, live
+in the catalog (acceptance store/policy, contacts, credit ledger with minimal
+private credit UI, synthetic reminders with minimal individual/bulk simulation
+controls, local nonpayable claims and event billing). This is not package completion, live
 provider/mail capability or manual acceptance; STATUS/ROADMAP own remaining scope.
 Future design evidence does not complete any product PO-V gate;
 the rejected mockup supplies no current acceptance evidence.
@@ -112,7 +113,9 @@ framework is required by this foundation.
 
 Open debt includes positive `order_lines` regardless of `event_open`. Cashup
 closes the current member tally, applies eligible round deductions, and does not
-forgive remaining debt. The system item `1 Runde` is charged immediately by the
+forgive remaining debt; the owner-approved 2026-12-14 cashup-only credit
+consumption and partial-settlement policy (DECISIONS.md) operates within these
+distinctions. The system item `1 Runde` is charged immediately by the
 current round-confirmation route despite its historical request name.
 Named event mode is a separate aggregate bill (`event_sessions`/`event_lines`),
 with discounts, required CSV and optional PDF/SEPA QR/email on close. It is not the

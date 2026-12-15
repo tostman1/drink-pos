@@ -202,6 +202,32 @@ def initialize_current(conn):
     except ImportError:
         from db.event_end_schema import initialize as initialize_event_end
     initialize_event_end(conn)
+    try:
+        from app.db.credit_settlement_schema import initialize as initialize_credit_settlement
+    except ImportError:
+        from db.credit_settlement_schema import initialize as initialize_credit_settlement
+    initialize_credit_settlement(conn)
+    try:
+        from app.db.reminder_policy_schema import initialize as initialize_reminder_policy
+    except ImportError:
+        from db.reminder_policy_schema import initialize as initialize_reminder_policy
+    initialize_reminder_policy(conn)
+
+    try:
+        from app.db.hosted_reconciliation_schema import initialize as initialize_hosted_reconciliation
+    except ImportError:
+        from db.hosted_reconciliation_schema import initialize as initialize_hosted_reconciliation
+    initialize_hosted_reconciliation(conn)
+    try:
+        from app.db.hosted_allocation_schema import initialize as initialize_hosted_allocation
+    except ImportError:
+        from db.hosted_allocation_schema import initialize as initialize_hosted_allocation
+    initialize_hosted_allocation(conn)
+    try:
+        from app.db.hosted_topup_schema import initialize as initialize_hosted_topup
+    except ImportError:
+        from db.hosted_topup_schema import initialize as initialize_hosted_topup
+    initialize_hosted_topup(conn)
 
 
 def _init_legacy(*, connection=None):
@@ -579,6 +605,31 @@ def _init_legacy(*, connection=None):
             except ImportError:
                 from db.event_end_schema import initialize as initialize_event_end
             initialize_event_end(conn)
+            try:
+                from app.db.credit_settlement_schema import initialize as initialize_credit_settlement
+            except ImportError:
+                from db.credit_settlement_schema import initialize as initialize_credit_settlement
+            initialize_credit_settlement(conn)
+            try:
+                from app.db.reminder_policy_schema import initialize as initialize_reminder_policy
+            except ImportError:
+                from db.reminder_policy_schema import initialize as initialize_reminder_policy
+            initialize_reminder_policy(conn)
+            try:
+                from app.db.hosted_reconciliation_schema import initialize as initialize_hosted_reconciliation
+            except ImportError:
+                from db.hosted_reconciliation_schema import initialize as initialize_hosted_reconciliation
+            initialize_hosted_reconciliation(conn)
+            try:
+                from app.db.hosted_allocation_schema import initialize as initialize_hosted_allocation
+            except ImportError:
+                from db.hosted_allocation_schema import initialize as initialize_hosted_allocation
+            initialize_hosted_allocation(conn)
+            try:
+                from app.db.hosted_topup_schema import initialize as initialize_hosted_topup
+            except ImportError:
+                from db.hosted_topup_schema import initialize as initialize_hosted_topup
+            initialize_hosted_topup(conn)
             conn.commit()
 
 
