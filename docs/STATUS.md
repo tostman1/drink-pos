@@ -99,7 +99,10 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   The later full unprofiled Standard Checks passed: 751 run / 745 passed / six
   platform skips in 299.281 seconds, strict dependency audit with no known
   vulnerabilities and served Chromium smoke passed. This result covers the new
-  verifier delta; its independent review remains pending. Manual/container/device
+   verifier delta; its independent review is complete with no blocking findings.
+   Qwen independently reran all six hosted tests at committed `6f25b56` and passed
+   35 additional disposable edge-case/purity assertions. Approval covers only the
+   pure verifier, not authenticity, allocation or activation. Manual/container/device
   evidence is still separate, not a pass inferred from this gate.
 - Cost-aware allocation: coordinator Sol owns shared financial/runtime integration;
   Qwen completed the bounded v12 migration regression task (one session with
@@ -110,7 +113,7 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   42 settlement/funding/policy/dispatch tests and verified shell v116 plus matching
   assertions. The missing v12 migration-authority documentation and whole-cashup
   fail-closed acknowledgement are now added. Device/PWA acceptance remains open.
-  A separate bounded Qwen review of the new pure receipt verifier is underway.
+   A separate bounded Qwen review approved the pure receipt verifier at `6f25b56`.
   Existing models/configuration
   unchanged. No measured cost/latency
   comparison or paid-usage reduction is available.
@@ -150,9 +153,10 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   and included in the preservation commit. One complete snapshot is used because
   RL-13 and unfinished RL-15 share files; it is explicitly WIP, not a GREEN commit.
    The resumed local integration now has the 745 / 739 / six-skip full gate above.
-  Financial/reminder independent review is complete; the newer verifier review is
-  in progress. No new CI, PR or live operations yet.
-- Next: close the newer verifier review, checkpoint the tested candidate and
+   Financial/reminder and pure verifier independent reviews are complete.
+   No new CI, PR or live operations yet. Local Docker is unavailable; mandatory
+   non-publishing container CI and actual device/PWA acceptance remain separate.
+- Next: verify the committed candidate and
    deliver one coherent PR with exact-HEAD CI, then continue synthetic dispatch,
   retention and RL-14 provider capability/receipt integration. Exact-HEAD
   candidate/main CI and normal review/approval gates remain mandatory for delivery.
