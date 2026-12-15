@@ -1,5 +1,18 @@
 # SumUp Solo Self-Checkout
 
+## Aktuelle synthetische zentrale Abgleiche
+
+`SQLiteHostedReconciliationStore.reconcile_pending(owner=..., limit=1..100)`
+bearbeitet einen begrenzten Durchlauf über bestehende Schuld- und Aufladeabsichten.
+Die Auswahl erfolgt anhand des ältesten letzten Zustands; aktive, nicht abgelaufene
+Leases und abschließende Zustände werden übersprungen. Jeder Lookup verwendet die
+bestehende dauerhafte Lease/Fencing-Logik. Ein fehlerhafter Vorgang verhindert nicht
+die Bearbeitung anderer Vorgänge; Statuszähler enthalten keine Providerantworten.
+UNKNOWN erlaubt späteren **lesenden Abgleich**, niemals eine erneute Erstellung,
+angenommenes Zahlungsversagen oder automatische Erstattung. Der Durchlauf erstellt
+keine Zahlung und bucht weder Schuld noch Guthaben. Er bleibt synthetisch und ist
+noch nicht als öffentlicher oder produktiver Laufzeitdienst freigegeben.
+
 Die Mitglieder-Selbstzahlung läuft über die normale Listenansicht. Name antippen, offene Posten prüfen und unten `Kartenzahlung starten` öffnen. `/self-pay` bleibt als Test- und Fallbackseite erhalten.
 
 Der SumUp API Key liegt nur auf dem Server. Das Frontend bekommt nur öffentliche Statusinformationen und startet keine direkte SumUp-API-Anfrage.

@@ -1889,6 +1889,13 @@
         if (!response.ok) throw new Error();
         const heading = document.createElement('h3');
         heading.textContent = 'Nur Simulation – keine E-Mail, keine Löschung';
+        const readiness = document.createElement('ul');
+        readiness.setAttribute('aria-label', 'Blocker für echten E-Mail-Versand');
+        for (const blocker of configuration.live_readiness?.blockers || []) {
+          const entry = document.createElement('li');
+          entry.textContent = blocker.message;
+          readiness.appendChild(entry);
+        }
         const editor = document.createElement('textarea');
         editor.setAttribute('aria-label', 'Versionierte Erinnerungsregeln');
         // Seed only the exact versioned configuration contract: the read view
@@ -1962,7 +1969,7 @@
             expected_revision:current.revision, confirmed:true, reason:'Admin-Zustimmungsnachweis',
             status:approved?'approved':'revoked', purpose:'reminder', legal_basis:legal, evidence});
         };
-        host.append(heading, note, editor, save, permission, load, tick, proposals, approve, status);
+        host.append(heading, readiness, note, editor, save, permission, load, tick, proposals, approve, status);
       } catch { if (adminPin && lifecycle === reminderLifecycle) host.textContent = 'Erinnerungseinstellungen nicht verfügbar'; }
       finally { policyBusy = false; }
     }

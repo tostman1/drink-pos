@@ -4,7 +4,38 @@ Read root `AGENTS.md` first; then this checkpoint and the relevant ROADMAP,
 requirements/catalog, DECISIONS and technical contracts. This is not standing
 authorization or a delivery history. Refresh Git/GitHub state at session start.
 
-## Current local top-up integration checkpoint
+## Current autonomous completion checkpoint
+
+- Refreshed main remains `e877c0ff6afd756221694f27ac6e443fb4dae03f`.
+  PR #38 (`152918e`), #39 (`0467837`) and #40 (`df487e9`) are unchanged,
+  OPEN / MERGEABLE / CLEAN, with successful exact-candidate mandatory CI runs
+  `49499720590`, `49539968856` and `49570804761`. No review threads are open;
+  no external PR approval is recorded. The dependency stack is not merged.
+  Main has no protection/rulesets; this does not replace normal owner approval.
+- PR #40 was delivered after full unprofiled Standard Checks at `df487e9`:
+  **873 run / 867 passed / 0 failed / 6 platform skips**, 531.332 seconds.
+  Strict dependency audit, served Chromium smoke/regressions and migration/recovery
+  passed. Independent financial/schema reviews are recorded in its PR evidence.
+- Current continuation preserves all reviewed remote candidates. Reminder readiness
+  now exposes explicit protected-SMTP, independent key recovery, legal sending and
+  separate live-acceptance blockers through the private configuration API and UI.
+  Real sending remains disabled; no secret values are read or persisted.
+  Meaningful API/browser REDs preceded GREEN: 8 endpoint and 4 served-browser tests
+  passed. Shell cache advances to v118; actual device/PWA acceptance is pending.
+- Qwen owns the bounded synthetic-only hosted creation/deactivation/URL interface
+  task; coordinator owns reminder readiness and shared integration. No new PR,
+  remote CI rerun, merge, live payment/email or publication is authorized by a
+  successful local task. Next: review returned interface, complete durable runtime
+  orchestration and explicit UNKNOWN intervention, then one coherent full gate.
+- Central hosted reconciliation now has one bounded oldest-observed-first tick
+  across debt/top-up intents, failure-isolated secret-free counters and the reused
+  sequential lifecycle worker. Existing durable leases fence all provider lookups;
+  terminal/active leases are skipped, UNKNOWN remains available for later read-only
+  reconciliation, and no tick creates, allocates or funds payments. Six new focused
+  tests cover restart, concurrency, UNKNOWN, bounds, failure and clean drain;
+  37 reconciliation tests passed. Independent review/full gate are still pending.
+
+## Reviewed top-up integration evidence
 
 - Sol returned the bounded v15 synthetic CREDIT_TOPUP implementation: immutable
   member/provider targets, the shared central leased reconciliation algorithm, and

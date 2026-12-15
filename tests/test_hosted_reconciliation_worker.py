@@ -1,0 +1,84 @@
+"""DP-045 bounded restart-safe central synthetic reconciliation ticks."""
+
+import unittest
+import asyncio
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
+import test_hosted_reconciliation as harness
+
+
+class HostedReconciliationWorkerTests(unittest.TestCase):
+    def setUp(self):
+        self.fixture = harness.HostedReconciliationTests()
+        self.fixture.setUp()
+        self.addCleanup(self.fixture.doCleanups)
+
+    def test_tick_verifies_once_then_restart_has_no_provider_calls(self):
+        self.fixture.exact()
+        result = self.fixture.store.reconcile_pending(owner="central", limit=10)
+        self.assertEqual(result, {"processed": 1, "verified": 1, "unknown": 0, "intervention": 0, "failed": 0})
+        self.assertEqual(self.fixture.lookup.fixture.call_count, 2)
+        before = self.fixture.path.read_bytes()
+        restarted = self.fixture.new_store()
+        self.assertEqual(restarted.reconcile_pending(owner="restart", limit=10)["processed"], 0)
+        self.assertEqual(self.fixture.path.read_bytes(), before)
+        self.assertEqual(self.fixture.lookup.fixture.call_count, 2)
+        self.assertEqual(self.fixture.counts(), (1, 0, 0))
+
+    def test_unknown_is_retained_and_bounded_later_lookup_can_verify(self):
+        self.assertEqual(self.fixture.store.reconcile_pending(owner="central", limit=1)["unknown"], 1)
+        self.fixture.exact()
+        self.assertEqual(self.fixture.store.reconcile_pending(owner="restart", limit=1)["verified"], 1)
+        self.assertFalse(self.fixture.store.read("intent")["paid"])
+
+    def test_invalid_tick_bounds_reject_before_lookup(self):
+        for limit in (True, 0, 101, 1.0, "1", None):
+            with self.subTest(limit=limit), self.assertRaises(ValueError):
+                self.fixture.store.reconcile_pending(owner="central", limit=limit)
+        self.assertEqual(self.fixture.lookup.fixture.call_count, 0)
+
+    def test_competing_ticks_commit_at_most_one_exact_receipt(self):
+        self.fixture.exact()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(
+                pool.map(lambda owner: self.fixture.new_store().reconcile_pending(owner=owner, limit=1), ("a", "b"))
+            )
+        self.assertTrue(all(result["failed"] == 0 for result in results))
+        self.assertEqual(self.fixture.counts(), (1, 0, 0))
+        self.assertEqual(self.fixture.lookup.fixture.call_count, 2)
+
+    def test_failure_is_secret_free_and_does_not_manufacture_payment(self):
+        with patch.object(self.fixture.store, "reconcile", side_effect=ValueError("secret provider payload")):
+            result = self.fixture.store.reconcile_pending(owner="central", limit=1)
+        self.assertEqual(result["failed"], 1)
+        self.assertNotIn("secret", str(result))
+        self.assertEqual(self.fixture.counts(), (0, 0, 0))
+
+    def test_explicit_worker_starts_drains_and_restarts_without_creation(self):
+        from app.services.hosted_reconciliation_worker import HostedReconciliationWorker
+
+        self.fixture.exact()
+
+        async def exercise():
+            worker = HostedReconciliationWorker(self.fixture.store, owner="central", wakeup_seconds=60)
+            completed = threading.Event()
+            original = self.fixture.store.reconcile_pending
+
+            def tick(**kwargs):
+                try:
+                    return original(**kwargs)
+                finally:
+                    completed.set()
+
+            with patch.object(self.fixture.store, "reconcile_pending", side_effect=tick):
+                worker.start()
+                self.assertTrue(await asyncio.to_thread(completed.wait, 5))
+                self.assertEqual((await worker.stop())["state"], "stopped")
+                self.assertEqual(worker.status()["ticks"], 1)
+            worker.start()
+            self.assertEqual((await worker.stop())["state"], "stopped")
+
+        asyncio.run(exercise())
+        self.assertEqual(self.fixture.counts(), (1, 0, 0))
+        self.assertEqual(self.fixture.lookup.fixture.call_count, 2)

@@ -134,6 +134,19 @@ class SQLiteReminderStore:
             synthetic=True,
             capability="SYNTHETIC_NO_LINK",
             live_delivery_ready=False,
+            live_readiness=dict(
+                ready=False,
+                sending_enabled=False,
+                blockers=[
+                    dict(code="PROTECTED_SMTP_SECRETS", message="Geschützte serverseitige SMTP-Zugangsdaten fehlen."),
+                    dict(
+                        code="INDEPENDENT_SECRET_RECOVERY",
+                        message="Unabhängige sichere Schlüsselwiederherstellung fehlt.",
+                    ),
+                    dict(code="LEGAL_SENDING_VALIDATION", message="Rechtliche Freigabe für echten Versand fehlt."),
+                    dict(code="LIVE_ACCEPTANCE", message="Separat freigegebene SMTP-Betriebsabnahme fehlt."),
+                ],
+            ),
             retention_months_after_settlement=12,
             retention_deletion_enabled=False,
             effective_cooldown_seconds=current["cooldown_seconds"],

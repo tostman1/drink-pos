@@ -723,6 +723,54 @@ class SQLiteHostedReconciliationStore:
             self.fault("after-allocation-release", conn)
             return result
 
+    def reconcile_pending(self, *, owner, limit=100):
+        """One bounded synthetic lookup tick; existing durable leases fence writers.
+
+        Selection is read-only and oldest-observed-first across debt and top-up.
+        No payment creation, allocation or funding occurs. UNKNOWN permits later
+        read-only reconciliation, never creation retry or assumed payment failure.
+        A lifecycle worker may invoke this method off-loop at a bounded interval.
+        """
+        _identity(owner)
+        _integer(limit, 1, 100)
+        now = self._now().isoformat()
+        candidates = []
+        with closing(self._connect()) as conn:
+            for intents, events, leases in (
+                ("hosted_provider_intents", "hosted_reconciliation_events", "hosted_reconciliation_leases"),
+                ("hosted_topup_intents", "hosted_topup_events", "hosted_topup_leases"),
+            ):
+                if not conn.raw.execute("SELECT 1 FROM sqlite_master WHERE name=?", (intents,)).fetchone():
+                    continue
+                rows = conn.raw.execute(
+                    f"""SELECT i.intent_id,e.at FROM {intents} i
+                    JOIN {events} e ON e.intent_id=i.intent_id
+                    AND e.sequence=(SELECT max(sequence) FROM {events} WHERE intent_id=i.intent_id)
+                    JOIN {leases} l ON l.intent_id=i.intent_id
+                    WHERE e.state NOT IN ('VERIFIED_HELD','INTERVENTION')
+                    AND (l.active=0 OR l.expires_at<=?)
+                    ORDER BY e.at,i.intent_id LIMIT ?""",
+                    (now, limit),
+                ).fetchall()
+                candidates.extend((row["at"], row["intent_id"]) for row in rows)
+        result = dict(processed=0, verified=0, unknown=0, intervention=0, failed=0)
+        for _, intent_id in sorted(candidates)[:limit]:
+            result["processed"] += 1
+            try:
+                view = self.reconcile(intent_id, owner=owner)
+                state = view["state"]
+                if state == "VERIFIED_HELD":
+                    result["verified"] += 1
+                elif state == "INTERVENTION":
+                    result["intervention"] += 1
+                else:
+                    result["unknown"] += 1
+            except Exception:
+                # Isolate one malformed intent without persisting exception text,
+                # provider data or granting any financial/creation permission.
+                result["failed"] += 1
+        return result
+
     def read(self, intent_id):
         _identity(intent_id)
         with closing(self._connect(intent_id)) as conn:

@@ -209,7 +209,7 @@ class ServedContactPrivacyBrowserTests(unittest.TestCase):
                 }"""
             )
             self.assertEqual(storage["session"].get("drinkPosAdminPin"), PIN)
-            self.assertIn("drink-pos-shell-v117", storage["cacheNames"])
+            self.assertIn("drink-pos-shell-v118", storage["cacheNames"])
             for store in (storage["local"], storage["session"]):
                 for key, value in store.items():
                     self.assertNotIn(MARKER, key)

@@ -41,6 +41,8 @@ class ReminderPolicyBrowserTests(unittest.TestCase):
             page.get_by_role("button", name="Erinnerungsregeln und Vorschläge (Simulation)").click()
             editor = page.get_by_role("textbox", name="Versionierte Erinnerungsregeln")
             expect(editor).to_be_visible()
+            expect(page.get_by_text("Geschützte serverseitige SMTP-Zugangsdaten fehlen.", exact=True)).to_be_visible()
+            expect(page.get_by_text("Rechtliche Freigabe für echten Versand fehlt.", exact=True)).to_be_visible()
             # Edit the actual displayed JSON (the real administrator journey)
             # instead of replacing it with a clean fixture.
             values = json.loads(editor.input_value())
