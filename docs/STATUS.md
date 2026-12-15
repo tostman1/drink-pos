@@ -32,13 +32,18 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
   sequential lifecycle worker. Existing durable leases fence all provider lookups;
   terminal/active leases are skipped, UNKNOWN remains available for later read-only
   reconciliation, and no tick creates, allocates or funds payments. Six new focused
-  tests cover restart, concurrency, UNKNOWN, bounds, failure and clean drain;
+   tests cover restart, concurrency, UNKNOWN, bounds, failure and clean drain;
   37 reconciliation tests passed. Independent review/full gate are still pending.
 - Reminder proposals and confirmation now also hold unresolved hosted debt/top-up
   intents, including evidence retained after a local reservation release. Two RED
   regressions exposed a missing hosted hold; nine policy-store tests now pass,
   including atomic drift rejection and normal eligibility after exact top-up
   funding. No credit balance is substituted for outstanding beverage debt.
+- Two additional central-worker regressions pass: an interrupted committed lease
+  is skipped until exact expiry and then recovered under the next fence epoch;
+  a verified top-up remains held without automatic ledger funding. Eight worker
+  tests now pass. The checkout adapter review found that official responses use
+  top-level `hosted_checkout_url`; one bounded Qwen correction is in progress.
 
 ## Reviewed top-up integration evidence
 

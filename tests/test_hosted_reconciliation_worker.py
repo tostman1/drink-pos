@@ -3,6 +3,7 @@
 import unittest
 import asyncio
 import threading
+from datetime import timedelta
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 import test_hosted_reconciliation as harness
@@ -54,6 +55,41 @@ class HostedReconciliationWorkerTests(unittest.TestCase):
         self.assertEqual(result["failed"], 1)
         self.assertNotIn("secret", str(result))
         self.assertEqual(self.fixture.counts(), (0, 0, 0))
+
+    def test_active_lease_is_skipped_until_expiry_then_recovered(self):
+        def fault(point, conn):
+            if point == "before-result-commit":
+                raise RuntimeError("synthetic interrupted owner")
+
+        with self.assertRaises(RuntimeError):
+            self.fixture.new_store(fault=fault).reconcile("intent", owner="interrupted")
+        self.assertEqual(self.fixture.store.reconcile_pending(owner="central")["processed"], 0)
+        self.assertEqual(self.fixture.lookup.fixture.call_count, 1)
+        self.fixture.base.now += timedelta(seconds=60)
+        self.fixture.exact()
+        self.assertEqual(self.fixture.store.reconcile_pending(owner="restart")["verified"], 1)
+        self.assertEqual(self.fixture.store.read("intent")["lease"]["epoch"], 2)
+        self.assertEqual(self.fixture.counts(), (1, 0, 0))
+
+    def test_topup_tick_verifies_but_never_funds_credit(self):
+        import test_hosted_topup as topup_harness
+
+        topup = topup_harness.HostedTopupTests()
+        topup.setUp()
+        self.addCleanup(topup.doCleanups)
+        topup.exact()
+        self.assertEqual(topup.base.store.reconcile_pending(owner="central")["verified"], 1)
+        result = topup.base.store.read("topup")
+        self.assertFalse(result["paid"])
+        self.assertEqual(result["state"], "VERIFIED_HELD")
+        import sqlite3
+        from contextlib import closing
+
+        with closing(sqlite3.connect(topup.path)) as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM credit_entries").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT count(*) FROM hosted_topup_fundings").fetchone()[0], 0)
+        self.assertEqual(topup.base.store.reconcile_pending(owner="restart")["processed"], 0)
+        self.assertEqual(topup.base.lookup.fixture.call_count, 2)
 
     def test_explicit_worker_starts_drains_and_restarts_without_creation(self):
         from app.services.hosted_reconciliation_worker import HostedReconciliationWorker
