@@ -54,13 +54,15 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   Preservation SHA: `4758bdf`. Startup fetch confirmed unchanged `origin/main`
   at the exact baseline above. No continuation push, PR, CI or merge.
 - **RL-13 implemented with targeted GREEN evidence, not independently reviewed
-  or integrated:** cashup-only optional member credit, exact-cent partial
+  to completion or integrated:** cashup-only optional member credit, exact-cent partial
   oldest-source settlement, residual debt, immutable replay/audit, round-source
   attribution, populated v10→v11 recovery, cash/card funding and manual payout
   records, popup server-side visibility and German controls. Card records do not
   verify provider settlement; payouts execute no transfer. Shell v116 is not
   device/PWA accepted. Full-quantity provider claims against partially settled
   lines remain unsupported/fail-closed.
+  Ambiguous original-source attribution for an auto-use member rejects and rolls
+  back the entire cashup until administrator reconciliation; it is not skipped.
 - Evidence **before the unfinished reminder changes**: backend financial/payment/
   migration/recovery 261 run / 256 passed / five platform skips; subsequent 22
   settlement/migration and nine reminder-store tests passed. Funding: ten tests
@@ -90,11 +92,26 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
    transport for exact checkout/transaction-ID lookup; three new RED/GREEN tests
    and all 16 existing transport tests passed. No checkout creation, routing,
    activation, receipt allocation or self-top-up is implemented by these helpers.
+  A subsequent pure exact-receipt verifier now rejects mismatched checkout/reference,
+  merchant, EUR amount, status and transaction identity without rounding. Three new
+  verifier regressions and three lookup tests passed; all 16 existing transport tests
+  passed. It returns immutable evidence only, not payment allocation or credit.
+  The later full unprofiled Standard Checks passed: 751 run / 745 passed / six
+  platform skips in 299.281 seconds, strict dependency audit with no known
+  vulnerabilities and served Chromium smoke passed. This result covers the new
+  verifier delta; its independent review remains pending. Manual/container/device
+  evidence is still separate, not a pass inferred from this gate.
 - Cost-aware allocation: coordinator Sol owns shared financial/runtime integration;
   Qwen completed the bounded v12 migration regression task (one session with
   focused follow-ups; four tests passed in 2.7 seconds, no source edits). The
-  coordinator reviewed that test delta; a separate read-only Qwen task now reviews
-  financial/runtime implementation it did not author. Existing models/configuration
+  coordinator reviewed that test delta; a separate read-only Qwen task reviewed
+  financial/runtime implementation it did not author, finding no confirmed
+  financial/privacy regression. Its bounded continuation independently passed all
+  42 settlement/funding/policy/dispatch tests and verified shell v116 plus matching
+  assertions. The missing v12 migration-authority documentation and whole-cashup
+  fail-closed acknowledgement are now added. Device/PWA acceptance remains open.
+  A separate bounded Qwen review of the new pure receipt verifier is underway.
+  Existing models/configuration
   unchanged. No measured cost/latency
   comparison or paid-usage reduction is available.
 - **Migration risk:** v11 credit fingerprint
@@ -131,7 +148,8 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   and included in the preservation commit. One complete snapshot is used because
   RL-13 and unfinished RL-15 share files; it is explicitly WIP, not a GREEN commit.
    The resumed local integration now has the 745 / 739 / six-skip full gate above.
-  No new independent review, CI, PR or live operations yet.
+  Financial/reminder independent review is complete; the newer verifier review is
+  in progress. No new CI, PR or live operations yet.
 - Next: review the exact bounded financial/migration/runtime diff independently,
    checkpoint verified work, then continue synthetic dispatch,
   retention and RL-14 provider capability/receipt integration. Exact-HEAD

@@ -1,8 +1,44 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
+## DP-044 additive v12 private synthetic reminder policy (candidate)
+
+The current local candidate schema is v12,
+`0012-private-synthetic-reminder-policy`, fingerprint
+`fe0915e088568c0d13d025543908939df1e8aa001e19f1a4e5691e44d75ea045`.
+Frozen v1–11 DDL, checksums, fingerprints and receipt tuples remain unchanged.
+Fresh initialization establishes direct v12; exact recognized historical suffixes
+append the four empty companions under the existing strict migration transaction:
+`reminder_policy_events`, `reminder_permission_events`,
+`reminder_proposal_metadata` and `reminder_schedule_slots`. No prior recipient
+permission, policy activation, delivery or scheduling slot is inferred.
+Release identity includes `db/reminder_policy_schema.py` alongside the v11 module.
+Pre-commit faults roll back schema, data and receipt metadata together; altered
+historical receipts reject before writes. Original RL-06 v2 artifacts stay unchanged.
+
+Policy and permission changes are immutable typed revision events with confirmed
+operation identities; server endpoints require fresh PIN verification and no-store
+responses. Permission evidence remains server-only. Scheduling and direct activation
+default OFF. Policy proposals bind configuration, permission, contact, exact residual
+ordinary debt, claims, cooldown and rule evidence. Confirmation revalidates these
+bindings under BEGIN IMMEDIATE; drift rejects rather than rewriting a proposal.
+Unchanged ineligible bulk recipients are suppressed individually. Durable UTC slot
+identities deduplicate concurrent/restarted synthetic scheduling calls. UNKNOWN
+recipient outcomes remain held, never automatically retried.
+
+This candidate provides synthetic policy evidence only: no SMTP delivery, automatic
+wakeup, direct execution, retention deletion, provider link or live activation.
+Direct execution is explicitly held. The frozen v9 manual synthetic interface remains
+compatible; a prior manual preview identity cannot be repurposed as a policy proposal.
+All-table EF-08 snapshots and isolated new-root restore must preserve v11 allocations,
+original ledger/receipts and all four v12 companions. Populated v11 upgrade, rollback,
+restart, immutable evidence and isolated restore are covered by
+`tests/test_reminder_policy_migration.py`; policy drift and tamper rejection by
+`tests/test_reminder_policy_store.py`. These tests do not authorize historical
+production upgrades, image-only downgrade, real email or operational acceptance.
+
 ## DP-043 additive v11 credit settlement (candidate)
 
-Current schema is v11, `0011-credit-debt-settlement`, fingerprint
+The frozen v11 credit schema is `0011-credit-debt-settlement`, fingerprint
 `33cffad7930f3d8d553425f0073f8a5a7c471ca6941d27c32a8c7763471bc721`.
 Frozen v1–10 DDL, fingerprints, checksums and receipts remain unchanged; v10's
 checksum explicitly binds `V10_SCHEMA`, not the moving current fingerprint.
@@ -21,6 +57,9 @@ compensation of a settlement is prohibited; no refund/payout policy is inferred.
 
 Pending corrections, active/UNKNOWN provider sessions, overlapping local claims,
 stale revisions/balances and ambiguous original-source quantities reject. A line
+with ambiguous attribution for an auto-use member blocks and rolls back the entire
+cashup transaction, including other members, until administrator reconciliation;
+it is not silently skipped. Automatic use defaults OFF. A line
 with credit allocations cannot merge newer drinks or undergo ordinary correction
 or round removal. Matching, unreversed round deductions are reserved newest-source
 first in immutable companion evidence, leaving the oldest original consumption
@@ -39,7 +78,7 @@ acceptance is authorized by this candidate migration.
 
 ## DP-046 additive v10 successful NO-EMAIL finalization
 
-Current schema is v10, `0010-no-mail-event-end-receipts`, fingerprint
+The frozen v10 schema is `0010-no-mail-event-end-receipts`, fingerprint
 `651414f35080ee9e26af2e3adff4cac5da334cc9ddd2aa3c1e9d86e05645cddd`.
 Frozen v1–9 literal DDL, fingerprints, checksums and receipt tuples remain unchanged.
 Fresh state establishes direct v10; exact historical suffixes append v10 under the
