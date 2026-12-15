@@ -188,13 +188,22 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   served Chromium regressions and smoke passed; no migration/recovery failures.
   This supersedes the earlier 794-test snapshot. Qwen's scheduler has 11 focused
   passing tests and all 127 reminder tests pass. Coordinator reviewed its returned
-  source and lifecycle/drain assertions; independent review of coordinator-authored
-  dispatch/UI changes is running separately. Final committed-candidate verification
+  source and lifecycle/drain assertions. Independent review passed all 19 scoped
+  tests and verified batch atomicity, replay, permission/debt/config drift and
+  UNKNOWN holds, but found the displayed editor includes response-only fields and
+  therefore cannot save. Qwen corrected the exact editable-field allowlist and
+  added an as-displayed save regression; coordinator independently reviewed the
+  diff and reran all four policy browser tests successfully. Backend validation
+  remains strict. Cache v117 is retained because no v117 candidate was delivered;
+  it already supersedes PR #38's v116. Actual installed-device acceptance is open.
+  Batch rollback coverage now fails the second sorted proposal after the first
+  succeeds, proving prior work is rolled back; all five batch tests pass.
+  Final committed-candidate verification
   and a new exact-HEAD PR CI cycle remain required before remote delivery.
 - PR #38 refreshed unchanged: exact candidate CI remains valid, mergeable/CLEAN,
   no unresolved review threads, no repository protection rules, but no recorded
   approval. Normal approval remains the precise merge blocker; no merge performed.
-- Next: close independent dispatch/UI review, checkpoint coherent synthetic
+- Next: verify the corrected committed candidate and deliver coherent synthetic
   dispatch and RL-14 durable provider reconciliation/receipt integration. Preserve
   PR #38's reviewed candidate while approval is pending; do not bypass review gates.
   Exact-HEAD candidate/main CI remains mandatory for any subsequent remote delivery.

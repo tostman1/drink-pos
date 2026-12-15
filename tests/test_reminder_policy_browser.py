@@ -1,4 +1,8 @@
-"""DP-044 served policy configuration, durable proposal list and logout privacy."""
+"""DP-044 served policy configuration, durable proposal list and logout privacy.
+
+The policy editor must seed only the exact versioned configuration fields the
+strict save contract accepts; the unmodified displayed default stays savable.
+"""
 
 import unittest
 import json
@@ -9,8 +13,6 @@ import test_reminder_controls_browser as harness
 
 class ReminderPolicyBrowserTests(unittest.TestCase):
     def test_configured_selected_proposal_dispatches_once_through_served_ui(self):
-        from app.services.reminder_store import default_configuration
-
         fixture = harness.ServedReminderControlsBrowserTests()
         with fixture._served_app_browser(()) as (browser, base):
             member = fixture._first_person(base)
@@ -39,8 +41,9 @@ class ReminderPolicyBrowserTests(unittest.TestCase):
             page.get_by_role("button", name="Erinnerungsregeln und Vorschläge (Simulation)").click()
             editor = page.get_by_role("textbox", name="Versionierte Erinnerungsregeln")
             expect(editor).to_be_visible()
-            values = default_configuration()
-            values.pop("revision")
+            # Edit the actual displayed JSON (the real administrator journey)
+            # instead of replacing it with a clean fixture.
+            values = json.loads(editor.input_value())
             values.update(
                 cooldown_seconds=60,
                 scheduling_enabled=True,
@@ -74,6 +77,38 @@ class ReminderPolicyBrowserTests(unittest.TestCase):
             self.assertEqual(len(result["attempts"]), 1)
             self.assertEqual(result["attempts"][0]["status"], "SIMULATED_SUCCESS")
             self.assertNotIn("synthetic@example.org", page.locator("body").inner_text())
+            self.assertEqual(errors, [])
+            context.close()
+
+    def test_served_chromium_unmodified_default_configuration_saves_through_served_ui(self):
+        fixture = harness.ServedReminderControlsBrowserTests()
+        with fixture._served_app_browser(()) as (browser, base):
+            context = browser.new_context(service_workers="block")
+            page, errors, _, _ = fixture._open_admin_without_worker(context, base)
+            page.evaluate("window.prompt = () => '1234'; window.confirm = () => true")
+            page.get_by_role("button", name="Erinnerungsregeln und Vorschläge (Simulation)").click()
+            editor = page.get_by_role("textbox", name="Versionierte Erinnerungsregeln")
+            expect(editor).to_be_visible()
+            displayed = editor.input_value()
+            with page.expect_response(lambda r: r.url.endswith("/api/admin/reminders/configuration")) as saved:
+                page.get_by_role("button", name="Regeln ausdrücklich speichern").click()
+            self.assertEqual(saved.value.status, 200)
+            # The unmodified displayed JSON is exactly the versioned configuration
+            # contract: no revision and no display-only view fields.
+            self.assertEqual(
+                set(json.loads(displayed)),
+                {
+                    "schema_version",
+                    "dispatch_mode",
+                    "scheduling_enabled",
+                    "direct_dispatch_enabled",
+                    "cooldown_seconds",
+                    "schedule_interval_seconds",
+                    "schedule_timezone",
+                    "rule_mode",
+                    "rule",
+                },
+            )
             self.assertEqual(errors, [])
             context.close()
 

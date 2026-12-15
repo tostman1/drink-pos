@@ -1891,8 +1891,13 @@
         heading.textContent = 'Nur Simulation – keine E-Mail, keine Löschung';
         const editor = document.createElement('textarea');
         editor.setAttribute('aria-label', 'Versionierte Erinnerungsregeln');
-        const values = {...configuration};
-        delete values.revision; delete values.live_delivery_ready;
+        // Seed only the exact versioned configuration contract: the read view
+        // additionally carries display-only fields (revision, capability,
+        // retention, ...) that the strict server save rejects. User edits are
+        // never stripped or normalized at save; the server keeps validating.
+        const editable = ['schema_version', 'dispatch_mode', 'scheduling_enabled', 'direct_dispatch_enabled', 'cooldown_seconds', 'schedule_interval_seconds', 'schedule_timezone', 'rule_mode', 'rule'];
+        const values = {};
+        for (const key of editable) values[key] = configuration[key];
         editor.value = JSON.stringify(values, null, 2);
         editor.rows = 16; editor.cols = 65;
         const note = document.createElement('p');

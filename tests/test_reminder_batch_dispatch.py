@@ -31,14 +31,16 @@ class ReminderBatchDispatchTests(unittest.TestCase):
 
     def test_batch_revocation_rolls_back_all_selected_proposals(self):
         self.fixture.configure()
-        first = self.fixture.permit()
-        self.fixture.permit(101, operation="other")
+        self.fixture.permit()
+        second = self.fixture.permit(101, operation="other")
         self.store.propose(operation_id="one", member_ids=[100])
         self.store.propose(operation_id="two", member_ids=[101])
-        self.fixture.permit(revision=first["revision"], status="revoked", operation="revoke")
+        self.fixture.permit(101, revision=second["revision"], status="revoked", operation="revoke")
         with self.assertRaises(ValueError):
             self.store.dispatch_batch(preview_ids=["two", "one"], operation_id="batch", confirmed=True)
         self.assertEqual(self.store.read("two")["attempts"], [])
+        self.assertEqual(self.store.read("one")["attempts"], [])
+        self.assertFalse(self.store.read("one")["confirmed"])
 
     def test_direct_schedule_restart_and_concurrent_dedup(self):
         self.fixture.configure(
