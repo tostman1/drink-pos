@@ -666,7 +666,7 @@ class SQLiteReminderStore:
             return self._view(preview)
 
     @staticmethod
-    def _intervention_context_valid(conn, context, previews, preview, synthetic_outcomes):
+    def _intervention_context_valid(conn, context, previews, preview, synthetic_outcomes, operation_id, now):
         """Re-validate an active exemption against persisted evidence.
 
         The caller is responsible for provenance (the context must be the one
@@ -724,6 +724,25 @@ class SQLiteReminderStore:
                 "outcome",
             }:
                 return False
+            sealed = record["result"]
+            at = sealed["attempts"][0]["at"]
+            moment = _timestamp(at)
+            if moment < _timestamp(preview["created_at"]) or moment > now:
+                return False
+            target = dict(preview)
+            target["confirmation"] = dict(
+                inputs=dict(
+                    preview_id=context.identity,
+                    operation_id=operation_id,
+                    outcomes={str(m): synthetic_outcomes[m] for m in sorted(synthetic_outcomes)},
+                ),
+                at=at,
+            )
+            target["attempts"] = [
+                dict(member_id=m, status=synthetic_outcomes[m], at=at) for m in sorted(synthetic_outcomes)
+            ]
+            if sealed != SQLiteReminderStore._view(target):
+                return False
             return bool(preview.get("policy_metadata")) and (
                 "resend:" + hashlib.sha256(inputs["operation_id"].encode()).hexdigest() == context.identity
                 and inputs["preview_id"] == context.source_preview_id
@@ -778,8 +797,20 @@ class SQLiteReminderStore:
             # then re-validated against persisted evidence before any write.
             context = _lookup_intervention(conn) if _conn is not None else None
             if context is not None:
-                if not self._intervention_context_valid(conn, context, previews, preview, synthetic_outcomes):
+                if not self._intervention_context_valid(
+                    conn, context, previews, preview, synthetic_outcomes, operation_id, now
+                ):
                     raise ValueError("Invalid reminder intervention context; no override")
+                key = (
+                    "synthetic-intervention:"
+                    + hashlib.sha256(f"{context.source_preview_id}:{context.member_id}".encode()).hexdigest()
+                )
+                sealed = json.loads(
+                    conn.execute("SELECT payload FROM reminder_schedule_slots WHERE slot_key=?", (key,)).fetchone()[0]
+                )
+                # One sealed transaction timestamp, verified against the current
+                # clock above, is shared by the audit and recipient attempt.
+                now = _timestamp(sealed["result"]["attempts"][0]["at"])
                 resend_source = context.source_preview_id
             else:
                 resend_source = None
@@ -878,6 +909,9 @@ class SQLiteReminderStore:
             # This and the confirmation commit atomically; a failed dispatch rolls
             # back the audit too. Registry membership alone is never authorization.
             target = self._validated(conn)[identity]
+            now = _moment(self.clock())
+            if now < _timestamp(target["created_at"]):
+                raise ValueError("Reminder clock regressed")
             target["confirmation"] = dict(
                 inputs=dict(
                     preview_id=identity, operation_id=identity + ":confirm", outcomes={str(member_id): outcome}

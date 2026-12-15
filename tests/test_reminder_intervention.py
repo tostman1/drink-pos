@@ -45,6 +45,66 @@ class ReminderInterventionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.resend(operation_id="second")
 
+    def test_advancing_clock_uses_one_sealed_attempt_timestamp(self):
+        def advancing_clock():
+            self.policy.fixture.now += timedelta(microseconds=1)
+            return self.policy.fixture.now
+
+        self.store.clock = advancing_clock
+        result = self.resend()
+        self.assertTrue(result["confirmed"])
+        self.assertEqual(self.resend(), result)
+
+    def test_incomplete_sealed_result_cannot_authorize_private_exemption(self):
+        import hashlib
+        import json
+
+        import app.services.reminder_store as reminder_module
+
+        self.policy.permit(member=101, operation="permit-second")
+        self.store.propose(operation_id="source-second", member_ids=[101])
+        operation = "forged-seal"
+        identity = "resend:" + hashlib.sha256(operation.encode()).hexdigest()
+        self.store.propose(operation_id=identity, member_ids=[101])
+        self.store.confirm(
+            preview_id="source-second",
+            operation_id="second-unknown",
+            confirmed=True,
+            synthetic_outcomes={101: "UNKNOWN"},
+        )
+        self.policy.fixture.now += timedelta(seconds=61)
+        context = reminder_module._InterventionContext(
+            source_preview_id="source-second", member_id=101, identity=identity, reason="Reviewed"
+        )
+        inputs = dict(
+            operation_id=operation,
+            preview_id="source-second",
+            member_id=101,
+            reason="Reviewed",
+            outcome="SIMULATED_SUCCESS",
+        )
+        key = "synthetic-intervention:" + hashlib.sha256(b"source-second:101").hexdigest()
+        with closing(self.store._connect()) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute(
+                "INSERT INTO reminder_schedule_slots VALUES(?,?)",
+                (key, json.dumps(dict(inputs=inputs, result=dict(preview_id=identity)))),
+            )
+            reminder_module._register_intervention(conn, context)
+            try:
+                with self.assertRaises(ValueError):
+                    self.store.confirm(
+                        preview_id=identity,
+                        operation_id=identity + ":confirm",
+                        confirmed=True,
+                        synthetic_outcomes={101: "SIMULATED_SUCCESS"},
+                        _conn=conn,
+                    )
+            finally:
+                reminder_module._unregister_intervention(conn)
+                conn.rollback()
+        self.assertEqual(self.store.read(identity)["attempts"], [])
+
     def test_confirmation_reason_permission_and_cooldown_remain_required(self):
         for changes in ({"confirmed": False}, {"reason": ""}, {"outcome": "invented"}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
