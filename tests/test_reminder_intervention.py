@@ -56,6 +56,12 @@ class ReminderInterventionTests(unittest.TestCase):
         self.assertEqual(self.resend(), result)
 
     def test_incomplete_sealed_result_cannot_authorize_private_exemption(self):
+        self.assert_forged_seal_rejected(False)
+
+    def test_complete_seal_cannot_authorize_unrelated_confirmation_operation(self):
+        self.assert_forged_seal_rejected(True)
+
+    def assert_forged_seal_rejected(self, complete):
         import hashlib
         import json
 
@@ -86,16 +92,22 @@ class ReminderInterventionTests(unittest.TestCase):
         key = "synthetic-intervention:" + hashlib.sha256(b"source-second:101").hexdigest()
         with closing(self.store._connect()) as conn:
             conn.execute("BEGIN IMMEDIATE")
+            target = self.store._validated(conn)[identity]
+            target["confirmation"] = dict(inputs={}, at=self.policy.fixture.now.isoformat())
+            target["attempts"] = [
+                dict(member_id=101, status="SIMULATED_SUCCESS", at=self.policy.fixture.now.isoformat())
+            ]
+            complete_seal = self.store._view(target)
             conn.execute(
                 "INSERT INTO reminder_schedule_slots VALUES(?,?)",
-                (key, json.dumps(dict(inputs=inputs, result=dict(preview_id=identity)))),
+                (key, json.dumps(dict(inputs=inputs, result=complete_seal if complete else dict(preview_id=identity)))),
             )
             reminder_module._register_intervention(conn, context)
             try:
                 with self.assertRaises(ValueError):
                     self.store.confirm(
                         preview_id=identity,
-                        operation_id=identity + ":confirm",
+                        operation_id="unrelated-confirmation" if complete else identity + ":confirm",
                         confirmed=True,
                         synthetic_outcomes={101: "SIMULATED_SUCCESS"},
                         _conn=conn,

@@ -687,6 +687,7 @@ class SQLiteReminderStore:
             or "@" in context.reason
             or "://" in context.reason
             or context.identity != preview["preview_id"]
+            or operation_id != context.identity + ":confirm"
             or preview["inputs"]["member_ids"] != [context.member_id]
             or context.member_id not in synthetic_outcomes
         ):
@@ -751,7 +752,7 @@ class SQLiteReminderStore:
                 and synthetic_outcomes == {context.member_id: inputs["outcome"]}
                 and record["result"]["preview_id"] == context.identity
             )
-        except (KeyError, TypeError, ValueError, AttributeError):
+        except (KeyError, TypeError, ValueError, AttributeError, IndexError):
             return False
 
     def confirm(self, *, preview_id, operation_id, confirmed, synthetic_outcomes, _conn=None):
