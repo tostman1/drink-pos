@@ -290,7 +290,7 @@ class SQLiteReminderStore:
                 evidence=evidence,
             )
 
-    def _policy_snapshot(self, conn, member, config, now):
+    def _policy_snapshot(self, conn, member, config, now, _resend_source=None):
         snapshot = self._snapshot(conn, member)
         permission = self._permission(conn, member)
         # Only outstanding amount has a proven authoritative source here. Payment
@@ -331,11 +331,13 @@ class SQLiteReminderStore:
                     (member,),
                 ).fetchone()
             )
-        attempts = conn.execute("SELECT payload FROM reminder_attempts WHERE member_id=?", (member,)).fetchall()
+        attempts = conn.execute(
+            "SELECT preview_id,payload FROM reminder_attempts WHERE member_id=?", (member,)
+        ).fetchall()
         cooldown = config["cooldown_seconds"]
-        unknown = any(json.loads(a[0])["status"] == "UNKNOWN" for a in attempts)
+        unknown = any(a[0] != _resend_source and json.loads(a[1])["status"] == "UNKNOWN" for a in attempts)
         cooling = any(
-            cooldown is not None and now < _timestamp(json.loads(a[0])["at"]) + timedelta(seconds=cooldown)
+            cooldown is not None and now < _timestamp(json.loads(a[1])["at"]) + timedelta(seconds=cooldown)
             for a in attempts
         )
         code = snapshot["eligibility"]
@@ -594,7 +596,7 @@ class SQLiteReminderStore:
             self.fault("before-commit", conn)
             return self._view(preview)
 
-    def confirm(self, *, preview_id, operation_id, confirmed, synthetic_outcomes, _conn=None):
+    def confirm(self, *, preview_id, operation_id, confirmed, synthetic_outcomes, _conn=None, _resend_source=None):
         for value in (preview_id, operation_id):
             _text(value)
         if confirmed is not True:
@@ -641,7 +643,7 @@ class SQLiteReminderStore:
                 config = self._config(conn)
                 if metadata["configuration"] != config:
                     raise ReminderConflict("Configuration drift; create and confirm a NEW preview")
-                actual = [self._policy_snapshot(conn, m, config, now) for m in metadata["member_ids"]]
+                actual = [self._policy_snapshot(conn, m, config, now, _resend_source) for m in metadata["member_ids"]]
                 if actual != metadata["evidence"]:
                     raise ReminderConflict("Permission/rule/request/cooldown drift; NEW preview required")
                 cooldown = config["cooldown_seconds"]
@@ -656,7 +658,8 @@ class SQLiteReminderStore:
             for old in previews.values():
                 for attempt in old["attempts"]:
                     if attempt["member_id"] in eligible and (
-                        attempt["status"] == "UNKNOWN" or now < _timestamp(attempt["at"]) + timedelta(seconds=cooldown)
+                        (attempt["status"] == "UNKNOWN" and old["preview_id"] != _resend_source)
+                        or now < _timestamp(attempt["at"]) + timedelta(seconds=cooldown)
                     ):
                         raise ValueError("Reminder UNKNOWN hold or synthetic cooldown; no override")
             confirmation = dict(inputs=inputs, at=now.isoformat())
@@ -679,6 +682,59 @@ class SQLiteReminderStore:
             preview["attempts"] = attempts
             self.fault("before-commit", conn)
             return self._view(preview)
+
+    def intentional_resend(self, *, operation_id, preview_id, member_id, confirmed, reason, outcome):
+        """One audited synthetic intervention per UNKNOWN; never releases its automatic hold."""
+        _text(operation_id)
+        _text(preview_id)
+        _text(reason)
+        _integer(member_id, 1, 2147483647)
+        if confirmed is not True or type(outcome) is not str or outcome not in STATUSES:
+            raise ValueError("Explicit synthetic intervention required")
+        inputs = dict(
+            operation_id=operation_id, preview_id=preview_id, member_id=member_id, reason=reason, outcome=outcome
+        )
+        key = "synthetic-intervention:" + hashlib.sha256(f"{preview_id}:{member_id}".encode()).hexdigest()
+        identity = "resend:" + hashlib.sha256(operation_id.encode()).hexdigest()
+        with closing(self._connect()) as conn, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            previous = conn.execute("SELECT payload FROM reminder_schedule_slots WHERE slot_key=?", (key,)).fetchone()
+            previews = self._validated(conn)
+            if previous:
+                record = json.loads(previous[0])
+                if type(record) is not dict or set(record) != {"inputs", "result"} or record["inputs"] != inputs:
+                    raise ReminderConflict("Synthetic intervention identity conflict")
+                if identity not in previews or self._view(previews[identity]) != record["result"]:
+                    raise ValueError("Malformed intervention evidence")
+                return record["result"]
+            original = previews.get(preview_id)
+            if (
+                original is None
+                or not original.get("policy_metadata")
+                or not any(a["member_id"] == member_id and a["status"] == "UNKNOWN" for a in original["attempts"])
+            ):
+                raise ValueError("Policy UNKNOWN intervention required")
+            now = _moment(self.clock())
+            config = self._config(conn)
+            evidence = self._policy_snapshot(conn, member_id, config, now, preview_id)
+            if evidence["eligibility"] != "ELIGIBLE":
+                raise ValueError("Current permission, debt, holds, rules and cooldown must permit intervention")
+            self.preview(operation_id=identity, member_ids=[member_id], mode=MODE, _conn=conn)
+            metadata = dict(configuration=config, member_ids=[member_id], evidence=[evidence])
+            conn.execute("INSERT INTO reminder_proposal_metadata VALUES(?,?)", (identity, _json(metadata)))
+            result = self.confirm(
+                preview_id=identity,
+                operation_id=identity + ":confirm",
+                confirmed=True,
+                synthetic_outcomes={member_id: outcome},
+                _conn=conn,
+                _resend_source=preview_id,
+            )
+            conn.execute(
+                "INSERT INTO reminder_schedule_slots VALUES(?,?)", (key, _json(dict(inputs=inputs, result=result)))
+            )
+            self.fault("before-commit", conn)
+            return result
 
     def read(self, preview_id):
         _text(preview_id)

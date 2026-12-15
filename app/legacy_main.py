@@ -5581,6 +5581,16 @@ async def admin_synthetic_reminder(request: Request):
             "schedule": {"action", "pin"},
             "list": {"action", "pin"},
             "dispatch_batch": {"action", "pin", "operation_id", "preview_ids", "confirmed", "outcome"},
+            "intentional_resend": {
+                "action",
+                "pin",
+                "operation_id",
+                "preview_id",
+                "member_id",
+                "confirmed",
+                "reason",
+                "outcome",
+            },
             "permission_read": {"action", "pin", "member_id"},
             "permission": {
                 "action",
@@ -5612,6 +5622,8 @@ async def admin_synthetic_reminder(request: Request):
             result = store.list_proposals()
         elif action == "dispatch_batch":
             result = store.dispatch_batch(**{k: v for k, v in payload.items() if k not in {"action", "pin"}})
+        elif action == "intentional_resend":
+            result = store.intentional_resend(**{k: v for k, v in payload.items() if k not in {"action", "pin"}})
         elif action == "permission_read":
             result = store.permission(payload["member_id"])
         elif action == "permission":

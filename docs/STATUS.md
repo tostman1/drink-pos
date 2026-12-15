@@ -6,6 +6,16 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
 
 ## Current autonomous completion checkpoint
 
+- New local RL-15 intervention slice preserves the original UNKNOWN outcome and
+  automatic hold. One explicitly confirmed, reason-bearing synthetic resend per
+  original recipient revalidates current permission, debt, provider holds, rules
+  and cooldown; exact replay does not resend. Five intervention, eighteen store
+  and nine private endpoint tests pass, including concurrency and rollback.
+  The minimal policy UI exposes deliberate intervention with fresh action PIN.
+  This slice still needs independent review and the next complete gate; no SMTP
+  authorization or automatic UNKNOWN clearance is introduced. Sol separately owns
+  the additive durable pre-creation workflow; its active files remain untouched.
+
 - Refreshed main remains `e877c0ff6afd756221694f27ac6e443fb4dae03f`.
   PR #38 (`152918e`), #39 (`0467837`) and #40 (`df487e9`) are unchanged,
   OPEN / MERGEABLE / CLEAN, with successful exact-candidate mandatory CI runs
