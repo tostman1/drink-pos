@@ -75,6 +75,73 @@ class ReminderPolicyBrowserTests(unittest.TestCase):
             self.assertEqual(errors, [])
             context.close()
 
+    def test_served_http200_unknown_result_holds_policy_without_second_operation(self):
+        # An HTTP 200 whose result carries a held UNKNOWN attempt must set the
+        # neutral held state and block every further operation for the identity;
+        # no second request may be sent, and the state persists like the
+        # existing network uncertainty until the lifecycle is discarded.
+        fixture = harness.ServedReminderControlsBrowserTests()
+        with fixture._served_app_browser(()) as (browser, base):
+            context = browser.new_context(service_workers="block")
+            page, errors, _, _ = fixture._open_admin_without_worker(context, base)
+            requests = []
+
+            def synthetic_response(route):
+                payload = route.request.post_data_json
+                requests.append(payload)
+                if payload["action"] == "list":
+                    result = [
+                        dict(
+                            preview_id="original-unknown",
+                            confirmed=True,
+                            recipients=[dict(member_id=100, eligibility="ELIGIBLE")],
+                            attempts=[dict(member_id=100, status="UNKNOWN")],
+                        )
+                    ]
+                else:
+                    result = dict(
+                        preview_id="resend-held",
+                        mode="POLICY_NO_LINK",
+                        automation_enabled=False,
+                        synthetic=True,
+                        real_delivery=False,
+                        cooldown_seconds=86400,
+                        cooldown_policy="SYNTHETIC_TECHNICAL_ONLY",
+                        created_at="2026-12-14T12:00:00+00:00",
+                        confirmed=True,
+                        recipients=[dict(member_id=100, amount_cents=500, currency="EUR", eligibility="ELIGIBLE")],
+                        attempts=[dict(member_id=100, status="UNKNOWN", at="2026-12-14T12:00:00+00:00")],
+                    )
+                route.fulfill(status=200, json=result)
+
+            page.route("**" + harness.REMINDER_PATH, synthetic_response)
+            page.evaluate("window.prompt = () => '1234'; window.confirm = () => true")
+            page.get_by_role("button", name="Erinnerungsregeln und Vorschläge (Simulation)").click()
+            expect(page.get_by_role("textbox", name="Versionierte Erinnerungsregeln")).to_be_visible()
+            page.get_by_role("button", name="Dauerhafte Vorschläge laden").click()
+            self.assertEqual(len(requests), 1)
+            resend = page.get_by_role(
+                "button", name="Ungewisses Ergebnis #100 prüfen und bewusst erneut simulieren", exact=True
+            )
+            expect(resend).to_be_visible()
+            # Reason prompt answered separately from the action PIN prompt.
+            page.evaluate(
+                "() => { window.prompt = text => text.startsWith('Grund') ? 'Explicit synthetic review' : '1234'; }"
+            )
+            with page.expect_response(lambda r: r.url.endswith(harness.REMINDER_PATH)):
+                resend.click()
+            self.assertEqual(len(requests), 2)
+            self.assertEqual(requests[-1]["action"], "intentional_resend")
+            expect(page.locator("#reminderPolicyControls [role='status']")).to_have_text(
+                "Ergebnis ungewiss – serverseitig gesperrt. Vorgang prüfen; keine neue Versandoperation starten."
+            )
+            # Second click: the held uncertainty gate must not send a new operation.
+            resend.click()
+            page.wait_for_timeout(300)
+            self.assertEqual(len(requests), 2)
+            self.assertEqual(errors, [])
+            context.close()
+
     def test_configured_selected_proposal_dispatches_once_through_served_ui(self):
         fixture = harness.ServedReminderControlsBrowserTests()
         with fixture._served_app_browser(()) as (browser, base):

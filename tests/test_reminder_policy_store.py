@@ -228,6 +228,31 @@ class ReminderPolicyStoreTests(unittest.TestCase):
         with closing(sqlite3.connect(self.fixture.path)) as conn:
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM reminder_schedule_slots").fetchone()[0], 1)
 
+    def test_malformed_policy_metadata_presence_fails_closed_without_manual_fallback(self):
+        # ANY metadata row presence is policy evidence: an empty, null, list
+        # or unparseable payload must fail reads closed with a generic
+        # ValueError, never fall back to a manual view or permit dispatch.
+        self.configure()
+        self.permit()
+        self.store.propose(operation_id="proposal", member_ids=[100])
+        with closing(sqlite3.connect(self.fixture.path)) as conn:
+            conn.execute("DROP TRIGGER reminder_proposal_metadata_update")
+            for payload in ("{}", "null", "[]", "{not-json"):
+                with self.subTest(payload=payload):
+                    conn.execute("UPDATE reminder_proposal_metadata SET payload=?", (payload,))
+                    conn.commit()
+                    with self.assertRaises(ValueError):
+                        self.store.read("proposal")
+                    with self.assertRaises(ValueError):
+                        self.store.list_proposals()
+                    with self.assertRaises(ValueError):
+                        self.store.confirm(
+                            preview_id="proposal",
+                            operation_id="confirm",
+                            confirmed=True,
+                            synthetic_outcomes={100: "SIMULATED_SUCCESS"},
+                        )
+
     def test_malformed_persisted_policy_evidence_fails_closed(self):
         self.configure()
         self.permit()

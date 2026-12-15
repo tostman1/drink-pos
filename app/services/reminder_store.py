@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import threading
 from contextlib import closing, nullcontext
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -31,6 +32,66 @@ COOLDOWN_SECONDS = 86400
 
 class ReminderConflict(ValueError):
     """Stale revision or changed operation intent."""
+
+
+def _intervention_digest(source_preview_id, member_id, identity, reason):
+    return hashlib.sha256(
+        (f"drink-pos:reminder-intervention:v1\0{source_preview_id}\0{member_id}\0{identity}\0{reason}").encode("utf-8")
+    ).hexdigest()
+
+
+class _InterventionContext:
+    """Private UNKNOWN-exemption token for one active intervention transaction.
+
+    The token fields alone are NOT provenance: a freely constructed valid
+    token must never be honored. Only intentional_resend establishes a token
+    for its own connection in the module-level active registry (and only for
+    the duration of that transaction), and confirm accepts the exemption only
+    for that exact registered connection. Every field is additionally
+    re-validated against persisted evidence in the same transaction; ordinary
+    service calls cannot establish or reuse a token to bypass the audit
+    contract.
+    """
+
+    __slots__ = ("source_preview_id", "member_id", "identity", "reason", "token")
+
+    def __init__(self, *, source_preview_id, member_id, identity, reason):
+        self.source_preview_id = source_preview_id
+        self.member_id = member_id
+        self.identity = identity
+        self.reason = reason
+        self.token = _intervention_digest(source_preview_id, member_id, identity, reason)
+
+    def verify(self):
+        return self.token == _intervention_digest(self.source_preview_id, self.member_id, self.identity, self.reason)
+
+
+# Active provenance registry: id(conn) -> (conn, context). The strong conn
+# reference pins the identity while registered; registration is scoped to one
+# intentional_resend transaction via try/finally. No arbitrary connection
+# attributes are used.
+_ACTIVE_INTERVENTIONS = {}
+_ACTIVE_INTERVENTIONS_LOCK = threading.Lock()
+
+
+def _register_intervention(conn, context):
+    with _ACTIVE_INTERVENTIONS_LOCK:
+        _ACTIVE_INTERVENTIONS[id(conn)] = (conn, context)
+
+
+def _unregister_intervention(conn):
+    with _ACTIVE_INTERVENTIONS_LOCK:
+        entry = _ACTIVE_INTERVENTIONS.get(id(conn))
+        if entry is not None and entry[0] is conn:
+            del _ACTIVE_INTERVENTIONS[id(conn)]
+
+
+def _lookup_intervention(conn):
+    with _ACTIVE_INTERVENTIONS_LOCK:
+        entry = _ACTIVE_INTERVENTIONS.get(id(conn))
+        if entry is not None and entry[0] is conn:
+            return entry[1]
+    return None
 
 
 def default_configuration():
@@ -290,7 +351,7 @@ class SQLiteReminderStore:
                 evidence=evidence,
             )
 
-    def _policy_snapshot(self, conn, member, config, now, _resend_source=None):
+    def _policy_snapshot(self, conn, member, config, now, exempt_preview_id=None):
         snapshot = self._snapshot(conn, member)
         permission = self._permission(conn, member)
         # Only outstanding amount has a proven authoritative source here. Payment
@@ -343,7 +404,7 @@ class SQLiteReminderStore:
             "SELECT preview_id,payload FROM reminder_attempts WHERE member_id=?", (member,)
         ).fetchall()
         cooldown = config["cooldown_seconds"]
-        unknown = any(a[0] != _resend_source and json.loads(a[1])["status"] == "UNKNOWN" for a in attempts)
+        unknown = any(a[0] != exempt_preview_id and json.loads(a[1])["status"] == "UNKNOWN" for a in attempts)
         cooling = any(
             cooldown is not None and now < _timestamp(json.loads(a[1])["at"]) + timedelta(seconds=cooldown)
             for a in attempts
@@ -604,7 +665,77 @@ class SQLiteReminderStore:
             self.fault("before-commit", conn)
             return self._view(preview)
 
-    def confirm(self, *, preview_id, operation_id, confirmed, synthetic_outcomes, _conn=None, _resend_source=None):
+    @staticmethod
+    def _intervention_context_valid(conn, context, previews, preview, synthetic_outcomes):
+        """Re-validate an active exemption against persisted evidence.
+
+        The caller is responsible for provenance (the context must be the one
+        registered for this exact connection by intentional_resend). Here the
+        exemption is additionally bound to the deterministic single-member
+        policy preview created by that intervention, whose source policy
+        preview still carries the member's UNKNOWN attempt. Every field is
+        checked before any write; anything else fails closed.
+        """
+        if type(context) is not _InterventionContext or not context.verify():
+            return False
+        if (
+            type(context.source_preview_id) is not str
+            or type(context.identity) is not str
+            or type(context.reason) is not str
+            or not context.reason.strip()
+            or len(context.reason) > 128
+            or "@" in context.reason
+            or "://" in context.reason
+            or context.identity != preview["preview_id"]
+            or preview["inputs"]["member_ids"] != [context.member_id]
+            or context.member_id not in synthetic_outcomes
+        ):
+            return False
+        try:
+            _integer(context.member_id, 1, 2147483647)
+            _text(context.source_preview_id)
+        except ValueError:
+            return False
+        source = previews.get(context.source_preview_id)
+        if source is None or not source.get("policy_metadata"):
+            return False
+        if not any(
+            attempt["member_id"] == context.member_id and attempt["status"] == "UNKNOWN"
+            for attempt in source["attempts"]
+        ):
+            return False
+        key = (
+            "synthetic-intervention:"
+            + hashlib.sha256(f"{context.source_preview_id}:{context.member_id}".encode()).hexdigest()
+        )
+        row = conn.execute("SELECT payload FROM reminder_schedule_slots WHERE slot_key=?", (key,)).fetchone()
+        if row is None:
+            return False
+        try:
+            record = json.loads(row[0])
+            inputs = record["inputs"]
+            if type(record) is not dict or set(record) != {"inputs", "result"}:
+                return False
+            if type(inputs) is not dict or set(inputs) != {
+                "operation_id",
+                "preview_id",
+                "member_id",
+                "reason",
+                "outcome",
+            }:
+                return False
+            return bool(preview.get("policy_metadata")) and (
+                "resend:" + hashlib.sha256(inputs["operation_id"].encode()).hexdigest() == context.identity
+                and inputs["preview_id"] == context.source_preview_id
+                and inputs["member_id"] == context.member_id
+                and inputs["reason"] == context.reason
+                and synthetic_outcomes == {context.member_id: inputs["outcome"]}
+                and record["result"]["preview_id"] == context.identity
+            )
+        except (KeyError, TypeError, ValueError, AttributeError):
+            return False
+
+    def confirm(self, *, preview_id, operation_id, confirmed, synthetic_outcomes, _conn=None):
         for value in (preview_id, operation_id):
             _text(value)
         if confirmed is not True:
@@ -642,6 +773,16 @@ class SQLiteReminderStore:
                 raise ValueError("Reminder already confirmed or operation conflict; no resend")
             if now < _timestamp(preview["created_at"]):
                 raise ValueError("Reminder clock regressed")
+            # The exemption is provenance-gated: only the context registered
+            # for this exact connection by intentional_resend is considered,
+            # then re-validated against persisted evidence before any write.
+            context = _lookup_intervention(conn) if _conn is not None else None
+            if context is not None:
+                if not self._intervention_context_valid(conn, context, previews, preview, synthetic_outcomes):
+                    raise ValueError("Invalid reminder intervention context; no override")
+                resend_source = context.source_preview_id
+            else:
+                resend_source = None
             metadata_row = conn.execute(
                 "SELECT payload FROM reminder_proposal_metadata WHERE preview_id=?", (preview_id,)
             ).fetchone()
@@ -651,7 +792,7 @@ class SQLiteReminderStore:
                 config = self._config(conn)
                 if metadata["configuration"] != config:
                     raise ReminderConflict("Configuration drift; create and confirm a NEW preview")
-                actual = [self._policy_snapshot(conn, m, config, now, _resend_source) for m in metadata["member_ids"]]
+                actual = [self._policy_snapshot(conn, m, config, now, resend_source) for m in metadata["member_ids"]]
                 if actual != metadata["evidence"]:
                     raise ReminderConflict("Permission/rule/request/cooldown drift; NEW preview required")
                 cooldown = config["cooldown_seconds"]
@@ -666,7 +807,7 @@ class SQLiteReminderStore:
             for old in previews.values():
                 for attempt in old["attempts"]:
                     if attempt["member_id"] in eligible and (
-                        (attempt["status"] == "UNKNOWN" and old["preview_id"] != _resend_source)
+                        (attempt["status"] == "UNKNOWN" and old["preview_id"] != resend_source)
                         or now < _timestamp(attempt["at"]) + timedelta(seconds=cooldown)
                     ):
                         raise ValueError("Reminder UNKNOWN hold or synthetic cooldown; no override")
@@ -696,6 +837,9 @@ class SQLiteReminderStore:
         _text(operation_id)
         _text(preview_id)
         _text(reason)
+        # Minimal coded/referenced evidence, not contact values or secrets.
+        if "@" in reason or "://" in reason:
+            raise ValueError("Contact values and links forbidden in intervention reason")
         _integer(member_id, 1, 2147483647)
         if confirmed is not True or type(outcome) is not str or outcome not in STATUSES:
             raise ValueError("Explicit synthetic intervention required")
@@ -730,17 +874,38 @@ class SQLiteReminderStore:
             self.preview(operation_id=identity, member_ids=[member_id], mode=MODE, _conn=conn)
             metadata = dict(configuration=config, member_ids=[member_id], evidence=[evidence])
             conn.execute("INSERT INTO reminder_proposal_metadata VALUES(?,?)", (identity, _json(metadata)))
-            result = self.confirm(
-                preview_id=identity,
-                operation_id=identity + ":confirm",
-                confirmed=True,
-                synthetic_outcomes={member_id: outcome},
-                _conn=conn,
-                _resend_source=preview_id,
+            # Seal the audit relationship BEFORE allowing the UNKNOWN exemption.
+            # This and the confirmation commit atomically; a failed dispatch rolls
+            # back the audit too. Registry membership alone is never authorization.
+            target = self._validated(conn)[identity]
+            target["confirmation"] = dict(
+                inputs=dict(
+                    preview_id=identity, operation_id=identity + ":confirm", outcomes={str(member_id): outcome}
+                ),
+                at=now.isoformat(),
             )
+            target["attempts"] = [dict(member_id=member_id, status=outcome, at=now.isoformat())]
+            expected_result = self._view(target)
             conn.execute(
-                "INSERT INTO reminder_schedule_slots VALUES(?,?)", (key, _json(dict(inputs=inputs, result=result)))
+                "INSERT INTO reminder_schedule_slots VALUES(?,?)",
+                (key, _json(dict(inputs=inputs, result=expected_result))),
             )
+            context = _InterventionContext(
+                source_preview_id=preview_id, member_id=member_id, identity=identity, reason=reason
+            )
+            _register_intervention(conn, context)
+            try:
+                result = self.confirm(
+                    preview_id=identity,
+                    operation_id=identity + ":confirm",
+                    confirmed=True,
+                    synthetic_outcomes={member_id: outcome},
+                    _conn=conn,
+                )
+            finally:
+                _unregister_intervention(conn)
+            if result != expected_result:
+                raise ValueError("Intervention audit result mismatch")
             self.fault("before-commit", conn)
             return result
 
@@ -872,10 +1037,15 @@ class SQLiteReminderStore:
                 metadata_row = conn.execute(
                     "SELECT payload FROM reminder_proposal_metadata WHERE preview_id=?", (p["preview_id"],)
                 ).fetchone()
-                metadata = json.loads(metadata_row[0]) if metadata_row else None
-                if metadata:
+                metadata = None
+                if metadata_row is not None:
+                    metadata = json.loads(metadata_row[0])
+                    # Presence of any metadata row is policy evidence; empty,
+                    # null, list or unparseable payloads fail closed instead
+                    # of silently downgrading the preview to a manual view.
                     if (
-                        set(metadata) != {"configuration", "member_ids", "evidence"}
+                        type(metadata) is not dict
+                        or set(metadata) != {"configuration", "member_ids", "evidence"}
                         or metadata["member_ids"] != members
                     ):
                         raise ValueError("Invalid policy proposal identity")
@@ -952,7 +1122,7 @@ class SQLiteReminderStore:
                     ):
                         raise ValueError("Reminder confirmation identity mismatch")
                     eligible = [r["member_id"] for r in p["recipients"] if r["eligibility"] == "ELIGIBLE"]
-                    if metadata:
+                    if metadata is not None:
                         eligible = [
                             e["snapshot"]["member_id"] for e in metadata["evidence"] if e["eligibility"] == "ELIGIBLE"
                         ]
@@ -976,7 +1146,7 @@ class SQLiteReminderStore:
                 elif attempts:
                     raise ValueError("Unconfirmed reminder attempts")
                 p["confirmation"], p["attempts"] = confirmation, validated_attempts
-                if metadata:
+                if metadata is not None:
                     p["policy_metadata"] = metadata
                 result[p["preview_id"]] = p
         except (KeyError, TypeError, json.JSONDecodeError, OverflowError) as exc:

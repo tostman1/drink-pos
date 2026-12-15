@@ -162,9 +162,13 @@ reason-bearing, explicitly fresh-PIN-confirmed resend per original UNKNOWN recip
 with current permission/debt/provider/rule/cooldown revalidation and exact replay.
 Original UNKNOWN and the automatic hold are never removed; unresolved hosted
 creation remains a hold after local reservation release. No real SMTP or automatic
-UNKNOWN retry is authorized. Focused regressions and final full checks pass, but
-independent review of this later intervention/hold slice remains outstanding at
-controlled closure; it is not a delivery-approved change to the frozen v9 contract.
+UNKNOWN retry is authorized. Final delivery corrections seal the exact immutable
+intervention audit/result before confirmation in the same transaction: a freely
+registered internal context cannot authorize an unaudited exemption. Contact/link
+reasons and falsy metadata fail closed; HTTP-200 UNKNOWN mutations hold the UI.
+The dedicated pre-existing-policy-target forgery regression fails before the audit
+fix and passes after it. Final review/gate evidence is recorded in `STATUS.md`;
+this does not alter the frozen v9 contract or authorize real delivery.
 All-table EF-08 snapshots and isolated new-root restore must preserve v11 allocations,
 original ledger/receipts and all four v12 companions. Populated v11 upgrade, rollback,
 restart, immutable evidence and isolated restore are covered by

@@ -1910,6 +1910,17 @@
         const note = document.createElement('p');
         note.textContent = 'Regeln als JSON bearbeiten. Zeitwerte in Sekunden. Automatik und Direktmodus sind standardmäßig aus. Zustimmung wird separat geprüft.';
         const status = document.createElement('p'); status.setAttribute('role','status');
+        // A 200 result can still carry a held UNKNOWN attempt (resend result,
+        // nested batch results, direct-schedule proposals). Reads such as
+        // 'list' keep UNKNOWN attempts as display input for the resend
+        // control; only result-producing actions enter the held gate.
+        const heldActions = new Set(['intentional_resend', 'dispatch_batch', 'schedule']);
+        const heldResult = (data) => {
+          const held = (node) => Array.isArray(node) && node.some(a => a && a.status === 'UNKNOWN');
+          if (data == null || typeof data !== 'object') return false;
+          if (Array.isArray(data)) return data.some(view => view && typeof view === 'object' && held(view.attempts));
+          return held(data.attempts) || (Array.isArray(data.proposals) && data.proposals.some(view => view && typeof view === 'object' && held(view.attempts)));
+        };
         const operate = async (endpoint, payload) => {
           if (!adminPin || lifecycle !== reminderLifecycle || policyBusy || policyUncertain) return null;
           const pin = prompt('Admin-PIN für diese Aktion erneut eingeben:');
@@ -1921,6 +1932,11 @@
             if (!adminPin || lifecycle !== reminderLifecycle) return null;
             if (res.status >= 500) throw new Error();
             if (!res.ok) { status.textContent = 'Aktion abgelehnt. Regeln, Zustimmung und aktuelle Vorschau prüfen.'; return null; }
+            if (heldActions.has(payload.action) && heldResult(data)) {
+              policyUncertain = true;
+              status.textContent = 'Ergebnis ungewiss – serverseitig gesperrt. Vorgang prüfen; keine neue Versandoperation starten.';
+              return null;
+            }
             status.textContent = 'Synthetische Aktion protokolliert. Keine E-Mail gesendet.';
             return data;
           } catch { if (lifecycle === reminderLifecycle) { policyUncertain = true; status.textContent = 'Ergebnis ungewiss. Vorgang prüfen; keine neue Versandoperation starten.'; } return null; }

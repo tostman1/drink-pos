@@ -17,8 +17,9 @@ development history is preserved without rewriting reviewed candidates.
 - Worktree: `C:\Users\fritz\AppData\Local\Temp\opencode\drink-pos-workflow-20261214`.
 - Delivery branch: `delivery/final-verified-continuation`; original local branch
   `feature/rl14-synthetic-reconciliation` remains preserved at `dbcbf3a`.
-- Final application/test checkpoint: `f134ed9b6ee485097f7bbfbe55c55c99b8cc3eae`.
-  Later closure commits change documentation only; obtain their exact HEAD with Git.
+- Preserved pre-delivery application/test checkpoint: `f134ed9b6ee485097f7bbfbe55c55c99b8cc3eae`.
+  The delivery branch additionally contains the independently reviewed correction
+  delta and main reconciliation; obtain the exact delivery SHA from Git/its PR.
 - Fourteen preserved commits beyond PR #40 are included without squash/rebase in
   the continuation delivery branch. PR #40's remote branch stays at `df487e9`.
   The owner merged the dependency stack; the continuation now targets main.
@@ -84,12 +85,16 @@ public synthetic APIs. Never use these fixtures against production state.
   revalidation and creation holds retained after local reservation release.
   Original UNKNOWN and automatic hold remain immutable. One intervention per
   original recipient; no automatic resend or real SMTP authorization. Focused
-  evidence: 7 intervention, 10 policy-store, 9 endpoint and 5 served-browser tests;
-   141 reminder discovery tests passed. Independent Sol review passed 31 focused
-   tests but found three P2 corrections: internal confirmation exemption must be
-   bound to audited intervention, reason evidence must reject contact/secret links,
-   and HTTP-200 UNKNOWN must hold the UI. Empty policy metadata must also fail closed.
-   A bounded correction is active; this slice is not yet delivery-approved.
+  evidence before correction: 7 intervention, 10 policy-store, 9 endpoint and
+  5 served-browser tests; 141 reminder discovery tests passed. Independent Sol
+  review found internal audit-exemption, reason-persistence and HTTP-200 UNKNOWN
+  UI defects plus falsy policy metadata. Qwen corrected reason/metadata/UI guards.
+  The final exemption requires an immutable audit row sealed before confirmation
+  in the same transaction, not registry membership alone. A pre-existing-policy
+  forgery regression failed before this fix; all 11 intervention tests now pass.
+  Current focused suites contain 11 policy, 9 endpoint and 6 served-browser tests;
+  renewed independent review and the exact committed full gate are pending.
+  Cache v119 matches browser assertions; actual installed-PWA acceptance remains open.
 - `f134ed9`: v16 irreversible pre-I/O synthetic creation attempt, permanent UNKNOWN
   hold including replacement claims, sanitized result persistence and idempotent
   attachment to the existing central intent. Author: 21 new and 113 existing focused
@@ -98,8 +103,8 @@ public synthetic APIs. Never use these fixtures against production state.
   21 tests and 22 adversarial probes passed; all seven reviewed blobs were verified
   identical to `f134ed9`. Frozen v1–15 contracts, additive v16, pre-I/O durability,
   permanent UNKNOWN, sanitized persistence and restart attachment were checked.
-  This approval excludes the later coordinator-authored reminder intervention/hold
-  slice above and does not establish live authenticity or operational acceptance.
+   This review is scoped to v16, not the separately reviewed reminder correction
+   slice above, and does not establish live authenticity or operational acceptance.
 
 ### Final verification checkpoint
 
@@ -117,11 +122,13 @@ public synthetic APIs. Never use these fixtures against production state.
   491.836 seconds. Strict dependency audit found no known vulnerabilities; served
   Chromium regressions and smoke had no page errors; migration/recovery,
   Ruff/format/syntax/catalog and diff checks passed. Subsequent closure edits are
-  documentation only, not new application behavior. External result:
+   documentation only at closure; the new final-delivery corrections require their
+   own full gate and exact remote CI. External result:
   `C:\Users\fritz\AppData\Local\Temp\opencode\v16-creation-committed-standard-checks.txt`.
 - Final exact code review does not establish SMTP/provider/device/DSM/operator
   acceptance. Local Docker unavailable, Windows/POSIX and framework warnings remain
-  evidence gaps. No additional remote CI is useful without a new delivery candidate.
+  evidence gaps. The coherent continuation will receive its own exact-HEAD remote
+  CI; historical runs are not evidence for the new correction delta.
 
 ## Decisions and future work — no current implementation authorization
 

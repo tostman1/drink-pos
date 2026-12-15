@@ -1,7 +1,9 @@
 """DP-044 explicit synthetic UNKNOWN intervention, not live SMTP authorization."""
 
+import sqlite3
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import timedelta
 
 import test_reminder_policy_store as policy_fixture
@@ -54,6 +56,139 @@ class ReminderInterventionTests(unittest.TestCase):
         self.policy.permit(revision=1, status="revoked", operation="revoke")
         with self.assertRaises(ValueError):
             self.resend()
+
+    def test_direct_confirm_source_override_is_rejected_without_writes(self):
+        # A freely supplied source override must not exempt the source
+        # preview's UNKNOWN hold for an unreviewed MANUAL preview, even after
+        # the fixed synthetic cooldown has elapsed.
+        self.policy.fixture.now += timedelta(hours=24, seconds=1)
+        self.store.preview(operation_id="manual", member_ids=[100], mode="MANUAL_NO_LINK")
+        with self.assertRaises((TypeError, ValueError)):
+            self.store.confirm(
+                preview_id="manual",
+                operation_id="manual-confirm",
+                confirmed=True,
+                synthetic_outcomes={100: "SIMULATED_SUCCESS"},
+                _resend_source="original",
+            )
+        self.assertEqual(self.store.read("manual")["attempts"], [])
+        self.assertEqual(self.store.read("original"), self.original)
+
+    def test_self_forged_intervention_context_is_rejected_without_writes(self):
+        # The UNKNOWN exemption requires provenance: a context is established
+        # only within intentional_resend for its exact connection. A self
+        # computed valid-digest context, even registered through the private
+        # mechanism, must fail closed against the persisted evidence without
+        # any attempt or intervention receipt.
+        import app.services.reminder_store as reminder_module
+
+        context_class = getattr(reminder_module, "_InterventionContext", None)
+        register = getattr(reminder_module, "_register_intervention", None)
+        unregister = getattr(reminder_module, "_unregister_intervention", None)
+        self.assertIsNotNone(context_class, "UNKNOWN exemption must be a private validated context")
+        self.assertIsNotNone(register, "exemption context must be established per active connection")
+        self.assertIsNotNone(unregister, "exemption context must be scoped to one transaction")
+        self.policy.fixture.now += timedelta(hours=24, seconds=1)
+        self.store.preview(operation_id="manual", member_ids=[100], mode="MANUAL_NO_LINK")
+        # A forger with only the public API can at best create a fresh policy
+        # proposal; its recorded evidence cannot carry the exemption.
+        forged_policy_id = "resend:" + "0" * 64
+        self.store.propose(operation_id=forged_policy_id, member_ids=[100])
+
+        def context_with(identity="manual", member_id=100, tamper=False):
+            context = context_class(
+                source_preview_id="original", member_id=member_id, identity=identity, reason="Forged intervention"
+            )
+            if tamper:
+                context.reason = "tampered"
+            return context
+
+        def run(preview_id, context):
+            conn = self.store._connect()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                register(conn, context)
+                try:
+                    with self.assertRaises(ValueError):
+                        self.store.confirm(
+                            preview_id=preview_id,
+                            operation_id="forged-confirm",
+                            confirmed=True,
+                            synthetic_outcomes={100: "SIMULATED_SUCCESS"},
+                            _conn=conn,
+                        )
+                finally:
+                    unregister(conn)
+            finally:
+                try:
+                    conn.rollback()
+                finally:
+                    conn.close()
+
+        for preview_id, context in (
+            ("manual", context_with()),
+            ("manual", context_with(member_id=101)),
+            ("manual", context_with(tamper=True)),
+            (forged_policy_id, context_with(identity=forged_policy_id)),
+        ):
+            with self.subTest(preview_id=preview_id):
+                run(preview_id, context)
+        self.assertEqual(self.store.read("manual")["attempts"], [])
+        self.assertEqual(self.store.read(forged_policy_id)["attempts"], [])
+        self.assertEqual(self.store.read("original"), self.original)
+        with closing(sqlite3.connect(self.policy.fixture.path)) as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM reminder_schedule_slots").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM reminder_attempts").fetchone()[0], 1)
+
+    def test_preexisting_policy_target_cannot_use_forged_registry_without_audit(self):
+        import app.services.reminder_store as reminder_module
+
+        self.policy.permit(member=101, operation="permit-second")
+        self.store.propose(operation_id="source-second", member_ids=[101])
+        self.store.propose(operation_id="preexisting-target", member_ids=[101])
+        self.store.confirm(
+            preview_id="source-second",
+            operation_id="second-unknown",
+            confirmed=True,
+            synthetic_outcomes={101: "UNKNOWN"},
+        )
+        self.policy.fixture.now += timedelta(seconds=61)
+        with closing(self.store._connect()) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            context = reminder_module._InterventionContext(
+                source_preview_id="source-second",
+                member_id=101,
+                identity="preexisting-target",
+                reason="Forged clean reason",
+            )
+            reminder_module._register_intervention(conn, context)
+            try:
+                with self.assertRaises(ValueError):
+                    self.store.confirm(
+                        preview_id="preexisting-target",
+                        operation_id="forged-preexisting",
+                        confirmed=True,
+                        synthetic_outcomes={101: "SIMULATED_SUCCESS"},
+                        _conn=conn,
+                    )
+            finally:
+                reminder_module._unregister_intervention(conn)
+                conn.rollback()
+        self.assertEqual(self.store.read("preexisting-target")["attempts"], [])
+        with closing(sqlite3.connect(self.policy.fixture.path)) as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM reminder_schedule_slots").fetchone()[0], 0)
+
+    def test_reason_with_contact_value_or_link_is_rejected_without_any_write(self):
+        for reason in ("private@example.org", "https://secret.invalid/token"):
+            with self.subTest(reason=reason), self.assertRaises(ValueError):
+                self.resend(reason=reason)
+        self.assertEqual(self.store.read("original"), self.original)
+        self.assertEqual(len(self.store.list_proposals()), 1)
+        with closing(sqlite3.connect(self.policy.fixture.path)) as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM reminder_schedule_slots").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM reminder_attempts").fetchone()[0], 1)
+        # The audited clean intervention remains possible afterwards.
+        self.assertEqual(self.resend()["attempts"][0]["status"], "SIMULATED_SUCCESS")
 
     def test_unknown_resend_is_held_and_never_replayed_as_another_attempt(self):
         result = self.resend(outcome="UNKNOWN")
