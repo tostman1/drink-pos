@@ -1,8 +1,98 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
-## DP-044 additive v12 private synthetic reminder policy (candidate)
+## DP-045 additive v15 synthetic credit top-up (local candidate)
 
-The current local candidate schema is v12,
+Current local schema v15 is `0015-synthetic-hosted-topup`, fingerprint
+`e8a23236022e8c5240fbe737dc1c457f5a23453e439a907f89dfd99ea0f2f303`.
+Frozen v1–14 contracts remain unchanged. Five strictly additive companions retain
+top-up intents, leases, events, receipts and funding markers. Release identity
+includes `db/hosted_topup_schema.py`; no historical debt request or permission is
+fabricated for a credit top-up.
+
+`bind_synthetic_topup` fixes the member, positive EUR cents, provider/configuration,
+checkout/reference and funding operation identity. The existing central reconcile
+algorithm routes by purpose, commits a durable fenced lease before bounded injected
+lookups outside SQLite transactions, and retains uncertain evidence without funding.
+Cross-purpose identity and merchant/transaction collision guards prevent a debt
+receipt or another member's receipt from becoming top-up credit.
+
+`fund_synthetic_topup` atomically posts through the existing fund_card ledger writer,
+funding marker, audit and operation receipt under BEGIN IMMEDIATE. Exact replay
+returns the original result before later balance or hold changes. UNKNOWN, mismatched
+evidence and unresolved financial holds cannot authorize funding. The result keeps
+`synthetic_only=True` and `provider_verified=False`; no beverage revenue, consumption,
+named-event or live-provider effect is created. Runtime wiring remains absent.
+
+The top-up and migration tests cover exact funding, immutable targets, collisions,
+lease fencing, restart, concurrent funding and financial/evidence rollback. All-table
+EF-08 fixtures contain synthetic funded top-up evidence through these public APIs.
+Independent Qwen review at `b19a722` passed without blockers, including frozen
+contracts, cross-purpose collisions and atomic funding. Final exact-candidate
+verification remains required; this does not establish authentic live-payment
+proof or operational acceptance.
+
+## DP-045 additive v14 exact synthetic allocation (frozen candidate contract)
+
+The frozen allocation schema v14 is `0014-synthetic-hosted-allocation`, fingerprint
+`21a121adb4278b60960819540ee4550b17d6bf9e2729ec4fba20c575f0171cf5`.
+Frozen v1–13 contracts remain unchanged. Two strictly additive companions,
+`hosted_allocations` and `hosted_allocation_sources`, bind original booking sources,
+verified-held synthetic receipts, existing payment details and operation receipts.
+Release identity includes `db/hosted_allocation_schema.py`; fault rollback preserves
+schema, financial rows, source evidence and reservation history atomically.
+
+Explicit `allocate_synthetic_receipt` remains test-only and runtime-unwired. Under
+BEGIN IMMEDIATE it verifies the exact active unexpired local claim, held receipt,
+integer-cent source totals and absence of competing credit/correction/round/provider
+effects. It writes existing PAID_SUMUP financial evidence, immutable source allocation
+and exact replay receipt, closes only the claimed quantities and invalidates the
+original local reservation together. Original CONSUME and NONPAYABLE / NOT_ISSUED
+history remain unchanged. UNKNOWN, late SOURCE_DRIFT and ambiguous historical payment
+attribution reject without financial writes; no source identity is invented.
+These are disposable synthetic allocations, not authentic live-payment proof.
+Self-top-up, payable links, provider activation and runtime financial callers remain
+unimplemented. Independent allocation review at `8dbf052` passed without blockers;
+synthetic evidence still does not close operational/provider acceptance.
+
+`tests/test_hosted_allocation.py` and `tests/test_hosted_allocation_migration.py`
+cover conservation, replay, concurrency, fault rollback and frozen migration receipts.
+All-table EF-08 recovery fixtures now contain exact synthetic allocation evidence as
+well as verified-held late receipts; restores preserve both new companion tables.
+
+## DP-045 additive v13 synthetic hosted reconciliation (frozen candidate contract)
+
+The frozen reconciliation schema is v13, `0013-synthetic-hosted-reconciliation`,
+fingerprint `31303328d0d5e19e1a73b39f53c51523cd485f902662311cbe787c7e1c16052d`.
+Frozen v1–12 contracts and receipts remain unchanged. Fresh establishment uses
+v13; recognized historical states append the four companions atomically:
+`hosted_provider_intents`, `hosted_reconciliation_leases`,
+`hosted_reconciliation_events` and `hosted_verified_receipts`. No provider intent,
+receipt or success is inferred from old debt. Release identity includes
+`db/hosted_reconciliation_schema.py`. Pre-commit faults roll back DDL, data and
+receipts together; unknown or tampered historical identities reject before writes.
+
+Explicit synthetic intents reference existing immutable local request IDs and bind
+their exact payload hash, merchant, configuration revision, checkout/reference,
+EUR amount and provider. Original NONPAYABLE / NOT_ISSUED history stays intact.
+Only an explicit in-process synthetic lookup capability is accepted. Each pass
+commits a fenced lease before at most two lookup calls outside SQLite transactions,
+then revalidates owner, epoch, expiry and identities before committing evidence.
+Expired/stale owners cannot publish receipts. UNKNOWN, cancellation and 404 never
+prove failure or release claims. Exact verified evidence remains held; late,
+invalidated or drifted source evidence is marked SOURCE_DRIFT. Merchant/transaction
+collisions require intervention. No financial allocation, credit funding, live
+issuance, runtime activation or second payment architecture is implemented here.
+
+`tests/test_hosted_reconciliation.py` and
+`tests/test_hosted_reconciliation_migration.py` cover fenced concurrency, restart,
+immutable receipts, collision/uncertainty and migration rollback. All-table EF-08
+recovery fixtures include a verified-held late receipt against an invalidated local
+request; snapshots/isolated restores preserve all four companions. These synthetic
+checks do not authorize production migrations, payable links or live charges.
+
+## DP-044 additive v12 private synthetic reminder policy (frozen candidate contract)
+
+The frozen reminder-policy schema is v12,
 `0012-private-synthetic-reminder-policy`, fingerprint
 `fe0915e088568c0d13d025543908939df1e8aa001e19f1a4e5691e44d75ea045`.
 Frozen v1–11 DDL, checksums, fingerprints and receipt tuples remain unchanged.

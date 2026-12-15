@@ -247,6 +247,114 @@ class DatabaseRecoveryTests(unittest.TestCase):
             # new operations; do not fabricate a link to its old payment/deduction.
             conn.execute("UPDATE paid_round_units SET event_open=0,closed_at='synthetic-before-new-audit'")
             conn.commit()
+        # Seed v14 through the public synthetic API before this fixture creates
+        # unresolved rounds. Keep exact allocation and its replay in recovery.
+        from app.services.hosted_reconciliation import SQLiteHostedReconciliationStore, SyntheticHostedLookup
+        from app.services.payment_request_store import SQLitePaymentRequestStore
+
+        allocated_person = main.admin_create_person(
+            main.AdminPersonCreate(pin="1234", first_name="Synthetic", last_name="Allocated")
+        )["id"]
+        with main.get_conn() as conn:
+            allocated_item = conn.execute("SELECT id FROM items WHERE name='Bier gross'").fetchone()[0]
+        main.add_drink(main.AddDrinkRequest(person_id=allocated_person, item_id=allocated_item))
+        with main.get_conn() as conn:
+            allocated_line = conn.execute(
+                "SELECT id FROM order_lines WHERE person_id=? AND quantity>0", (allocated_person,)
+            ).fetchone()[0]
+        allocation_requests = SQLitePaymentRequestStore(database)
+        allocation_request = allocation_requests.create(
+            operation_id="recovery-allocation-request",
+            member_id=allocated_person,
+            order_line_ids=(allocated_line,),
+            config_revision="allocation-revision",
+            provider="sumup",
+            merchant_code="allocation-merchant",
+        )
+        allocated_amount = allocation_request["amount_cents"]
+
+        class AllocationLookup(SyntheticHostedLookup):
+            def lookup_checkout(self, identifier):
+                return dict(
+                    id=identifier,
+                    checkout_reference="allocation-reference",
+                    merchant_code="allocation-merchant",
+                    amount=allocated_amount / 100,
+                    currency="EUR",
+                    status="PAID",
+                    transaction_id="allocation-provider-tx",
+                )
+
+            def lookup_transaction(self, identifier):
+                return dict(
+                    id=identifier,
+                    merchant_code="allocation-merchant",
+                    amount=allocated_amount / 100,
+                    currency="EUR",
+                    status="SUCCESSFUL",
+                )
+
+        allocation_store = SQLiteHostedReconciliationStore(database, lookup=AllocationLookup())
+        allocation_store.bind_synthetic_intent(
+            intent_id="recovery-allocation",
+            request_id="recovery-allocation-request",
+            provider="sumup",
+            config_revision="allocation-revision",
+            merchant_code="allocation-merchant",
+            checkout_id="allocation-checkout",
+            checkout_reference="allocation-reference",
+            amount_cents=allocated_amount,
+            currency="EUR",
+        )
+        allocation_store.reconcile("recovery-allocation", owner="allocation-worker")
+        allocated = allocation_store.allocate_synthetic_receipt(
+            "recovery-allocation",
+            operation_id="recovery-allocation-operation",
+            request_id="recovery-allocation-request",
+            provider_transaction_id="allocation-provider-tx",
+        )
+        self.assertEqual(allocated["amount_cents"], allocated_amount)
+
+        class TopupLookup(SyntheticHostedLookup):
+            def lookup_checkout(self, identifier):
+                return dict(
+                    id=identifier,
+                    checkout_reference="recovery-topup",
+                    merchant_code="topup-merchant",
+                    amount=1.23,
+                    currency="EUR",
+                    status="PAID",
+                    transaction_id="topup-provider-tx",
+                )
+
+            def lookup_transaction(self, identifier):
+                return dict(
+                    id=identifier, merchant_code="topup-merchant", amount=1.23, currency="EUR", status="SUCCESSFUL"
+                )
+
+        topup_store = SQLiteHostedReconciliationStore(database, lookup=TopupLookup())
+        topup_store.bind_synthetic_topup(
+            intent_id="recovery-topup",
+            operation_id="recovery-topup-fund",
+            member_id=allocated_person,
+            provider="sumup",
+            config_revision="topup-revision",
+            merchant_code="topup-merchant",
+            checkout_id="topup-checkout",
+            checkout_reference="recovery-topup",
+            amount_cents=123,
+            currency="EUR",
+        )
+        topup_store.reconcile("recovery-topup", owner="topup-worker")
+        funded = topup_store.fund_synthetic_topup(
+            "recovery-topup",
+            operation_id="recovery-topup-fund",
+            member_id=allocated_person,
+            amount_cents=123,
+            provider_transaction_id="topup-provider-tx",
+        )
+        self.assertEqual(funded["balance_cents"], 123)
+        self.assertFalse(funded["provider_verified"])
         person = main.admin_create_person(
             main.AdminPersonCreate(pin="1234", first_name="Recovery", last_name="Integrity")
         )["id"]
@@ -440,6 +548,47 @@ class DatabaseRecoveryTests(unittest.TestCase):
         requests.invalidate(
             "recovery-local-intent", operation_id="recovery-local-invalidate", reason="Synthetic recovery intent"
         )
+        from app.services.hosted_reconciliation import SQLiteHostedReconciliationStore, SyntheticHostedLookup
+
+        amount = requests.read("recovery-local-intent")["amount_cents"]
+
+        class RecoveryLookup(SyntheticHostedLookup):
+            def lookup_checkout(self, identifier):
+                return dict(
+                    id=identifier,
+                    checkout_reference="recovery-hosted",
+                    merchant_code="synthetic-merchant",
+                    amount=amount / 100,
+                    currency="EUR",
+                    status="PAID",
+                    transaction_id="recovery-transaction",
+                )
+
+            def lookup_transaction(self, identifier):
+                return dict(
+                    id=identifier,
+                    merchant_code="synthetic-merchant",
+                    amount=amount / 100,
+                    currency="EUR",
+                    status="SUCCESSFUL",
+                )
+
+        hosted = SQLiteHostedReconciliationStore(database, lookup=RecoveryLookup())
+        hosted.bind_synthetic_intent(
+            intent_id="recovery-hosted",
+            request_id="recovery-local-intent",
+            provider="sumup",
+            config_revision="original-revision",
+            merchant_code="synthetic-merchant",
+            checkout_id="recovery-checkout",
+            checkout_reference="recovery-hosted",
+            amount_cents=amount,
+            currency="EUR",
+        )
+        result = hosted.reconcile("recovery-hosted", owner="recovery-worker")
+        self.assertEqual(result["state"], "VERIFIED_HELD")
+        self.assertEqual(result["receipt"]["hold_reason"], "SOURCE_DRIFT")
+        self.assertFalse(result["paid"])
         from app.services.reminder_store import MODE, SQLiteReminderStore, default_configuration
 
         with sqlite_conn(database) as conn:
@@ -552,7 +701,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 49)  # Includes credit settlement and reminder policy companions.
+            self.assertEqual(len(tables), 60)  # Includes hosted top-up companions.
             self.assertEqual(recovered.execute("SELECT count(*) FROM event_end_receipts").fetchone()[0], 1)
             for table in tables:
                 with self.subTest(table=table):

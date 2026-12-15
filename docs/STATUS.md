@@ -4,6 +4,57 @@ Read root `AGENTS.md` first; then this checkpoint and the relevant ROADMAP,
 requirements/catalog, DECISIONS and technical contracts. This is not standing
 authorization or a delivery history. Refresh Git/GitHub state at session start.
 
+## Current local top-up integration checkpoint
+
+- Sol returned the bounded v15 synthetic CREDIT_TOPUP implementation: immutable
+  member/provider targets, the shared central leased reconciliation algorithm, and
+  atomic existing credit funding with durable marker/audit/replay. It creates no
+  debt request, beverage revenue or live-provider effect; `provider_verified=False`.
+- Coordinator repaired current-version regressions while preserving frozen v14
+  identity and seeded all five top-up companions through public synthetic APIs in
+  isolated all-table recovery fixtures. Recovery: 4 tests passed. Migration discovery:
+  59 run, 58 passed, one platform skip. Sol reports 13 top-up and 3 migration tests
+  passed. Independent Qwen review at `b19a722` passed without blockers, including
+  atomic funding, cross-purpose collisions, fenced UNKNOWN handling, immutable
+  replay and frozen v1–14 identities. Existing debt allocation/reconciliation,
+  credit ledger, and coordinator recovery/financial suites passed independently.
+  Future robustness notes: purpose routing uses literal frozen SQL substitution;
+  pre-v15 API misuse rejects with a missing-table error. Neither enables funding.
+- New full unprofiled Standard Checks passed: **873 run / 867 passed / 0 failed /
+  6 platform skips**, 628.326 seconds. Strict dependency audit found no known
+  vulnerabilities; served Chromium regressions and smoke passed without page errors.
+  Migration/recovery checks passed. This covers the v15 application/test delta,
+  not yet an exact committed remote-delivery candidate. No top-up push, PR or remote
+  CI has occurred. PRs #38/#39 and their
+  reviewed candidates remain unchanged.
+
+## Reviewed local allocation checkpoint
+
+- Branch `feature/rl14-synthetic-reconciliation`; v14 exact synthetic debt allocation
+  is locally implemented, runtime-unwired and independently reviewed by Qwen.
+  Sol owns the financial/schema slice; coordinator independently checked the
+  transaction boundary, exact source totals, replay and reservation release, and
+  repaired current-version and all-table recovery regressions without weakening them.
+- Independent review of the seven Sol-authored allocation/schema files at `8dbf052`
+  passed with no blockers: 14 allocation, 3 allocation migration, 19 reconciliation
+  and 7 supplementary frozen-migration tests passed. Frozen v13 identity was also
+  independently reconstructed from the v14 rowset. Informational limitations:
+  unmigrated databases reject via rollback rather than a normalized error; operation
+  receipt timestamps retain the existing wall-clock convention; direct administrative
+  SQL is not an authorized application writer. Broader writer races remain a gap.
+- New full unprofiled Standard Checks: **857 run / 851 passed / 0 failed / 6
+  platform skips**, 313.086 seconds. Dependency audit found no known vulnerabilities;
+  served Chromium regressions and smoke passed without page errors. Migration and
+  recovery checks passed, including exact synthetic allocations in isolated restores.
+  This covers the current application/test delta, not yet an exact committed delivery
+  candidate; subsequent authority/status edits do not change application behavior.
+- Frozen v1–13 identities remain unchanged. Source-linked synthetic PAID_SUMUP
+  allocation and claim release are atomic; uncertain/late/ambiguous evidence is held.
+  Self-top-up and live provider/runtime wiring remain unimplemented.
+- PR #38 (`152918e`, CI `49499720590`) and stacked PR #39 (`0467837`, CI
+  `49539968856`) remain unchanged and awaiting normal approval. No allocation push,
+  new remote CI, merge, publication or live operation has occurred.
+
 ## Verified integration baseline
 
 - Verified startup `origin/main`: `e877c0ff6afd756221694f27ac6e443fb4dae03f`
@@ -198,15 +249,43 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
   it already supersedes PR #38's v116. Actual installed-device acceptance is open.
   Batch rollback coverage now fails the second sorted proposal after the first
   succeeds, proving prior work is rolled back; all five batch tests pass.
-  Final committed-candidate verification
-  and a new exact-HEAD PR CI cycle remain required before remote delivery.
+   Corrected committed candidate `04678375b8c0a05069152e49121e20d6ff0c91ad`
+   passed the full unprofiled gate: 809 run / 803 passed / zero failures / six
+   platform skips; audit, Chromium smoke and migration/recovery checks passed.
+   [PR #39](https://github.com/tostman1/drink-pos/pull/39) is stacked on unchanged
+   PR #38. Exact-candidate CI run `49539968856`, attempt 1, passed both Python/Node
+   jobs and non-publishing container verification; publication intentionally skipped.
+   PR #39 is mergeable/CLEAN but has no recorded approval. Neither PR was merged.
 - PR #38 refreshed unchanged: exact candidate CI remains valid, mergeable/CLEAN,
   no unresolved review threads, no repository protection rules, but no recorded
   approval. Normal approval remains the precise merge blocker; no merge performed.
-- Next: verify the corrected committed candidate and deliver coherent synthetic
-  dispatch and RL-14 durable provider reconciliation/receipt integration. Preserve
+- RL-14 continues on separate local branch `feature/rl14-synthetic-reconciliation`.
+   Qwen's evidence fixtures are checkpointed at `15ee664`; Sol's bounded v13
+   reconciliation foundation is implemented locally and under independent Qwen review.
+   It binds exact local requests, commits fenced leases before synthetic lookups,
+   retains UNKNOWN and verified-held receipts, and never allocates or marks debt paid.
+   Preserve
   PR #38's reviewed candidate while approval is pending; do not bypass review gates.
-  Exact-HEAD candidate/main CI remains mandatory for any subsequent remote delivery.
+   Exact-HEAD candidate/main CI remains mandatory for any subsequent remote delivery.
+   Qwen's lookup-only fixture and nine real-verifier evidence tests completed and
+   passed coordinator review/rerun (0.005 s). No allocation or durable DB state is
+   claimed by the fixture helper itself. Sol's focused evidence: 37 hosted tests,
+   eight local-request tests and 16 transport tests passed. Coordinator reconciled
+   frozen v12 regressions with v13 (four tests passed) and populated hosted-held
+   evidence in all-table recovery fixtures (database recovery four passed;
+   application recovery 26 run, one platform skip). These focused results do not
+   replace the full unprofiled gate. The reconciled working tree subsequently
+   passed 840 tests / 834 passed / zero failures / six platform skips in 295.997 s;
+   strict dependency audit found no known vulnerabilities, served Chromium smoke
+   passed without page errors, and migration/recovery/static checks passed.
+   Local checkpoint `87a13af` preserves this tested foundation. Independent Qwen
+   review verified the identical seven-file implementation at that commit with
+   19 store and three migration tests passed, Ruff clean and no blocking findings.
+   It verified frozen v1–12 identity, additive v13, outside-transaction lookups,
+   stale-owner fencing, collision/late/UNKNOWN holds and no financial writes.
+   Coordinator-owned recovery/version/docs integration was separately checked.
+   This is not exact committed-candidate remote delivery evidence. Exact source allocation and synthetic
+   self-top-up remain unimplemented; review and a tested local checkpoint come first.
 - Preserved without change: `feature/rl13-functional-credit-controls`
   (unchanged at `68b32703300e24e5df3d7b43977f5e27c7bb4ba7`, no implementation
   delta) and `feature/functional-credit-reminders`. Worktree preservation is in
