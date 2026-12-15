@@ -208,15 +208,28 @@ lifecycle evidence. No package above is completed or accepted merely by its PRs.
 - PR #38 refreshed unchanged: exact candidate CI remains valid, mergeable/CLEAN,
   no unresolved review threads, no repository protection rules, but no recorded
   approval. Normal approval remains the precise merge blocker; no merge performed.
-- Next: RL-14 durable provider reconciliation/receipt integration on separate local
-   branch `feature/rl14-synthetic-reconciliation`; Qwen owns synthetic evidence
-   fixtures/tests while coordinator owns financial integration. Preserve
+- RL-14 continues on separate local branch `feature/rl14-synthetic-reconciliation`.
+   Qwen's evidence fixtures are checkpointed at `15ee664`; Sol's bounded v13
+   reconciliation foundation is implemented locally and under independent Qwen review.
+   It binds exact local requests, commits fenced leases before synthetic lookups,
+   retains UNKNOWN and verified-held receipts, and never allocates or marks debt paid.
+   Preserve
   PR #38's reviewed candidate while approval is pending; do not bypass review gates.
    Exact-HEAD candidate/main CI remains mandatory for any subsequent remote delivery.
    Qwen's lookup-only fixture and nine real-verifier evidence tests completed and
    passed coordinator review/rerun (0.005 s). No allocation or durable DB state is
-   claimed. Sol owns the next bounded additive migration/leased reconciliation
-   foundation; financial allocation/self-top-up and independent review follow.
+   claimed by the fixture helper itself. Sol's focused evidence: 37 hosted tests,
+   eight local-request tests and 16 transport tests passed. Coordinator reconciled
+   frozen v12 regressions with v13 (four tests passed) and populated hosted-held
+   evidence in all-table recovery fixtures (database recovery four passed;
+   application recovery 26 run, one platform skip). These focused results do not
+   replace the full unprofiled gate. The reconciled working tree subsequently
+   passed 840 tests / 834 passed / zero failures / six platform skips in 295.997 s;
+   strict dependency audit found no known vulnerabilities, served Chromium smoke
+   passed without page errors, and migration/recovery/static checks passed.
+   Independent review is still pending; this is not exact committed-candidate
+   remote delivery evidence. Exact source allocation and synthetic
+   self-top-up remain unimplemented; review and a tested local checkpoint come first.
 - Preserved without change: `feature/rl13-functional-credit-controls`
   (unchanged at `68b32703300e24e5df3d7b43977f5e27c7bb4ba7`, no implementation
   delta) and `feature/functional-credit-reminders`. Worktree preservation is in

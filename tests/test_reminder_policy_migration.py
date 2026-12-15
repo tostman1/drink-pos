@@ -146,13 +146,13 @@ class ReminderPolicyMigrationTests(unittest.TestCase):
         return SQLiteReminderStore(database, clock=lambda: FIXED_CLOCK)
 
     def test_fresh_v12_exact_fingerprint_v11_credit_tables_and_readonly_repeat(self):
-        self.assertEqual(m.VERSION, 12)
-        self.assertEqual(m.CURRENT_SCHEMA, "fe0915e088568c0d13d025543908939df1e8aa001e19f1a4e5691e44d75ea045")
+        self.assertGreaterEqual(m.VERSION, 12)
+        self.assertEqual(m.V12_SCHEMA, "fe0915e088568c0d13d025543908939df1e8aa001e19f1a4e5691e44d75ea045")
         self.assertEqual(m.V11_SCHEMA, "33cffad7930f3d8d553425f0073f8a5a7c471ca6941d27c32a8c7763471bc721")
         self.assertEqual(m.REMINDER_POLICY_CHECKSUM, "4462132e51bab34b8556af63ce0f5339903406c0e55b54107b56d38e84b1c184")
         database = self.root / "fresh-v12.db"
         result = m.migrate(database, allow_fresh=True, initialize=schema.initialize_current)
-        self.assertEqual((result["state"], result["version"]), ("versioned-current", 12))
+        self.assertEqual((result["state"], result["version"]), ("versioned-current", m.VERSION))
         inspected = m.inspect(database)
         self.assertEqual(inspected["state"], "versioned-current")
         self.assertEqual(inspected["application_schema_sha256"], m.CURRENT_SCHEMA)
@@ -166,10 +166,18 @@ class ReminderPolicyMigrationTests(unittest.TestCase):
         (target, identity, source, checksum, source_hash, target_hash, kind, _completed) = receipts[0]
         self.assertEqual(
             (target, identity, source, checksum, source_hash, target_hash, kind),
-            (12, m.REMINDER_POLICY_ID, 0, m.REMINDER_POLICY_CHECKSUM, "", m.CURRENT_SCHEMA, "initialize"),
+            (
+                m.VERSION,
+                m.HOSTED_RECONCILIATION_ID,
+                0,
+                m.HOSTED_RECONCILIATION_CHECKSUM,
+                "",
+                m.CURRENT_SCHEMA,
+                "initialize",
+            ),
         )
         before = database.read_bytes()
-        self.assertEqual(m.migrate(database)["version"], 12)
+        self.assertEqual(m.migrate(database)["version"], m.VERSION)
         self.assertEqual(database.read_bytes(), before)
 
     def test_populated_v11_upgrade_atomic_faults_frozen_receipt_credit_and_policy_recovery(self):
@@ -190,9 +198,9 @@ class ReminderPolicyMigrationTests(unittest.TestCase):
                 m.migrate(database, fault=fault)
             self.assertEqual(recovery.database_metadata(database), original)
         result = m.migrate(database)
-        self.assertEqual((result["state"], result["version"]), ("versioned-current", 12))
+        self.assertEqual((result["state"], result["version"]), ("versioned-current", m.VERSION))
         after = recovery.database_metadata(database)
-        self.assertEqual(after["user_version"], 12)
+        self.assertEqual(after["user_version"], m.VERSION)
         self.assertEqual(m.inspect(database)["application_schema_sha256"], m.CURRENT_SCHEMA)
         for table in original["tables"]:
             if table != "schema_migrations":
@@ -209,7 +217,7 @@ class ReminderPolicyMigrationTests(unittest.TestCase):
                     11,
                     m.REMINDER_POLICY_CHECKSUM,
                     m.V11_SCHEMA,
-                    m.CURRENT_SCHEMA,
+                    m.V12_SCHEMA,
                     "initialize",
                 ),
             )

@@ -25,6 +25,7 @@ MIGRATION_INPUTS = (
     "db/event_end_schema.py",
     "db/credit_settlement_schema.py",
     "db/reminder_policy_schema.py",
+    "db/hosted_reconciliation_schema.py",
     "db/connection.py",
     "config.py",
     "utils/helpers.py",

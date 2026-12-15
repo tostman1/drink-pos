@@ -440,6 +440,47 @@ class DatabaseRecoveryTests(unittest.TestCase):
         requests.invalidate(
             "recovery-local-intent", operation_id="recovery-local-invalidate", reason="Synthetic recovery intent"
         )
+        from app.services.hosted_reconciliation import SQLiteHostedReconciliationStore, SyntheticHostedLookup
+
+        amount = requests.read("recovery-local-intent")["amount_cents"]
+
+        class RecoveryLookup(SyntheticHostedLookup):
+            def lookup_checkout(self, identifier):
+                return dict(
+                    id=identifier,
+                    checkout_reference="recovery-hosted",
+                    merchant_code="synthetic-merchant",
+                    amount=amount / 100,
+                    currency="EUR",
+                    status="PAID",
+                    transaction_id="recovery-transaction",
+                )
+
+            def lookup_transaction(self, identifier):
+                return dict(
+                    id=identifier,
+                    merchant_code="synthetic-merchant",
+                    amount=amount / 100,
+                    currency="EUR",
+                    status="SUCCESSFUL",
+                )
+
+        hosted = SQLiteHostedReconciliationStore(database, lookup=RecoveryLookup())
+        hosted.bind_synthetic_intent(
+            intent_id="recovery-hosted",
+            request_id="recovery-local-intent",
+            provider="sumup",
+            config_revision="original-revision",
+            merchant_code="synthetic-merchant",
+            checkout_id="recovery-checkout",
+            checkout_reference="recovery-hosted",
+            amount_cents=amount,
+            currency="EUR",
+        )
+        result = hosted.reconcile("recovery-hosted", owner="recovery-worker")
+        self.assertEqual(result["state"], "VERIFIED_HELD")
+        self.assertEqual(result["receipt"]["hold_reason"], "SOURCE_DRIFT")
+        self.assertFalse(result["paid"])
         from app.services.reminder_store import MODE, SQLiteReminderStore, default_configuration
 
         with sqlite_conn(database) as conn:
@@ -552,7 +593,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 49)  # Includes credit settlement and reminder policy companions.
+            self.assertEqual(len(tables), 53)  # Includes hosted synthetic evidence companions.
             self.assertEqual(recovered.execute("SELECT count(*) FROM event_end_receipts").fetchone()[0], 1)
             for table in tables:
                 with self.subTest(table=table):

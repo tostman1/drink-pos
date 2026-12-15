@@ -213,6 +213,12 @@ def initialize_current(conn):
         from db.reminder_policy_schema import initialize as initialize_reminder_policy
     initialize_reminder_policy(conn)
 
+    try:
+        from app.db.hosted_reconciliation_schema import initialize as initialize_hosted_reconciliation
+    except ImportError:
+        from db.hosted_reconciliation_schema import initialize as initialize_hosted_reconciliation
+    initialize_hosted_reconciliation(conn)
+
 
 def _init_legacy(*, connection=None):
     if connection is None:
@@ -599,6 +605,11 @@ def _init_legacy(*, connection=None):
             except ImportError:
                 from db.reminder_policy_schema import initialize as initialize_reminder_policy
             initialize_reminder_policy(conn)
+            try:
+                from app.db.hosted_reconciliation_schema import initialize as initialize_hosted_reconciliation
+            except ImportError:
+                from db.hosted_reconciliation_schema import initialize as initialize_hosted_reconciliation
+            initialize_hosted_reconciliation(conn)
             conn.commit()
 
 
