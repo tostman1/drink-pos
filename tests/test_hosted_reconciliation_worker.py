@@ -39,6 +39,37 @@ class HostedReconciliationWorkerTests(unittest.TestCase):
                 self.fixture.store.reconcile_pending(owner="central", limit=limit)
         self.assertEqual(self.fixture.lookup.fixture.call_count, 0)
 
+    def test_persistent_oldest_failure_does_not_starve_later_intent_after_restart(self):
+        import sqlite3
+
+        with sqlite3.connect(self.fixture.path) as conn:
+            conn.execute("INSERT INTO people(id,name) VALUES(101,'Other synthetic member')")
+        self.fixture.store.bind_synthetic_topup(
+            intent_id="later",
+            operation_id="later-topup",
+            member_id=101,
+            provider="sumup",
+            config_revision="revision",
+            merchant_code="merchant",
+            checkout_id="later-checkout",
+            checkout_reference="later-reference",
+            amount_cents=500,
+            currency="EUR",
+        )
+        visited = []
+        for _ in range(4):
+            restarted = self.fixture.new_store()
+
+            def fail(intent_id, **kwargs):
+                visited.append(intent_id)
+                raise ValueError("persistent secret-free test failure")
+
+            with patch.object(restarted, "reconcile", side_effect=fail):
+                self.assertEqual(restarted.reconcile_pending(owner="central", limit=1)["failed"], 1)
+            self.fixture.base.now += timedelta(seconds=60)
+        self.assertEqual(set(visited), {"intent", "later"})
+        self.assertEqual(self.fixture.counts(), (0, 0, 0))
+
     def test_competing_ticks_commit_at_most_one_exact_receipt(self):
         self.fixture.exact()
         with ThreadPoolExecutor(max_workers=2) as pool:

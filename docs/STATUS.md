@@ -48,6 +48,17 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
   malformed/overlong URLs, exact amounts and one-call UNKNOWN/409 handling. No live
   default or runtime caller exists. A scoped independent Sol review of this adapter,
   central worker and reminder readiness/holds is running; full gate remains pending.
+- Full unprofiled Standard Checks at committed `8dd9417` passed: **913 run,
+  907 passed, zero failed, six platform skips**, strict dependency audit found no
+  known vulnerabilities, served Chromium/smoke had no page errors, and migration/
+  recovery checks passed. This does not cover the subsequent review corrections.
+  Independent Sol review ran 53 backend plus four served-browser tests and found
+  two P2 issues: encoded-secret URL reflection and persistent oldest-intent
+  starvation (plus empty-port URL hardening). Qwen owns the consolidated URL fix.
+  The coordinator's restart-safe fairness regression is now GREEN: candidates use
+  durable lease epochs and failed pre-lease observations append only fenced UNKNOWN
+  scheduling evidence, never financial writes or claim release. Forty focused
+  reconciliation tests pass; renewed independent review/full gate are required.
 
 ## Reviewed top-up integration evidence
 

@@ -91,6 +91,14 @@ not browser/log/receipt-safe. Durable pre-creation identity and issuance recover
 are still required before the adapter can participate in a complete journey;
 this interface neither issues live links nor establishes live readiness.
 
+Central synthetic tick fairness uses durable reconciliation lease epochs before
+observation time, so a failing old candidate cannot monopolize a bounded prefix.
+An otherwise unleased failed observation records only fenced LEASED/UNKNOWN
+evidence; active owners, terminal receipts, source claims and financial holds stay
+untouched. This is scheduling progress, never payment-creation retry or proof of
+failure. A damaged database which cannot retain that evidence still requires
+operator repair; its financial fence is not bypassed.
+
 The local RL-14 read-only continuation adds checkout lookup by exact provider ID
 and [authoritative transaction lookup](https://developer.sumup.com/api/transactions/get/index.md)
 by transaction `id` using the existing bounded, redirect-free transport. Public

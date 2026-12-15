@@ -743,18 +743,18 @@ class SQLiteHostedReconciliationStore:
                 if not conn.raw.execute("SELECT 1 FROM sqlite_master WHERE name=?", (intents,)).fetchone():
                     continue
                 rows = conn.raw.execute(
-                    f"""SELECT i.intent_id,e.at FROM {intents} i
+                    f"""SELECT i.intent_id,e.at,l.epoch FROM {intents} i
                     JOIN {events} e ON e.intent_id=i.intent_id
                     AND e.sequence=(SELECT max(sequence) FROM {events} WHERE intent_id=i.intent_id)
                     JOIN {leases} l ON l.intent_id=i.intent_id
                     WHERE e.state NOT IN ('VERIFIED_HELD','INTERVENTION')
                     AND (l.active=0 OR l.expires_at<=?)
-                    ORDER BY e.at,i.intent_id LIMIT ?""",
+                    ORDER BY l.epoch,e.at,i.intent_id LIMIT ?""",
                     (now, limit),
                 ).fetchall()
-                candidates.extend((row["at"], row["intent_id"]) for row in rows)
+                candidates.extend((row["epoch"], row["at"], row["intent_id"]) for row in rows)
         result = dict(processed=0, verified=0, unknown=0, intervention=0, failed=0)
-        for _, intent_id in sorted(candidates)[:limit]:
+        for _, _, intent_id in sorted(candidates)[:limit]:
             result["processed"] += 1
             try:
                 view = self.reconcile(intent_id, owner=owner)
@@ -769,7 +769,46 @@ class SQLiteHostedReconciliationStore:
                 # Isolate one malformed intent without persisting exception text,
                 # provider data or granting any financial/creation permission.
                 result["failed"] += 1
+                try:
+                    self._record_tick_failure(intent_id, owner)
+                except Exception:
+                    # A damaged DB/intent cannot authorize bypassing its fence.
+                    # Keep the original failure isolated; repair is external.
+                    pass
         return result
+
+    def _record_tick_failure(self, intent_id, owner):
+        """Advance scheduling evidence only; retain every financial hold.
+
+        An exception before lease acquisition must not permanently monopolize
+        the oldest-candidate prefix. Existing fenced UNKNOWN evidence records a
+        bounded failed observation without exception text, provider I/O or new
+        financial permission. Active owners and terminal evidence are untouched.
+        """
+        now = self._now()
+        with closing(self._connect(intent_id)) as conn, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            lease = conn.execute(
+                "SELECT * FROM hosted_reconciliation_leases WHERE intent_id=?", (intent_id,)
+            ).fetchone()
+            event = conn.execute(
+                "SELECT state FROM hosted_reconciliation_events WHERE intent_id=? ORDER BY sequence DESC LIMIT 1",
+                (intent_id,),
+            ).fetchone()
+            if not lease or not event or event[0] in ("VERIFIED_HELD", "INTERVENTION"):
+                return
+            if lease["active"] and now < datetime.fromisoformat(lease["expires_at"]):
+                return
+            if now < datetime.fromisoformat(lease["acquired_at"]):
+                return
+            epoch = lease["epoch"] + 1
+            conn.execute(
+                "UPDATE hosted_reconciliation_leases SET epoch=?,owner=?,acquired_at=?,expires_at=?,active=1 WHERE intent_id=?",
+                (epoch, owner, now.isoformat(), (now + timedelta(seconds=60)).isoformat(), intent_id),
+            )
+            self._event(conn, intent_id, epoch, "LEASED", now)
+            conn.execute("UPDATE hosted_reconciliation_leases SET active=0 WHERE intent_id=?", (intent_id,))
+            self._event(conn, intent_id, epoch, "UNKNOWN", now)
 
     def read(self, intent_id):
         _identity(intent_id)
