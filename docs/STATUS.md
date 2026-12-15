@@ -68,7 +68,11 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
   RED (durable bytes changed) followed by GREEN: failure recording now reuses full
   identity/history/fence validation under the reserved transaction before writes.
   Forty-one reconciliation tests pass; Qwen owns the bounded query-name correction.
-  A full gate is running on preceding committed `66a2609`, not these new repairs.
+  A full gate was launched at committed `66a2609`; later worktree repairs mean its
+  result is iteration evidence only, not exact-HEAD delivery verification.
+  That overlapping run passed **919 run / 913 passed / 0 failed / 6 platform
+  skips**, 397.513 seconds: strict dependency audit found no known vulnerabilities,
+  served Chromium/smoke had no page errors, and migration/recovery checks passed.
   No reviewed remote candidate has changed; final independent verification remains
   required before any delivery of the continuation.
 
