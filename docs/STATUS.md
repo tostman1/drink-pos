@@ -6,6 +6,27 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
 
 ## Current autonomous completion checkpoint
 
+- A new cross-feature regression proved that uncertain pre-creation evidence could
+  lose its reminder hold after local reservation release. The policy now retains
+  that hold until exact hosted allocation; all ten policy-store tests pass.
+  Original financial and creation evidence remains unchanged. Independent review
+  and final exact-candidate verification remain pending.
+
+- Durable synthetic pre-creation v16 implementation is complete and under independent
+  Qwen review. Its irreversible pre-I/O attempt prevents another creation after
+  UNKNOWN, including replacement local claims; sanitized acknowledged results attach
+  idempotently to the existing central debt intent. The author's 21 new and 113
+  existing focused tests passed. No runtime/live caller or new financial writer exists.
+  Coordinator integration now preserves all 63 tables through public synthetic
+  all-table EF-08 recovery fixtures: four database recovery and 26 application recovery
+  tests pass (one platform skip). Two stale v15 migration assertions failed and were
+  repaired without changing frozen v15 identities; their three tests now pass.
+  Complete unprofiled Standard Checks passed on the integrated working-tree
+  iteration: 948 run / 942 passed / 0 failed / 6 platform skips, 463.769 seconds.
+  Strict dependency audit, served Chromium smoke/regressions and migration/recovery
+  passed. Later intervention/hold regressions require final exact-candidate rerun;
+  this is not operational acceptance evidence.
+
 - New local RL-15 intervention slice preserves the original UNKNOWN outcome and
   automatic hold. One explicitly confirmed, reason-bearing synthetic resend per
   original recipient revalidates current permission, debt, provider holds, rules
@@ -13,8 +34,10 @@ authorization or a delivery history. Refresh Git/GitHub state at session start.
   and nine private endpoint tests pass, including concurrency and rollback.
   The minimal policy UI exposes deliberate intervention with fresh action PIN.
   This slice still needs independent review and the next complete gate; no SMTP
-  authorization or automatic UNKNOWN clearance is introduced. Sol separately owns
-  the additive durable pre-creation workflow; its active files remain untouched.
+  authorization or automatic UNKNOWN clearance is introduced. Seven intervention
+  tests now also cover new hosted holds and replay after permission revocation;
+  five served-browser tests cover reason, confirmation and separate fresh PIN.
+  The Sol-authored pre-creation workflow has returned; independent review is in progress.
 
 - Refreshed main remains `e877c0ff6afd756221694f27ac6e443fb4dae03f`.
   PR #38 (`152918e`), #39 (`0467837`) and #40 (`df487e9`) are unchanged,

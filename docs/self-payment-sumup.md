@@ -87,9 +87,15 @@ Official top-level `hosted_checkout_url` is validated when present: HTTPS on exa
 length, no configured-secret reflection. The 4096-character bound is local safety,
 not a provider limit. Creation and deletion acknowledgement are not payment,
 failure, expiry or claim-release proof. Raw responses remain server-only/unwired,
-not browser/log/receipt-safe. Durable pre-creation identity and issuance recovery
-are still required before the adapter can participate in a complete journey;
-this interface neither issues live links nor establishes live readiness.
+not browser/log/receipt-safe. The subsequent v16 synthetic creation store durably
+fixes the original local claim, configuration, amount, reference and expiry before
+its one outbound call. A committed attempt permanently prevents recreation after
+an uncertain response, including replacement claims. Sanitized acknowledged results
+are retained before restart-safe attachment to the existing central debt intent;
+no link is exposed while attachment or current claim eligibility is unresolved.
+UNKNOWN provider recovery is still an explicit unfinished intervention journey.
+Neither this synthetic interface nor a creation acknowledgement establishes payment,
+authentic live evidence, production readiness or permission to issue real links.
 
 Central synthetic tick fairness uses durable reconciliation lease epochs before
 observation time, so a failing old candidate cannot monopolize a bounded prefix.

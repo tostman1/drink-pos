@@ -39,7 +39,8 @@ class HostedTopupMigrationTests(unittest.TestCase):
         return path
 
     def test_fresh_frozen_v14_identity_and_v15(self):
-        self.assertEqual(m.VERSION, 15)
+        self.assertGreaterEqual(m.VERSION, 15)
+        self.assertEqual(m.V15_SCHEMA, "e8a23236022e8c5240fbe737dc1c457f5a23453e439a907f89dfd99ea0f2f303")
         self.assertEqual(m.V14_SCHEMA, "21a121adb4278b60960819540ee4550b17d6bf9e2729ec4fba20c575f0171cf5")
         self.assertEqual(
             m.HOSTED_ALLOCATION_CHECKSUM, "dd4fc4cefbe3d7e7db5e70d3df32374d6c06464af573fec8dc70f9541d4de911"
@@ -47,7 +48,7 @@ class HostedTopupMigrationTests(unittest.TestCase):
         self.assertIn("db/hosted_topup_schema.py", MIGRATION_INPUTS)
         path = self.fixture.fixture.root / "fresh-v15.db"
         result = m.migrate(path, allow_fresh=True, initialize=schema.initialize_current)
-        self.assertEqual((result["state"], result["version"]), ("versioned-current", 15))
+        self.assertEqual((result["state"], result["version"]), ("versioned-current", m.VERSION))
         before = path.read_bytes()
         self.assertEqual(m.migrate(path), result)
         self.assertEqual(path.read_bytes(), before)
@@ -66,7 +67,7 @@ class HostedTopupMigrationTests(unittest.TestCase):
                 m.migrate(path, fault=fault)
             self.assertEqual(path.read_bytes(), raw)
             self.assertEqual(self.fixture.fixture.contents(path), before)
-        self.assertEqual(m.migrate(path)["version"], 15)
+        self.assertEqual(m.migrate(path)["version"], m.VERSION)
         after = self.fixture.fixture.contents(path)
         for table, rows in before.items():
             self.assertEqual(after[table][: len(rows)] if table == "schema_migrations" else after[table], rows)

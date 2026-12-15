@@ -61,6 +61,21 @@ class ReminderInterventionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.resend(outcome="SIMULATED_SUCCESS")
 
+    def test_new_hosted_hold_blocks_intervention_without_changing_original(self):
+        self.policy.bind_unresolved_topup()
+        with self.assertRaises(ValueError):
+            self.resend()
+        self.assertEqual(self.store.read("original"), self.original)
+        self.assertEqual(len(self.store.list_proposals()), 1)
+
+    def test_replay_preserves_result_after_new_permission_and_financial_holds(self):
+        result = self.resend()
+        self.policy.permit(revision=1, status="revoked", operation="later-revoke")
+        self.policy.bind_unresolved_topup()
+        self.assertEqual(self.resend(), result)
+        self.assertEqual(self.store.read("original"), self.original)
+        self.assertEqual(len(self.store.list_proposals()), 2)
+
     def test_concurrent_resend_and_lost_response_create_exactly_one_attempt(self):
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda _: self.resend(), range(2)))

@@ -355,6 +355,51 @@ class DatabaseRecoveryTests(unittest.TestCase):
         )
         self.assertEqual(funded["balance_cents"], 123)
         self.assertFalse(funded["provider_verified"])
+        # Preserve the irreversible pre-I/O journal and sanitized attachment
+        # through the same public synthetic path used by the application tests.
+        from app.services.hosted_creation import SQLiteHostedCreationStore
+        from app.services.sumup import SumUpConfig, SyntheticHostedCheckoutTransport
+
+        creation_person = main.admin_create_person(
+            main.AdminPersonCreate(pin="1234", first_name="Synthetic", last_name="Creation")
+        )["id"]
+        main.add_drink(main.AddDrinkRequest(person_id=creation_person, item_id=allocated_item))
+        with main.get_conn() as conn:
+            creation_line = conn.execute(
+                "SELECT id FROM order_lines WHERE person_id=? AND quantity>0", (creation_person,)
+            ).fetchone()[0]
+        allocation_requests.create(
+            operation_id="recovery-creation-request",
+            member_id=creation_person,
+            order_line_ids=(creation_line,),
+            config_revision="creation-revision",
+            provider="sumup",
+            merchant_code="creation-merchant",
+        )
+
+        class CreationTransport(SyntheticHostedCheckoutTransport):
+            def create_checkout(self, payload):
+                return dict(
+                    id="recovery-created-checkout",
+                    hosted_checkout_url="https://checkout.sumup.com/pay/recovery-created-checkout",
+                    **payload,
+                )
+
+        creation = SQLiteHostedCreationStore(
+            database,
+            cfg=SumUpConfig("https://unused.invalid", "SYNTHETIC_ONLY", "creation-merchant"),
+            transport=CreationTransport(),
+            reconciliation=SQLiteHostedReconciliationStore(database, lookup=AllocationLookup()),
+        )
+        created = creation.issue_synthetic(
+            operation_id="recovery-creation",
+            request_id="recovery-creation-request",
+            config_revision="creation-revision",
+            checkout_reference="recovery-created-reference",
+            owner="creation-worker",
+        )
+        self.assertEqual(created["state"], "BOUND")
+        self.assertFalse(created["paid"])
         person = main.admin_create_person(
             main.AdminPersonCreate(pin="1234", first_name="Recovery", last_name="Integrity")
         )["id"]
@@ -701,7 +746,7 @@ class DatabaseRecoveryTests(unittest.TestCase):
         restore_database.restore_backup(csv_backup.parent, target)
         with sqlite_conn(source_db) as source, sqlite_conn(target) as recovered:
             tables = [row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            self.assertEqual(len(tables), 60)  # Includes hosted top-up companions.
+            self.assertEqual(len(tables), 63)  # Includes irreversible creation companions.
             self.assertEqual(recovered.execute("SELECT count(*) FROM event_end_receipts").fetchone()[0], 1)
             for table in tables:
                 with self.subTest(table=table):

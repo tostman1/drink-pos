@@ -1,8 +1,35 @@
 # RL-02 — implemented migration contract and opt-in startup gate
 
-## DP-045 additive v15 synthetic credit top-up (local candidate)
+## DP-045 additive v16 irreversible synthetic checkout creation (local candidate)
 
-Current local schema v15 is `0015-synthetic-hosted-topup`, fingerprint
+Current local schema v16 is `0016-synthetic-hosted-creation`, fingerprint
+`32b97795157944e4b6aae7851011f57a0cec6889a05c0ad20a6fe8b2409f317d`.
+Frozen v1–15 contracts remain unchanged. Three strictly additive companions retain
+immutable creation attempts, event history and sanitized acknowledged results.
+Release identity includes `db/hosted_creation_schema.py`.
+
+`SQLiteHostedCreationStore.issue_synthetic` binds the existing exact active local
+claim, provider/configuration, reference, EUR amount and original expiry before
+outbound creation. A committed attempt is an irreversible creation fence, not a
+lease that permits another POST after timeout. The required synthetic adapter is
+invoked once outside SQLite write transactions. UNKNOWN, cancellation, conflict,
+lost responses and unsafe URLs retain holds without releasing claims or recreating
+through replacement requests. A sanitized acknowledged result is committed before
+idempotent attachment to the existing central debt intent; restart can complete
+attachment without another provider creation call. No raw provider response or
+credential is persisted, and no creation/URL/acknowledgement proves payment.
+
+`tests/test_hosted_creation_store.py` and `tests/test_hosted_creation_migration.py`
+cover pre-I/O durability, concurrency, lost responses, immutable replay, replacement
+claim rejection, clock/fence validation, attachment restart and frozen v15 upgrade
+rollback. All-table EF-08 fixtures seed the three companions through the public
+synthetic API and preserve them during isolated restore. Independent review and
+the final full gate remain required. Runtime and live provider execution are absent;
+explicit safe recovery of an UNKNOWN creation is not yet an implemented journey.
+
+## DP-045 additive v15 synthetic credit top-up (frozen candidate contract)
+
+The frozen top-up schema v15 is `0015-synthetic-hosted-topup`, fingerprint
 `e8a23236022e8c5240fbe737dc1c457f5a23453e439a907f89dfd99ea0f2f303`.
 Frozen v1–14 contracts remain unchanged. Five strictly additive companions retain
 top-up intents, leases, events, receipts and funding markers. Release identity

@@ -17,7 +17,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = 15
+VERSION = 16
 APPLICATION_ID = 0x44504F53
 # Exact sqlite_master fingerprint of synthetic current baseline at 65d7a869.
 # No custom triggers/indexes/prototype tables, no historical-release claim.
@@ -47,7 +47,8 @@ V11_SCHEMA = "33cffad7930f3d8d553425f0073f8a5a7c471ca6941d27c32a8c7763471bc721"
 V12_SCHEMA = "fe0915e088568c0d13d025543908939df1e8aa001e19f1a4e5691e44d75ea045"
 V13_SCHEMA = "31303328d0d5e19e1a73b39f53c51523cd485f902662311cbe787c7e1c16052d"
 V14_SCHEMA = "21a121adb4278b60960819540ee4550b17d6bf9e2729ec4fba20c575f0171cf5"
-CURRENT_SCHEMA = "e8a23236022e8c5240fbe737dc1c457f5a23453e439a907f89dfd99ea0f2f303"
+V15_SCHEMA = "e8a23236022e8c5240fbe737dc1c457f5a23453e439a907f89dfd99ea0f2f303"
+CURRENT_SCHEMA = "32b97795157944e4b6aae7851011f57a0cec6889a05c0ad20a6fe8b2409f317d"
 TRANSITION_ID = "0002-transaction-integrity"
 try:
     from app.db.transaction_schema import SQL as TRANSACTION_SQL, initialize as initialize_transaction_schema
@@ -180,7 +181,19 @@ try:
 except ImportError:
     from db.hosted_topup_schema import SQL as HOSTED_TOPUP_SQL, initialize as initialize_hosted_topup_schema
 HOSTED_TOPUP_CHECKSUM = hashlib.sha256(
-    (HOSTED_TOPUP_ID + "\n" + V14_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + "\n".join(HOSTED_TOPUP_SQL)).encode()
+    (HOSTED_TOPUP_ID + "\n" + V14_SCHEMA + "\n" + V15_SCHEMA + "\n" + "\n".join(HOSTED_TOPUP_SQL)).encode()
+).hexdigest()
+
+HOSTED_CREATION_ID = "0016-synthetic-hosted-creation"
+try:
+    from app.db.hosted_creation_schema import (
+        SQL as HOSTED_CREATION_SQL,
+        initialize as initialize_hosted_creation_schema,
+    )
+except ImportError:
+    from db.hosted_creation_schema import SQL as HOSTED_CREATION_SQL, initialize as initialize_hosted_creation_schema
+HOSTED_CREATION_CHECKSUM = hashlib.sha256(
+    (HOSTED_CREATION_ID + "\n" + V15_SCHEMA + "\n" + CURRENT_SCHEMA + "\n" + "\n".join(HOSTED_CREATION_SQL)).encode()
 ).hexdigest()
 
 
@@ -200,7 +213,8 @@ def contracts():
         12: (REMINDER_POLICY_ID, REMINDER_POLICY_CHECKSUM, V12_SCHEMA),
         13: (HOSTED_RECONCILIATION_ID, HOSTED_RECONCILIATION_CHECKSUM, V13_SCHEMA),
         14: (HOSTED_ALLOCATION_ID, HOSTED_ALLOCATION_CHECKSUM, V14_SCHEMA),
-        15: (HOSTED_TOPUP_ID, HOSTED_TOPUP_CHECKSUM, CURRENT_SCHEMA),
+        15: (HOSTED_TOPUP_ID, HOSTED_TOPUP_CHECKSUM, V15_SCHEMA),
+        16: (HOSTED_CREATION_ID, HOSTED_CREATION_CHECKSUM, CURRENT_SCHEMA),
     }
 
 
@@ -276,6 +290,7 @@ def inspect_connection(conn: sqlite3.Connection) -> dict:
         V12_SCHEMA,
         V13_SCHEMA,
         V14_SCHEMA,
+        V15_SCHEMA,
         CURRENT_SCHEMA,
     }:
         return result
@@ -476,6 +491,7 @@ def migrate(
                     13: (initialize_hosted_reconciliation_schema, "after-hosted-reconciliation-schema"),
                     14: (initialize_hosted_allocation_schema, "after-hosted-allocation-schema"),
                     15: (initialize_hosted_topup_schema, "after-hosted-topup-schema"),
+                    16: (initialize_hosted_creation_schema, "after-hosted-creation-schema"),
                 }
                 for target in range(source_version + 1, VERSION + 1):
                     extension, stage = extensions[target]
